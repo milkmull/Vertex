@@ -1,5 +1,7 @@
 #pragma once
 
+#include "vertex/config/language.hpp"
+
 //=========================================================================
 // Calling Conventions
 //=========================================================================
@@ -173,4 +175,14 @@
     #else
         #define VX_ALLOCATOR
     #endif
+#endif
+
+//=========================================================================
+// Type Attributes
+//=========================================================================
+
+#if defined(__GNUC__) || defined(__clang__)
+    #define VX_MAY_ALIAS __attribute__((__may_alias__))
+#else
+    #define VX_MAY_ALIAS
 #endif

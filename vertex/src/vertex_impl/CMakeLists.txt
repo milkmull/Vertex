@@ -1,3 +1,6 @@
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/_platform")
+
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/cpu")
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/os")
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/std")
 #add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/system")

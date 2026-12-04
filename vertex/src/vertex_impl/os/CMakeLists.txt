@@ -82,6 +82,7 @@ if(VX_CMAKE_PLATFORM_WINDOWS)
         #"${CMAKE_CURRENT_SOURCE_DIR}/_platform/windows/windows_locale.hpp"
         #"${CMAKE_CURRENT_SOURCE_DIR}/_platform/windows/windows_locale.cpp"
         #"${CMAKE_CURRENT_SOURCE_DIR}/_platform/windows/windows_mutex.hpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/_platform/windows/windows_mutex.cpp"
         #"${CMAKE_CURRENT_SOURCE_DIR}/_platform/windows/windows_process.hpp"
         #"${CMAKE_CURRENT_SOURCE_DIR}/_platform/windows/windows_process.cpp"
         #"${CMAKE_CURRENT_SOURCE_DIR}/_platform/windows/windows_random.hpp"

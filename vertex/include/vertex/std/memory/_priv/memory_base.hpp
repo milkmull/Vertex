@@ -2,7 +2,9 @@
 
 #include <cstring>
 
-#include "vertex/config/language_config.hpp"
+#include "vertex/config/attributes.hpp"
+#include "vertex/config/cxx_features.hpp"
+#include "vertex/config/feature_detection.hpp"
 #include "vertex/std/limits.hpp"
 
 #if defined(min)
@@ -29,7 +31,7 @@ constexpr size_t array_size(const T (&)[N]) noexcept
 template <typename T, size_t N>
 constexpr size_t literal_size(const T (&)[N]) noexcept
 {
-    VX_STATIC_ASSERT(N > 0);
+    static_assert(N > 0);
     return N - 1;
 }
 

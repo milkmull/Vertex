@@ -2,6 +2,7 @@
 
 #include "vertex/config/flags.hpp"
 #include "vertex/config/os.hpp"
+#include "vertex/config/export.hpp"
 #include "vertex/os/handle.hpp"
 #include "vertex/os/native_string.hpp"
 #include "vertex/os/stream.hpp"

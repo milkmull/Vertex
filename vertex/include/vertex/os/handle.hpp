@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vertex/config/export.hpp"
 #include "vertex/config/os.hpp"
 
 namespace vx {

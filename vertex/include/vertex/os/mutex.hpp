@@ -1,133 +1,86 @@
 #pragma once
 
-#include "vertex/config/language_config.hpp"
+#include "vertex/config/export.hpp"
 #include "vertex/config/os.hpp"
-#include "vertex/os/thread.hpp"
-#include "vertex/std/aligned_storage.hpp"
+#include "vertex/std/error/error_code.hpp"
+
+#include <stddef.h>
+
+#if defined(VX_HAVE_PTHREADS)
+    #include <pthread.h>
+#endif
 
 namespace vx {
 namespace os {
 
 //=============================================================================
-// Mutex
+// Native handle types
 //=============================================================================
-
-struct mutex_impl_data;
-
-class mutex
-{
-public:
-
-    VX_API mutex() noexcept;
-    VX_API ~mutex() noexcept;
-
-    mutex(const mutex&) = delete;
-    mutex& operator=(const mutex&) = delete;
-
-    VX_API bool lock() noexcept;
-    VX_API bool try_lock() noexcept;
-    VX_API void unlock() noexcept;
-
-private:
 
 #if defined(VX_HAVE_PTHREADS)
 
-    // POSIX pthread_mutex_t is an opaque type whose size varies by platform and libc.
-    // We use a conservative fixed buffer_type (64 bytes) to safely hold it.
-    // Alignment uses the platform max alignment.
-    static constexpr size_t storage_size = 64;
-    static constexpr size_t storage_alignment = mem::max_align;
+using mutex_handle = pthread_mutex_t;
 
 #elif defined(VX_OS_WINDOWS)
 
-    // On Windows, a mutex consists of:
-    //   - SRWLOCK: a wrapper around void*
-    //   - DWORD  : a 32-bit unsigned integer holding the owning thread ID
-    using example_storage = type_traits::composite_storage<void*, unsigned long>;
-    static constexpr size_t storage_size = sizeof(example_storage);
-    static constexpr size_t storage_alignment = alignof(example_storage);
+// Layout mirror of SRWLOCK (a single pointer, ABI-stable and documented).
+// Not named SRWLOCK/_RTL_SRWLOCK so it can't collide with <windows.h>.
+// Verified against the real type by static_assert in the .cpp.
+struct mutex_handle
+{
+    void* ptr;
+};
 
 #else
 
-    // Unsupported or stub platform: no real storage needed.
-    static constexpr size_t storage_size = 1;
-    static constexpr size_t storage_alignment = 1;
+// Unsupported or stub platform.
+struct mutex_handle
+{
+    char unused;
+};
 
 #endif
 
-    using storage_t = aligned_storage<storage_size, storage_alignment>;
-    storage_t m_storage;
-};
+//=============================================================================
+// Mutex
+//=============================================================================
+
+VX_API success mutex_create(mutex_handle& mtx);
+VX_API void mutex_destroy(mutex_handle& mtx);
+
+VX_API success mutex_lock(mutex_handle& mtx);
+VX_API bool mutex_try_lock(mutex_handle& mtx);
+VX_API void mutex_unlock(mutex_handle& mtx);
 
 //=============================================================================
 // Recursive Mutex
 //=============================================================================
 
-struct recursive_mutex_impl_data;
-
-class recursive_mutex
-{
-public:
-
-    VX_API recursive_mutex() noexcept;
-    VX_API ~recursive_mutex() noexcept;
-
-    recursive_mutex(const recursive_mutex&) = delete;
-    recursive_mutex& operator=(const recursive_mutex&) = delete;
-
-    VX_API bool lock() noexcept;
-    VX_API bool try_lock() noexcept;
-    VX_API void unlock() noexcept;
-
-private:
-
 #if defined(VX_HAVE_PTHREAD_MUTEX_RECURSIVE)
 
-    // POSIX we want to use the native recursive mutex if available
-    static constexpr size_t storage_size = 64;
-    static constexpr size_t storage_alignment = mem::max_align;
+// Native recursive mutex (PTHREAD_MUTEX_RECURSIVE), same handle as the plain one.
+using recursive_mutex_handle = pthread_mutex_t;
 
 #else
 
-    // Roll our own recursive mutex with size_t for count
-    using example_storage = type_traits::composite_storage<mutex, size_t>;
-    static constexpr size_t storage_size = sizeof(example_storage);
-    static constexpr size_t storage_alignment = alignof(example_storage);
+// No native recursive mutex: plain mutex plus bookkeeping.
+// The owner id is required; a count alone can't tell whether the calling
+// thread is the one already holding the lock.
+struct recursive_mutex_handle
+{
+    mutex_handle mutex;
+    size_t owner; // thread id of the current owner (valid only when count > 0)
+    size_t count; // recursion depth, only touched by the owning thread
+};
 
 #endif
 
-    using storage_t = aligned_storage<storage_size, storage_alignment>;
-    storage_t m_storage;
-};
+VX_API success recursive_mutex_create(recursive_mutex_handle& mtx);
+VX_API void recursive_mutex_destroy(recursive_mutex_handle& mtx);
 
-//=============================================================================
-// Lock Guard
-//=============================================================================
-
-template <typename mutex_t>
-class lock_guard
-{
-public:
-
-    using mutex_type = mutex_t;
-
-    explicit lock_guard(mutex_type& mutex) noexcept
-        : m_mutex(mutex)
-    {
-        m_mutex.lock();
-    }
-    ~lock_guard() noexcept
-    {
-        m_mutex.unlock();
-    }
-
-    lock_guard(const lock_guard&) = delete;
-    lock_guard& operator=(const lock_guard&) = delete;
-
-private:
-
-    mutex_type& m_mutex;
-};
+VX_API success recursive_mutex_lock(recursive_mutex_handle& mtx);
+VX_API bool recursive_mutex_try_lock(recursive_mutex_handle& mtx);
+VX_API void recursive_mutex_unlock(recursive_mutex_handle& mtx);
 
 } // namespace os
 } // namespace vx

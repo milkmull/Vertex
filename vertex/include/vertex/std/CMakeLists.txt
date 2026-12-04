@@ -53,6 +53,11 @@ file(GLOB_RECURSE VX_STD_HEADER_FILES CONFIGURE_DEPENDS
     # UTF
     "${CMAKE_CURRENT_SOURCE_DIR}/utf/utf.hpp"
 
+    # Atomic
+    "${CMAKE_CURRENT_SOURCE_DIR}/atomic/memory_order.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/atomic/fence.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/atomic/atomic.hpp"
+
     # SIMD
     "${CMAKE_CURRENT_SOURCE_DIR}/_simd/min_max.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/_simd/simd_algorithms.hpp"
