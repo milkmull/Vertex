@@ -5,7 +5,7 @@
 namespace vx {
 namespace atomic {
 
-using cpu::memory_order;
+using cpu::atomic::memory_order;
 
 } // namespace atomic
 } // namespace vx

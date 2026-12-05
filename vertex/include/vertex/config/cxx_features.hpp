@@ -1,32 +1,37 @@
 #pragma once
 
+#include "vertex/config/feature_detection.hpp"
 #include "vertex/config/language.hpp"
+
+#if VX_HAS_INCLUDE(<version>) || VX_CPP_VERSION >= 20
+    #include <version>
+#endif
 
 //=========================================================================
 // Const Eval
 //=========================================================================
 
-// VX_HAS_IS_CONSTANT_EVALUATED: 1 if VX_IS_CONSTANT_EVALUATED() is a real check, else 0.
+// VX_HAVE_IS_CONSTANT_EVALUATED: 1 if VX_IS_CONSTANT_EVALUATED() is a real check, else 0.
 #if defined(__cpp_lib_is_constant_evaluated) && (__cpp_lib_is_constant_evaluated >= 201811L)
 
-    #define VX_IS_CONSTANT_EVALUATED()   std::is_constant_evaluated()
-    #define VX_HAS_IS_CONSTANT_EVALUATED 1
+    #define VX_IS_CONSTANT_EVALUATED()    std::is_constant_evaluated()
+    #define VX_HAVE_IS_CONSTANT_EVALUATED 1
 
-#elif defined(__clang__) && VX_HAS_BUILTIN(__builtin_is_constant_evaluated) // includes clang-cl
+#elif defined(__clang__) && VX_HAVE_BUILTIN(__builtin_is_constant_evaluated) // includes clang-cl
 
-    #define VX_IS_CONSTANT_EVALUATED()   __builtin_is_constant_evaluated()
-    #define VX_HAS_IS_CONSTANT_EVALUATED 1
+    #define VX_IS_CONSTANT_EVALUATED()    __builtin_is_constant_evaluated()
+    #define VX_HAVE_IS_CONSTANT_EVALUATED 1
 
 #elif (defined(__GNUC__) && !defined(__clang__) && (__GNUC__ >= 9)) || \
     (defined(_MSC_VER) && !defined(__clang__) && (_MSC_VER >= 1925))
 
-    #define VX_IS_CONSTANT_EVALUATED()   __builtin_is_constant_evaluated()
-    #define VX_HAS_IS_CONSTANT_EVALUATED 1
+    #define VX_IS_CONSTANT_EVALUATED()    __builtin_is_constant_evaluated()
+    #define VX_HAVE_IS_CONSTANT_EVALUATED 1
 
 #else
 
-    #define VX_IS_CONSTANT_EVALUATED()   false
-    #define VX_HAS_IS_CONSTANT_EVALUATED 0
+    #define VX_IS_CONSTANT_EVALUATED()    false
+    #define VX_HAVE_IS_CONSTANT_EVALUATED 0
 
 #endif
 
@@ -54,9 +59,9 @@
 
 // std::is_invocable / std::is_invocable_r
 #if defined(__cpp_lib_is_invocable) && __cpp_lib_is_invocable >= 201703L
-    #define VX_HAVE_STD_IS_INVOKABLE 1
+    #define VX_HAVE_STD_IS_INVOCABLE 1
 #else
-    #define VX_HAVE_STD_IS_INVOKABLE 0
+    #define VX_HAVE_STD_IS_INVOCABLE 0
 #endif
 
 // std::byte
@@ -64,13 +69,6 @@
     #define VX_HAVE_STD_BYTE 1
 #else
     #define VX_HAVE_STD_BYTE 0
-#endif
-
-// std::is_pointer
-#if defined(__cpp_lib_is_pointer) && __cpp_lib_is_pointer >= 201411L
-    #define VX_HAVE_STD_IS_POINTER 1
-#else
-    #define VX_HAVE_STD_IS_POINTER 0
 #endif
 
 // std::is_pointer_interconvertible_base_of

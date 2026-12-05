@@ -7,9 +7,9 @@ namespace cpu {
 
 enum class endian
 {
-    big = VX_ORDER_BIG_ENDIAN,
-    little = VX_ORDER_LITTLE_ENDIAN,
-    native = VX_ORDER_NATIVE_ENDIAN
+    big = VX_ENDIAN_ORDER_BIG,
+    little = VX_ENDIAN_ORDER_LITTLE,
+    native = VX_ENDIAN_ORDER_NATIVE
 };
 
 } // namespace cpu

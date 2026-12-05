@@ -69,13 +69,13 @@ if(VX_BUILD_SHARED_LIBS)
 
     set_target_properties(Vertex PROPERTIES
         POSITION_INDEPENDENT_CODE TRUE
-        DEFINE_SYMBOL "VX_BUILD_SHARED"
+        DEFINE_SYMBOL "VX_BUILDING_SHARED"
     )
 
 else()
 
-    # Define VX_BUILD_STATIC for static libraries
-    target_compile_definitions(Vertex PUBLIC "VX_BUILD_STATIC")
+    # Define VX_STATIC for static libraries
+    target_compile_definitions(Vertex PUBLIC "VX_STATIC")
 
 endif()
 

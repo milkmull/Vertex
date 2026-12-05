@@ -5,18 +5,20 @@
 
 namespace vx {
 namespace cpu {
+namespace atomic {
 
 template <memory_order Order>
 VX_FORCE_INLINE void compiler_barrier() noexcept
 {
-    _atomic_priv::fence_operations::compiler_barrier<Order>();
+    detail::fence_operations::compiler_barrier<Order>();
 }
 
 template <memory_order Order>
 VX_FORCE_INLINE void thread_fence() noexcept
 {
-    _atomic_priv::fence_operations::thread_fence<Order>();
+    detail::fence_operations::thread_fence<Order>();
 }
 
+} // namespace atomic
 } // namespace cpu
 } // namespace vx

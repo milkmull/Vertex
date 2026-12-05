@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vertex/config/feature_detection.hpp"
 #include "vertex/config/language.hpp"
 
 //=========================================================================

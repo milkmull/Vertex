@@ -1,4 +1,4 @@
-#include "vertex/cpu/atomic/lock_pool.hpp"
+#include "vertex/cpu/atomic/_emulation/lock_pool.hpp"
 #include "vertex/cpu/cache_line.hpp"
 #include "vertex/cpu/pause.hpp"
 
@@ -6,7 +6,7 @@
     #define VX_ATOMIC_LOCK_POOL_SIZE_LOG2 6 // 64 locks
 #endif
 
-#if defined(VX_PRIV_ATOMIC_NEEDS_LOCK_POOL)
+#if !defined(VX_ATOMIC_LOCK_FREE_ONLY)
 
     #if defined(_WIN32)
         #include "vertex_impl/_platform/windows.hpp"
@@ -18,7 +18,8 @@
 
 namespace vx {
 namespace cpu {
-namespace _atomic_priv {
+namespace atomic {
+namespace detail {
 
     #if defined(_WIN32)
 
@@ -101,8 +102,9 @@ void lock_pool::release(void* handle) noexcept
     static_cast<slot*>(handle)->mtx.unlock();
 }
 
-} // namespace _atomic_priv
+} // namespace detail
+} // namespace atomic
 } // namespace cpu
 } // namespace vx
 
-#endif // VX_PRIV_ATOMIC_NEEDS_LOCK_POOL
+#endif // !defined(VX_ATOMIC_LOCK_FREE_ONLY)

@@ -54,7 +54,7 @@
     #if defined(__ANDROID__)
 
         #define VX_PLATFORM_ANDROID VX_VERSION_NUMBER_AVAILABLE
-        #define VX_PRIV_PLATFORM_DETECTED
+        #define VX_DETAIL_PLATFORM_DETECTED
 
     #endif // android
 
@@ -72,13 +72,13 @@
         #if ((defined(TARGET_OS_SIMULATOR) && (TARGET_OS_SIMULATOR == 1)) || \
             (defined(TARGET_IPHONE_SIMULATOR) && (TARGET_IPHONE_SIMULATOR == 1)))
 
-            #define VX_PRIV_APPLE_SIMULATOR
+            #define VX_DETAIL_APPLE_SIMULATOR
 
         #endif
 
         #if defined(VX_OS_IOS)
 
-            #if defined(VX_PRIV_APPLE_SIMULATOR)
+            #if defined(VX_DETAIL_APPLE_SIMULATOR)
                 #define VX_PLATFORM_IOS_SIMULATOR VX_VERSION_NUMBER_AVAILABLE
             #else
                 #define VX_PLATFORM_IOS_DEVICE VX_VERSION_NUMBER_AVAILABLE
@@ -86,7 +86,7 @@
 
         #elif defined(VX_OS_TVOS)
 
-            #if defined(VX_PRIV_APPLE_SIMULATOR)
+            #if defined(VX_DETAIL_APPLE_SIMULATOR)
                 #define VX_PLATFORM_TVOS_SIMULATOR VX_VERSION_NUMBER_AVAILABLE
             #else
                 #define VX_PLATFORM_TVOS_DEVICE VX_VERSION_NUMBER_AVAILABLE
@@ -94,7 +94,7 @@
 
         #elif defined(VX_OS_WATCHOS)
 
-            #if defined(VX_PRIV_APPLE_SIMULATOR)
+            #if defined(VX_DETAIL_APPLE_SIMULATOR)
                 #define VX_PLATFORM_WATCHOS_SIMULATOR VX_VERSION_NUMBER_AVAILABLE
             #else
                 #define VX_PLATFORM_WATCHOS_DEVICE VX_VERSION_NUMBER_AVAILABLE
@@ -102,7 +102,7 @@
 
         #else // visionOS
 
-            #if defined(VX_PRIV_APPLE_SIMULATOR)
+            #if defined(VX_DETAIL_APPLE_SIMULATOR)
                 #define VX_PLATFORM_VISIONOS_SIMULATOR VX_VERSION_NUMBER_AVAILABLE
             #else
                 #define VX_PLATFORM_VISIONOS_DEVICE VX_VERSION_NUMBER_AVAILABLE
@@ -110,8 +110,8 @@
 
         #endif
 
-        #undef VX_PRIV_APPLE_SIMULATOR
-        #define VX_PRIV_PLATFORM_DETECTED
+        #undef VX_DETAIL_APPLE_SIMULATOR
+        #define VX_DETAIL_PLATFORM_DETECTED
 
     #endif // apple mobile
 
@@ -147,7 +147,7 @@
 
         #endif
 
-        #define VX_PRIV_PLATFORM_DETECTED
+        #define VX_DETAIL_PLATFORM_DETECTED
 
     #endif // mingw
 
@@ -178,64 +178,64 @@
             (defined(__MINGW64__) && defined(__MINGW64_VERSION_MAJOR) && (__MINGW64_VERSION_MAJOR >= 3)))
 
             #include <winapifamily.h>
-            #define VX_PRIV_WINAPI_FAMILY_SUPPORT
+            #define VX_DETAIL_WINAPI_FAMILY_SUPPORT
 
         #endif
 
     // UWP
 
-        #if defined(VX_PRIV_WINAPI_FAMILY_SUPPORT) && defined(WINAPI_FAMILY_APP) && (WINAPI_FAMILY == WINAPI_FAMILY_APP)
+        #if defined(VX_DETAIL_WINAPI_FAMILY_SUPPORT) && defined(WINAPI_FAMILY_APP) && (WINAPI_FAMILY == WINAPI_FAMILY_APP)
 
             #define VX_PLATFORM_WINDOWS_UWP VX_VERSION_NUMBER_AVAILABLE
-            #define VX_PRIV_PLATFORM_DETECTED
+            #define VX_DETAIL_PLATFORM_DETECTED
 
         #endif // uwp
 
     // Desktop
 
-        #if (defined(VX_PRIV_WINAPI_FAMILY_SUPPORT) && defined(WINAPI_FAMILY_DESKTOP_APP) && (WINAPI_FAMILY == WINAPI_FAMILY_DESKTOP_APP)) || \
-            !defined(VX_PRIV_WINAPI_FAMILY_SUPPORT)
+        #if (defined(VX_DETAIL_WINAPI_FAMILY_SUPPORT) && defined(WINAPI_FAMILY_DESKTOP_APP) && (WINAPI_FAMILY == WINAPI_FAMILY_DESKTOP_APP)) || \
+            !defined(VX_DETAIL_WINAPI_FAMILY_SUPPORT)
 
             #define VX_PLATFORM_WINDOWS_DESKTOP VX_VERSION_NUMBER_AVAILABLE
-            #define VX_PRIV_PLATFORM_DETECTED
+            #define VX_DETAIL_PLATFORM_DETECTED
 
         #endif // desktop
 
     // Phone
 
-        #if defined(VX_PRIV_WINAPI_FAMILY_SUPPORT) && defined(WINAPI_FAMILY_PHONE_APP) && (WINAPI_FAMILY == WINAPI_FAMILY_PHONE_APP)
+        #if defined(VX_DETAIL_WINAPI_FAMILY_SUPPORT) && defined(WINAPI_FAMILY_PHONE_APP) && (WINAPI_FAMILY == WINAPI_FAMILY_PHONE_APP)
 
             #define VX_PLATFORM_WINDOWS_PHONE VX_VERSION_NUMBER_AVAILABLE
-            #define VX_PRIV_PLATFORM_DETECTED
+            #define VX_DETAIL_PLATFORM_DETECTED
 
         #endif // phone
 
     // System
 
-        #if defined(VX_PRIV_WINAPI_FAMILY_SUPPORT) && defined(WINAPI_FAMILY_SYSTEM) && (WINAPI_FAMILY == WINAPI_FAMILY_SYSTEM)
+        #if defined(VX_DETAIL_WINAPI_FAMILY_SUPPORT) && defined(WINAPI_FAMILY_SYSTEM) && (WINAPI_FAMILY == WINAPI_FAMILY_SYSTEM)
 
             #define VX_PLATFORM_WINDOWS_SYSTEM VX_VERSION_NUMBER_AVAILABLE
-            #define VX_PRIV_PLATFORM_DETECTED
+            #define VX_DETAIL_PLATFORM_DETECTED
 
         #endif // system
 
     // Server
 
-        #if defined(VX_PRIV_WINAPI_FAMILY_SUPPORT) && defined(WINAPI_FAMILY_SERVER) && (WINAPI_FAMILY == WINAPI_FAMILY_SERVER)
+        #if defined(VX_DETAIL_WINAPI_FAMILY_SUPPORT) && defined(WINAPI_FAMILY_SERVER) && (WINAPI_FAMILY == WINAPI_FAMILY_SERVER)
 
             #define VX_PLATFORM_WINDOWS_SERVER VX_VERSION_NUMBER_AVAILABLE
-            #define VX_PRIV_PLATFORM_DETECTED
+            #define VX_DETAIL_PLATFORM_DETECTED
 
         #endif // server
 
     // Store
 
-        #if defined(VX_PRIV_WINAPI_FAMILY_SUPPORT) && \
+        #if defined(VX_DETAIL_WINAPI_FAMILY_SUPPORT) && \
             ((defined(WINAPI_FAMILY_PC_APP) && (WINAPI_FAMILY == WINAPI_FAMILY_PC_APP)) || \
                 (defined(WINAPI_FAMILY_APP) && (WINAPI_FAMILY == WINAPI_FAMILY_APP)))
 
             #define VX_PLATFORM_WINDOWS_STORE VX_VERSION_NUMBER_AVAILABLE
-            #define VX_PRIV_PLATFORM_DETECTED
+            #define VX_DETAIL_PLATFORM_DETECTED
 
         #endif // store
 
@@ -244,13 +244,13 @@
         #if defined(VX_PLATFORM_WINDOWS_PHONE) || defined(VX_PLATFORM_WINDOWS_STORE)
 
             #define VX_PLATFORM_WINDOWS_RUNTIME VX_VERSION_NUMBER_AVAILABLE
-            #define VX_PRIV_PLATFORM_DETECTED
+            #define VX_DETAIL_PLATFORM_DETECTED
 
         #endif // runtime
 
     // Cleanup
 
-        #undef VX_PRIV_WINAPI_FAMILY_SUPPORT
+        #undef VX_DETAIL_WINAPI_FAMILY_SUPPORT
 
     #endif // windows
 
@@ -260,7 +260,7 @@
 // unknown
 //=============================================================================
 
-#if !defined(VX_PRIV_PLATFORM_DETECTED)
+#if !defined(VX_DETAIL_PLATFORM_DETECTED)
     #define VX_PLATFORM_UNKNOWN VX_VERSION_NUMBER_AVAILABLE
 #endif
 
@@ -268,4 +268,4 @@
 // cleanup
 //=============================================================================
 
-#undef VX_PRIV_PLATFORM_DETECTED
+#undef VX_DETAIL_PLATFORM_DETECTED

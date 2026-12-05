@@ -43,17 +43,17 @@
 //=============================================================================
 
 // Note: MSVC x64 is LLP64, so neither _LP64 nor __LP64__ is defined there and
-// VX_PRIV_ARCH_PTR_64 stays undefined. This is intentional: every use below
+// VX_DETAIL_ARCH_PTR_64 stays undefined. This is intentional: every use below
 // either defaults to 64-bit (x86-64, ARM64), doesn't exist on MSVC (MIPS,
 // RISC-V, ...), or is covered by the _WIN64 check in the word size fallback.
 // Don't "fix" it by adding _WIN64 here.
 
 #if defined(__ILP32__) || (defined(__SIZEOF_POINTER__) && (__SIZEOF_POINTER__ == 4))
-    #define VX_PRIV_ARCH_PTR_32
+    #define VX_DETAIL_ARCH_PTR_32
 #endif
 
 #if defined(__LP64__) || defined(_LP64) || (defined(__SIZEOF_POINTER__) && (__SIZEOF_POINTER__ == 8))
-    #define VX_PRIV_ARCH_PTR_64
+    #define VX_DETAIL_ARCH_PTR_64
 #endif
 
 //=============================================================================
@@ -130,7 +130,7 @@
         #define VX_ARCH_ARM64 VX_VERSION_NUMBER_AVAILABLE
 
         // AArch64 ILP32 and Apple arm64_32 have 32-bit pointers
-        #if defined(VX_PRIV_ARCH_PTR_32)
+        #if defined(VX_DETAIL_ARCH_PTR_32)
             #define VX_ARCH_WORD_BITS_32 VX_VERSION_NUMBER_AVAILABLE
         #else
             #define VX_ARCH_WORD_BITS_64 VX_VERSION_NUMBER_AVAILABLE
@@ -220,7 +220,7 @@
 //
 // x32 ABI: 64-bit ISA, 32-bit pointers.
 
-    #if defined(VX_PRIV_ARCH_PTR_32)
+    #if defined(VX_DETAIL_ARCH_PTR_32)
         #define VX_ARCH_WORD_BITS_32 VX_VERSION_NUMBER_AVAILABLE
     #else
         #define VX_ARCH_WORD_BITS_64 VX_VERSION_NUMBER_AVAILABLE
@@ -279,7 +279,7 @@
         #if (__riscv_xlen == 64)
             #define VX_ARCH_RISCV64 VX_VERSION_NUMBER_AVAILABLE
             // RV64ILP32 has 32-bit pointers
-            #if defined(VX_PRIV_ARCH_PTR_32)
+            #if defined(VX_DETAIL_ARCH_PTR_32)
                 #define VX_ARCH_WORD_BITS_32 VX_VERSION_NUMBER_AVAILABLE
             #else
                 #define VX_ARCH_WORD_BITS_64 VX_VERSION_NUMBER_AVAILABLE
@@ -289,7 +289,7 @@
             #define VX_ARCH_WORD_BITS_32 VX_VERSION_NUMBER_AVAILABLE
         #endif
 
-    #elif defined(VX_PRIV_ARCH_PTR_64)
+    #elif defined(VX_DETAIL_ARCH_PTR_64)
 
         #define VX_ARCH_RISCV64      VX_VERSION_NUMBER_AVAILABLE
         #define VX_ARCH_WORD_BITS_64 VX_VERSION_NUMBER_AVAILABLE
@@ -337,7 +337,7 @@
     #define VX_ARCH_MIPS VX_VERSION_NUMBER_AVAILABLE
 
     #if (defined(_MIPS_SZPTR) && (_MIPS_SZPTR == 64)) || \
-        (!defined(_MIPS_SZPTR) && defined(VX_PRIV_ARCH_PTR_64))
+        (!defined(_MIPS_SZPTR) && defined(VX_DETAIL_ARCH_PTR_64))
 
         #define VX_ARCH_MIPS64       VX_VERSION_NUMBER_AVAILABLE
         #define VX_ARCH_WORD_BITS_64 VX_VERSION_NUMBER_AVAILABLE
@@ -370,7 +370,7 @@
 
         #define VX_ARCH_LOONGARCH64 VX_VERSION_NUMBER_AVAILABLE
 
-        #if defined(VX_PRIV_ARCH_PTR_32)
+        #if defined(VX_DETAIL_ARCH_PTR_32)
             #define VX_ARCH_WORD_BITS_32 VX_VERSION_NUMBER_AVAILABLE
         #else
             #define VX_ARCH_WORD_BITS_64 VX_VERSION_NUMBER_AVAILABLE
@@ -453,11 +453,11 @@
 
 #if !defined(VX_ARCH_WORD_BITS_32) && !defined(VX_ARCH_WORD_BITS_64)
 
-    #if defined(VX_PRIV_ARCH_PTR_64) || defined(_WIN64)
+    #if defined(VX_DETAIL_ARCH_PTR_64) || defined(_WIN64)
 
         #define VX_ARCH_WORD_BITS_64 VX_VERSION_NUMBER_AVAILABLE
 
-    #elif defined(VX_PRIV_ARCH_PTR_32) || defined(_WIN32)
+    #elif defined(VX_DETAIL_ARCH_PTR_32) || defined(_WIN32)
 
         #define VX_ARCH_WORD_BITS_32 VX_VERSION_NUMBER_AVAILABLE
 
@@ -473,5 +473,5 @@
 // cleanup
 //=============================================================================
 
-#undef VX_PRIV_ARCH_PTR_32
-#undef VX_PRIV_ARCH_PTR_64
+#undef VX_DETAIL_ARCH_PTR_32
+#undef VX_DETAIL_ARCH_PTR_64

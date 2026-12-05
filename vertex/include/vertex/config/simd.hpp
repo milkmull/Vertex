@@ -103,24 +103,32 @@
 #define VX_SIMD_X86_AVX512_SKX_VERSION VX_VERSION_NUMBER(6, 1, 0)
 #define VX_SIMD_X86_MIC_VERSION        VX_VERSION_NUMBER(9, 0, 0)
 
+// https://github.com/boostorg/predef/blob/a2a5010e2824b7740890a3bf463b8c4b8927aaa7/include/boost/predef/hardware/simd/x86_amd.h
+
+// AMD-specific extensions. These constants are always defined, like the ones
+// above, even though detection below is skipped on WebAssembly.
+#define VX_SIMD_X86_AMD_SSE4A_VERSION VX_VERSION_NUMBER(4, 0, 0)
+#define VX_SIMD_X86_AMD_FMA4_VERSION  VX_VERSION_NUMBER(5, 1, 0)
+#define VX_SIMD_X86_AMD_XOP_VERSION   VX_VERSION_NUMBER(5, 1, 1)
+
 // WebAssembly (including Emscripten's SSE emulation) is not x86.
 #if !defined(__wasm__) && !defined(__wasm32__) && !defined(__wasm64__)
 
     // MSVC x64 always has SSE2. ARM64EC defines _M_X64 too, but is not x86.
     #if defined(_M_X64) && !defined(_M_ARM64EC)
-        #define VX_PRIV_SIMD_MSVC_X64
+        #define VX_DETAIL_SIMD_MSVC_X64
     #endif
 
     // AVX-512 implies AVX2, so it is checked first. "SKX" is F + BW + DQ + VL.
     #if defined(__AVX512F__) && defined(__AVX512BW__) && defined(__AVX512DQ__) && defined(__AVX512VL__)
-        #define VX_PRIV_SIMD_AVX512_SKX
+        #define VX_DETAIL_SIMD_AVX512_SKX
     #endif
 
     // Checked from highest to lowest version so that the result is always the
     // highest detected extension (FMA is checked before AVX for this reason).
     #if defined(__MIC__)
         #define VX_SIMD_X86 VX_SIMD_X86_MIC_VERSION
-    #elif defined(VX_PRIV_SIMD_AVX512_SKX)
+    #elif defined(VX_DETAIL_SIMD_AVX512_SKX)
         #define VX_SIMD_X86 VX_SIMD_X86_AVX512_SKX_VERSION
     #elif defined(__AVX512F__)
         #define VX_SIMD_X86 VX_SIMD_X86_AVX512F_VERSION
@@ -138,7 +146,7 @@
         #define VX_SIMD_X86 VX_SIMD_X86_SSSE3_VERSION
     #elif defined(__SSE3__)
         #define VX_SIMD_X86 VX_SIMD_X86_SSE3_VERSION
-    #elif defined(__SSE2__) || defined(VX_PRIV_SIMD_MSVC_X64) || (defined(_M_IX86_FP) && _M_IX86_FP >= 2)
+    #elif defined(__SSE2__) || defined(VX_DETAIL_SIMD_MSVC_X64) || (defined(_M_IX86_FP) && _M_IX86_FP >= 2)
         #define VX_SIMD_X86 VX_SIMD_X86_SSE2_VERSION
     #elif defined(__SSE__) || (defined(_M_IX86_FP) && _M_IX86_FP >= 1)
         #define VX_SIMD_X86 VX_SIMD_X86_SSE_VERSION
@@ -146,18 +154,14 @@
         #define VX_SIMD_X86 VX_SIMD_X86_MMX_VERSION
     #endif // x86
 
-    #undef VX_PRIV_SIMD_MSVC_X64
-    #undef VX_PRIV_SIMD_AVX512_SKX
+    #undef VX_DETAIL_SIMD_MSVC_X64
+    #undef VX_DETAIL_SIMD_AVX512_SKX
 
 //==============================================================================
 // x86_amd
 //==============================================================================
 
 // https://github.com/boostorg/predef/blob/a2a5010e2824b7740890a3bf463b8c4b8927aaa7/include/boost/predef/hardware/simd/x86_amd.h
-
-    #define VX_SIMD_X86_AMD_SSE4A_VERSION VX_VERSION_NUMBER(4, 0, 0)
-    #define VX_SIMD_X86_AMD_FMA4_VERSION  VX_VERSION_NUMBER(5, 1, 0)
-    #define VX_SIMD_X86_AMD_XOP_VERSION   VX_VERSION_NUMBER(5, 1, 1)
 
     #if defined(__XOP__)
         #define VX_SIMD_X86_AMD VX_SIMD_X86_AMD_XOP_VERSION

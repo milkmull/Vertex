@@ -2,16 +2,18 @@
 
 namespace vx {
 namespace cpu {
-namespace _atomic_priv {
+namespace atomic {
+namespace detail {
 
-#if !defined(VX_PRIV_ATOMIC_HAS_NATIVE_COMPILER_BARRIER)
+#if !VX_DETAIL_CPU_ATOMIC_HAVE_NATIVE_COMPILER_BARRIER
 
-void emulated_fence_ops::compiler_barrier_impl() noexcept
+void fence_ops_emulated::compiler_barrier_impl() noexcept
 {
 }
 
-#endif // !defined(VX_PRIV_ATOMIC_HAS_NATIVE_COMPILER_BARRIER)
+#endif // !VX_DETAIL_CPU_ATOMIC_HAVE_NATIVE_COMPILER_BARRIER
 
-} // namespace _atomic_priv
+} // namespace detail
+} // namespace atomic
 } // namespace cpu
 } // namespace vx

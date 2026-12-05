@@ -3,14 +3,15 @@
 #include "vertex/config/attributes.hpp"
 #include "vertex/config/export.hpp"
 #include "vertex/config/types.hpp"
-#include "vertex/cpu/atomic/capabilities.hpp"
-#include "vertex/cpu/atomic/platform.hpp"
+#include "vertex/cpu/atomic/_config/capabilities.hpp"
+#include "vertex/cpu/atomic/_config/platform.hpp"
 
 namespace vx {
 namespace cpu {
-namespace _atomic_priv {
+namespace atomic {
+namespace detail {
 
-#if defined(VX_PRIV_ATOMIC_NEEDS_LOCK_POOL)
+#if !defined(VX_ATOMIC_LOCK_FREE_ONLY)
 
 namespace lock_pool {
 
@@ -43,8 +44,9 @@ private:
 
 } // namespace lock_pool
 
-#endif // VX_PRIV_ATOMIC_NEEDS_LOCK_POOL
+#endif // !defined(VX_ATOMIC_LOCK_FREE_ONLY)
 
-} // namespace _atomic_priv
+} // namespace detail
+} // namespace atomic
 } // namespace cpu
 } // namespace vx

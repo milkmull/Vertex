@@ -27,7 +27,7 @@
 //
 // Requires from version_number.hpp:
 //   VX_VERSION_NUMBER, VX_VERSION_NUMBER_AVAILABLE,
-//   VX_PRIV_MAKE_VERSION_NUMBER_10_VRPPPP, _VVRRPPP, _VRP000, _VRR000,
+//   VX_DETAIL_MAKE_VERSION_NUMBER_10_VRPPPP, _VVRRPPP, _VRP000, _VRR000,
 //   _VVRR00PP00, _VVRR
 
 #include "vertex/config/version_number.hpp"
@@ -38,11 +38,11 @@
 // cygwin
 //=============================================================================
 
-    #if !defined(VX_PRIV_OS_DETECTED) && defined(__CYGWIN__)
+    #if !defined(VX_DETAIL_OS_DETECTED) && defined(__CYGWIN__)
 
         #include <cygwin/version.h>
         #define VX_OS_CYGWIN VX_VERSION_NUMBER(CYGWIN_VERSION_API_MAJOR, CYGWIN_VERSION_API_MINOR, 0)
-        #define VX_PRIV_OS_DETECTED
+        #define VX_DETAIL_OS_DETECTED
 
     #endif // cygwin
 
@@ -50,10 +50,10 @@
 // linux (also covers Android, which defines __linux__)
 //=============================================================================
 
-    #if !defined(VX_PRIV_OS_DETECTED) && (defined(linux) || defined(__linux) || defined(__linux__) || defined(__gnu_linux__))
+    #if !defined(VX_DETAIL_OS_DETECTED) && (defined(linux) || defined(__linux) || defined(__linux__) || defined(__gnu_linux__))
 
         #define VX_OS_LINUX VX_VERSION_NUMBER_AVAILABLE
-        #define VX_PRIV_OS_DETECTED
+        #define VX_DETAIL_OS_DETECTED
 
     #endif // linux
 
@@ -68,7 +68,7 @@
 // __ENVIRONMENT_*_VERSION_MIN_REQUIRED__ is VVRRPP (e.g. 13.4.0 -> 130400),
 // so multiplying by 1000 yields VX_VERSION_NUMBER(13, 4, 0).
 
-    #if !defined(VX_PRIV_OS_DETECTED) && defined(__APPLE__) && defined(__MACH__)
+    #if !defined(VX_DETAIL_OS_DETECTED) && defined(__APPLE__) && defined(__MACH__)
 
         #include <TargetConditionals.h>
 
@@ -125,16 +125,16 @@
 
         #endif
 
-        #define VX_PRIV_OS_DETECTED
+        #define VX_DETAIL_OS_DETECTED
 
     #endif // apple (mach)
 
 // Classic Mac OS
 
-    #if !defined(VX_PRIV_OS_DETECTED) && (defined(macintosh) || defined(Macintosh))
+    #if !defined(VX_DETAIL_OS_DETECTED) && (defined(macintosh) || defined(Macintosh))
 
         #define VX_OS_MACOS VX_VERSION_NUMBER(9, 0, 0)
-        #define VX_PRIV_OS_DETECTED
+        #define VX_DETAIL_OS_DETECTED
 
     #endif // classic mac
 
@@ -158,11 +158,11 @@
 // bsdi
 //=====================================
 
-    #if !defined(VX_PRIV_OS_DETECTED) && defined(__bsdi__)
+    #if !defined(VX_DETAIL_OS_DETECTED) && defined(__bsdi__)
 
         #define VX_OS_BSD      VX_VERSION_NUMBER_AVAILABLE
         #define VX_OS_BSD_BSDI VX_VERSION_NUMBER_AVAILABLE
-        #define VX_PRIV_OS_DETECTED
+        #define VX_DETAIL_OS_DETECTED
 
     #endif // bsdi
 
@@ -170,11 +170,11 @@
 // dragonfly
 //=====================================
 
-    #if !defined(VX_PRIV_OS_DETECTED) && defined(__DragonFly__)
+    #if !defined(VX_DETAIL_OS_DETECTED) && defined(__DragonFly__)
 
         #define VX_OS_BSD           VX_VERSION_NUMBER_AVAILABLE
-        #define VX_OS_DRAGONFLY_BSD VX_VERSION_NUMBER_AVAILABLE
-        #define VX_PRIV_OS_DETECTED
+        #define VX_OS_BSD_DRAGONFLY VX_VERSION_NUMBER_AVAILABLE
+        #define VX_DETAIL_OS_DETECTED
 
     #endif // dragonfly
 
@@ -182,7 +182,7 @@
 // free
 //=====================================
 
-    #if !defined(VX_PRIV_OS_DETECTED) && defined(__FreeBSD__)
+    #if !defined(VX_DETAIL_OS_DETECTED) && defined(__FreeBSD__)
 
         #define VX_OS_BSD VX_VERSION_NUMBER_AVAILABLE
         #include <sys/param.h>
@@ -194,9 +194,9 @@
             #elif (__FreeBSD_version == 492000)
                 #define VX_OS_BSD_FREE VX_VERSION_NUMBER(4, 11, 0)
             #elif (__FreeBSD_version < 500000)
-                #define VX_OS_BSD_FREE VX_PRIV_MAKE_VERSION_NUMBER_10_VRPPPP(__FreeBSD_version)
+                #define VX_OS_BSD_FREE VX_DETAIL_MAKE_VERSION_NUMBER_10_VRPPPP(__FreeBSD_version)
             #else
-                #define VX_OS_BSD_FREE VX_PRIV_MAKE_VERSION_NUMBER_10_VVRRPPP(__FreeBSD_version)
+                #define VX_OS_BSD_FREE VX_DETAIL_MAKE_VERSION_NUMBER_10_VVRRPPP(__FreeBSD_version)
             #endif
 
         #else
@@ -205,7 +205,7 @@
 
         #endif
 
-        #define VX_PRIV_OS_DETECTED
+        #define VX_DETAIL_OS_DETECTED
 
     #endif // free
 
@@ -213,7 +213,7 @@
 // net
 //=====================================
 
-    #if !defined(VX_PRIV_OS_DETECTED) && (defined(__NETBSD__) || defined(__NetBSD__))
+    #if !defined(VX_DETAIL_OS_DETECTED) && (defined(__NETBSD__) || defined(__NetBSD__))
 
         #define VX_OS_BSD VX_VERSION_NUMBER_AVAILABLE
         #include <sys/param.h> // NetBSD version macros live here
@@ -222,9 +222,9 @@
 
             #if defined(__NETBSD_version)
                 #if (__NETBSD_version < 500000)
-                    #define VX_OS_BSD_NET VX_PRIV_MAKE_VERSION_NUMBER_10_VRP000(__NETBSD_version)
+                    #define VX_OS_BSD_NET VX_DETAIL_MAKE_VERSION_NUMBER_10_VRP000(__NETBSD_version)
                 #else
-                    #define VX_OS_BSD_NET VX_PRIV_MAKE_VERSION_NUMBER_10_VRR000(__NETBSD_version)
+                    #define VX_OS_BSD_NET VX_DETAIL_MAKE_VERSION_NUMBER_10_VRR000(__NETBSD_version)
                 #endif
             #else
                 #define VX_OS_BSD_NET VX_VERSION_NUMBER_AVAILABLE
@@ -239,14 +239,14 @@
             #elif defined(NetBSD1_0)
                 #define VX_OS_BSD_NET VX_VERSION_NUMBER(1, 0, 0)
             #elif defined(__NetBSD_Version__)
-                #define VX_OS_BSD_NET VX_PRIV_MAKE_VERSION_NUMBER_10_VVRR00PP00(__NetBSD_Version__)
+                #define VX_OS_BSD_NET VX_DETAIL_MAKE_VERSION_NUMBER_10_VVRR00PP00(__NetBSD_Version__)
             #else
                 #define VX_OS_BSD_NET VX_VERSION_NUMBER_AVAILABLE
             #endif
 
         #endif
 
-        #define VX_PRIV_OS_DETECTED
+        #define VX_DETAIL_OS_DETECTED
 
     #endif // net
 
@@ -258,7 +258,7 @@
 // the chain must be checked from the newest version down. Add a new branch at
 // the top for each release.
 
-    #if !defined(VX_PRIV_OS_DETECTED) && defined(__OpenBSD__)
+    #if !defined(VX_DETAIL_OS_DETECTED) && defined(__OpenBSD__)
 
         #define VX_OS_BSD VX_VERSION_NUMBER_AVAILABLE
         #include <sys/param.h>
@@ -387,7 +387,7 @@
             #define VX_OS_BSD_OPEN VX_VERSION_NUMBER_AVAILABLE
         #endif
 
-        #define VX_PRIV_OS_DETECTED
+        #define VX_DETAIL_OS_DETECTED
 
     #endif // open
 
@@ -395,7 +395,7 @@
 // generic bsd fallback
 //=====================================
 
-    #if !defined(VX_PRIV_OS_DETECTED) && (defined(BSD) || defined(_SYSTYPE_BSD))
+    #if !defined(VX_DETAIL_OS_DETECTED) && (defined(BSD) || defined(_SYSTYPE_BSD))
 
         #include <sys/param.h>
 
@@ -406,12 +406,12 @@
         #elif defined(BSD4_2)
             #define VX_OS_BSD VX_VERSION_NUMBER(4, 2, 0)
         #elif defined(BSD)
-            #define VX_OS_BSD VX_PRIV_MAKE_VERSION_NUMBER_10_VVRR(BSD)
+            #define VX_OS_BSD VX_DETAIL_MAKE_VERSION_NUMBER_10_VVRR(BSD)
         #else
             #define VX_OS_BSD VX_VERSION_NUMBER_AVAILABLE
         #endif
 
-        #define VX_PRIV_OS_DETECTED
+        #define VX_DETAIL_OS_DETECTED
 
     #endif // bsd
 
@@ -419,10 +419,10 @@
 // windows
 //=============================================================================
 
-    #if !defined(VX_PRIV_OS_DETECTED) && (defined(_WIN32) || defined(_WIN64) || defined(__WIN32__) || defined(__TOS_WIN__) || defined(__WINDOWS__))
+    #if !defined(VX_DETAIL_OS_DETECTED) && (defined(_WIN32) || defined(_WIN64) || defined(__WIN32__) || defined(__TOS_WIN__) || defined(__WINDOWS__))
 
         #define VX_OS_WINDOWS VX_VERSION_NUMBER_AVAILABLE
-        #define VX_PRIV_OS_DETECTED
+        #define VX_DETAIL_OS_DETECTED
 
     #endif // windows
 
@@ -446,7 +446,7 @@
 // unknown
 //=============================================================================
 
-#if !defined(VX_PRIV_OS_DETECTED)
+#if !defined(VX_DETAIL_OS_DETECTED)
     #define VX_OS_UNKNOWN VX_VERSION_NUMBER_AVAILABLE
 #endif
 
@@ -454,4 +454,4 @@
 // cleanup
 //=============================================================================
 
-#undef VX_PRIV_OS_DETECTED
+#undef VX_DETAIL_OS_DETECTED

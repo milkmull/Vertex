@@ -6,13 +6,8 @@
 
 namespace vx {
 namespace cpu {
-namespace _atomic_priv {
-
-template <typename T>
-VX_FORCE_INLINE void non_atomic_load(const volatile T& from, T& to) noexcept
-{
-    to = from;
-}
+namespace atomic {
+namespace detail {
 
 // Raw byte storage for sizes that have no integer type.
 template <size_t Size, size_t Alignment = 1>
@@ -36,18 +31,12 @@ struct VX_MAY_ALIAS buffer_storage
     }
 };
 
-template <size_t Size, size_t Alignment>
-VX_FORCE_INLINE void non_atomic_load(
-    const volatile buffer_storage<Size, Alignment>& from,
-    buffer_storage<Size, Alignment>& to) noexcept
-{
-    static_cast<void>(mem::copy(to.data, const_cast<const unsigned char*>(from.data), Size));
-}
+} // namespace detail
 
 template <size_t Size>
 struct storage_traits
 {
-    using type = buffer_storage<Size, 1u>;
+    using type = detail::buffer_storage<Size, 1u>;
 
     static constexpr size_t native_alignment = 1u;
 
@@ -94,7 +83,7 @@ struct storage_traits<8u>
 template <>
 struct storage_traits<16>
 {
-    using type = buffer_storage<16, mem::max_align>;
+    using type = detail::buffer_storage<16, mem::max_align>;
 
     static constexpr size_t native_alignment = 16;
     static constexpr size_t alignment = 16;
@@ -110,6 +99,6 @@ struct storage_size_of
     static constexpr size_t value = (size == 3 ? 4 : (size >= 5 && size <= 7 ? 8 : (size >= 9 && size <= 15 ? 16 : size)));
 };
 
-} // namespace _atomic_priv
+} // namespace atomic
 } // namespace cpu
 } // namespace vx

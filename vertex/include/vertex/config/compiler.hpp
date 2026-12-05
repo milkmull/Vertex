@@ -68,7 +68,7 @@
 
     #endif
 
-    #define VX_PRIV_COMPILER_DETECTED
+    #define VX_DETAIL_COMPILER_DETECTED
 
 #endif // clang
 
@@ -91,14 +91,14 @@
         #if (__INTEL_COMPILER >= 2000)
 
             #if defined(__INTEL_COMPILER_UPDATE)
-                #define VX_PRIV_COMPILER_INTEL_DETECTION VX_VERSION_NUMBER(__INTEL_COMPILER, __INTEL_COMPILER_UPDATE, 0)
+                #define VX_DETAIL_COMPILER_INTEL_DETECTION VX_VERSION_NUMBER(__INTEL_COMPILER, __INTEL_COMPILER_UPDATE, 0)
             #else
-                #define VX_PRIV_COMPILER_INTEL_DETECTION VX_VERSION_NUMBER(__INTEL_COMPILER, 0, 0)
+                #define VX_DETAIL_COMPILER_INTEL_DETECTION VX_VERSION_NUMBER(__INTEL_COMPILER, 0, 0)
             #endif
 
         #else
 
-            #define VX_PRIV_COMPILER_INTEL_DETECTION VX_VERSION_NUMBER( \
+            #define VX_DETAIL_COMPILER_INTEL_DETECTION VX_VERSION_NUMBER( \
                 __INTEL_COMPILER / 100, \
                 (__INTEL_COMPILER / 10) % 10, \
                 __INTEL_COMPILER % 10)
@@ -107,23 +107,23 @@
 
     #else
 
-        #define VX_PRIV_COMPILER_INTEL_DETECTION VX_VERSION_NUMBER_AVAILABLE
+        #define VX_DETAIL_COMPILER_INTEL_DETECTION VX_VERSION_NUMBER_AVAILABLE
 
     #endif
 
 // Emulated? (Not expected in practice: nothing checked earlier defines the
 // Intel macros. Kept so every section follows the same pattern.)
 
-    #if defined(VX_PRIV_COMPILER_DETECTED)
-        #define VX_COMPILER_INTEL_EMULATED VX_PRIV_COMPILER_INTEL_DETECTION
+    #if defined(VX_DETAIL_COMPILER_DETECTED)
+        #define VX_COMPILER_INTEL_EMULATED VX_DETAIL_COMPILER_INTEL_DETECTION
     #else
-        #define VX_COMPILER_INTEL VX_PRIV_COMPILER_INTEL_DETECTION
-        #define VX_PRIV_COMPILER_DETECTED
+        #define VX_COMPILER_INTEL VX_DETAIL_COMPILER_INTEL_DETECTION
+        #define VX_DETAIL_COMPILER_DETECTED
     #endif
 
 // Cleanup
 
-    #undef VX_PRIV_COMPILER_INTEL_DETECTION
+    #undef VX_DETAIL_COMPILER_INTEL_DETECTION
 
 #endif // intel
 
@@ -138,23 +138,23 @@
 // Detect version
 
     #if defined(__GNUC_PATCHLEVEL__)
-        #define VX_PRIV_COMPILER_GNUC_DETECTION VX_VERSION_NUMBER(__GNUC__, __GNUC_MINOR__, __GNUC_PATCHLEVEL__)
+        #define VX_DETAIL_COMPILER_GNUC_DETECTION VX_VERSION_NUMBER(__GNUC__, __GNUC_MINOR__, __GNUC_PATCHLEVEL__)
     #else
-        #define VX_PRIV_COMPILER_GNUC_DETECTION VX_VERSION_NUMBER(__GNUC__, __GNUC_MINOR__, 0)
+        #define VX_DETAIL_COMPILER_GNUC_DETECTION VX_VERSION_NUMBER(__GNUC__, __GNUC_MINOR__, 0)
     #endif
 
 // Emulated?
 
-    #if defined(VX_PRIV_COMPILER_DETECTED)
-        #define VX_COMPILER_GNUC_EMULATED VX_PRIV_COMPILER_GNUC_DETECTION
+    #if defined(VX_DETAIL_COMPILER_DETECTED)
+        #define VX_COMPILER_GNUC_EMULATED VX_DETAIL_COMPILER_GNUC_DETECTION
     #else
-        #define VX_COMPILER_GNUC VX_PRIV_COMPILER_GNUC_DETECTION
-        #define VX_PRIV_COMPILER_DETECTED
+        #define VX_COMPILER_GNUC VX_DETAIL_COMPILER_GNUC_DETECTION
+        #define VX_DETAIL_COMPILER_DETECTED
     #endif
 
 // Cleanup
 
-    #undef VX_PRIV_COMPILER_GNUC_DETECTION
+    #undef VX_DETAIL_COMPILER_GNUC_DETECTION
 
 #endif // gcc
 
@@ -175,34 +175,34 @@
     #if defined(_MSC_FULL_VER)
 
         #if ((_MSC_FULL_VER / 10000) == _MSC_VER)
-            #define VX_PRIV_COMPILER_MSVC_BUILD (_MSC_FULL_VER % 10000)
+            #define VX_DETAIL_COMPILER_MSVC_BUILD (_MSC_FULL_VER % 10000)
         #elif ((_MSC_FULL_VER / 100000) == _MSC_VER)
-            #define VX_PRIV_COMPILER_MSVC_BUILD (_MSC_FULL_VER % 100000)
+            #define VX_DETAIL_COMPILER_MSVC_BUILD (_MSC_FULL_VER % 100000)
         #else
-            #define VX_PRIV_COMPILER_MSVC_BUILD 0
+            #define VX_DETAIL_COMPILER_MSVC_BUILD 0
         #endif
 
     #else
 
-        #define VX_PRIV_COMPILER_MSVC_BUILD 0
+        #define VX_DETAIL_COMPILER_MSVC_BUILD 0
 
     #endif
 
-    #define VX_PRIV_COMPILER_MSVC_DETECTION VX_VERSION_NUMBER(_MSC_VER / 100, _MSC_VER % 100, VX_PRIV_COMPILER_MSVC_BUILD)
+    #define VX_DETAIL_COMPILER_MSVC_DETECTION VX_VERSION_NUMBER(_MSC_VER / 100, _MSC_VER % 100, VX_DETAIL_COMPILER_MSVC_BUILD)
 
 // Emulated?
 
-    #if defined(VX_PRIV_COMPILER_DETECTED)
-        #define VX_COMPILER_MSVC_EMULATED VX_PRIV_COMPILER_MSVC_DETECTION
+    #if defined(VX_DETAIL_COMPILER_DETECTED)
+        #define VX_COMPILER_MSVC_EMULATED VX_DETAIL_COMPILER_MSVC_DETECTION
     #else
-        #define VX_COMPILER_MSVC VX_PRIV_COMPILER_MSVC_DETECTION
-        #define VX_PRIV_COMPILER_DETECTED
+        #define VX_COMPILER_MSVC VX_DETAIL_COMPILER_MSVC_DETECTION
+        #define VX_DETAIL_COMPILER_DETECTED
     #endif
 
 // Cleanup
 
-    #undef VX_PRIV_COMPILER_MSVC_BUILD
-    #undef VX_PRIV_COMPILER_MSVC_DETECTION
+    #undef VX_DETAIL_COMPILER_MSVC_BUILD
+    #undef VX_DETAIL_COMPILER_MSVC_DETECTION
 
 #endif // msvc
 
@@ -227,7 +227,7 @@
 // unknown
 //=============================================================================
 
-#if !defined(VX_PRIV_COMPILER_DETECTED)
+#if !defined(VX_DETAIL_COMPILER_DETECTED)
     #define VX_COMPILER_UNKNOWN VX_VERSION_NUMBER_AVAILABLE
 #endif
 
@@ -235,4 +235,4 @@
 // cleanup
 //=============================================================================
 
-#undef VX_PRIV_COMPILER_DETECTED
+#undef VX_DETAIL_COMPILER_DETECTED

@@ -2,33 +2,36 @@
 
 #include "vertex/config/attributes.hpp"
 #include "vertex/config/export.hpp"
-#include "vertex/cpu/atomic/capabilities.hpp"
-#include "vertex/cpu/atomic/lock_pool.hpp"
-#include "vertex/cpu/atomic/platform.hpp"
-#include "vertex/cpu/memory_order.hpp"
+#include "vertex/cpu/atomic/_config/capabilities.hpp"
+#include "vertex/cpu/atomic/_config/platform.hpp"
+#include "vertex/cpu/atomic/_emulation/lock_pool.hpp"
+#include "vertex/cpu/atomic/memory_order.hpp"
 
 namespace vx {
 namespace cpu {
-namespace _atomic_priv {
+namespace atomic {
+namespace detail {
 
-struct emulated_fence_ops
+#if !defined(VX_ATOMIC_LOCK_FREE_ONLY)
+
+struct fence_ops_emulated
 {
 private:
 
-    #if !defined(VX_PRIV_ATOMIC_HAS_NATIVE_COMPILER_BARRIER)
+    #if VX_DETAIL_CPU_ATOMIC_HAVE_NATIVE_COMPILER_BARRIER
+
+    static void compiler_barrier_impl() noexcept
+    {
+        VX_DETAIL_CPU_ATOMIC_COMPILER_BARRIER();
+    }
+
+    #else
 
     // Opaque call the compiler must treat as a barrier. Note: LTO / whole-program
     // optimization may inline the empty body and remove the barrier.
     VX_API static void compiler_barrier_impl() noexcept;
 
-    #else
-
-    static void compiler_barrier_impl() noexcept
-    {
-        VX_COMPILER_BARRIER();
-    }
-
-    #endif
+    #endif // VX_DETAIL_CPU_ATOMIC_HAVE_NATIVE_COMPILER_BARRIER
 
 public:
 
@@ -57,6 +60,9 @@ public:
     }
 };
 
-} // namespace _atomic_priv
+#endif // !defined(VX_ATOMIC_LOCK_FREE_ONLY)
+
+} // namespace detail
+} // namespace atomic
 } // namespace cpu
 } // namespace vx

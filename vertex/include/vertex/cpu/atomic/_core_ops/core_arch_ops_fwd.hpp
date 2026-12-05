@@ -4,11 +4,13 @@
 
 namespace vx {
 namespace cpu {
-namespace _atomic_priv {
+namespace atomic {
+namespace detail {
 
 template <size_t Size, bool Signed>
 struct core_arch_operations;
 
-} // namespace _atomic_priv
+} // namespace detail
+} // namespace atomic
 } // namespace cpu
 } // namespace vx

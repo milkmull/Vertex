@@ -1,12 +1,12 @@
 #pragma once
 
 #include "vertex/config/types.hpp"
-#include "vertex/cpu/atomic/platform.hpp"
+#include "vertex/cpu/atomic/_config/platform.hpp"
 
-#if defined(VX_PRIV_ATOMIC_BACKEND_HEADER)
+#if defined(VX_DETAIL_CPU_ATOMIC_BACKEND_HEADER)
 
 // clang-format off
-    #include VX_PRIV_ATOMIC_BACKEND_HEADER(vertex/cpu/atomic/_fence)
+    #include VX_DETAIL_CPU_ATOMIC_BACKEND_HEADER(vertex/cpu/atomic/_fence)
 // clang-format on
 
 #else
@@ -15,11 +15,13 @@
 
 namespace vx {
 namespace cpu {
-namespace _atomic_priv {
+namespace atomic {
+namespace detail {
 
 using fence_operations = fence_arch_operations;
 
-} // namespace _atomic_priv
+} // namespace detail
+} // namespace atomic
 } // namespace cpu
 } // namespace vx
 

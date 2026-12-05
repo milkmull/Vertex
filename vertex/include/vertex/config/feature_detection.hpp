@@ -17,13 +17,13 @@
 #endif
 
 #if defined(__has_attribute)
-    #define VX_HAS_COMPILER_ATTRIBUTE(x) __has_attribute(x)
+    #define VX_HAS_GNU_ATTRIBUTE(x) __has_attribute(x)
 #else
-    #define VX_HAS_COMPILER_ATTRIBUTE(x) 0
+    #define VX_HAS_GNU_ATTRIBUTE(x) 0
 #endif
 
 #if defined(__has_cpp_attribute)
-    #define VX_HAS_ATTRIBUTE(x) __has_cpp_attribute(x)
+    #define VX_HAS_CPP_ATTRIBUTE(x) __has_cpp_attribute(x)
 #else
-    #define VX_HAS_ATTRIBUTE(x) 0
+    #define VX_HAS_CPP_ATTRIBUTE(x) 0
 #endif

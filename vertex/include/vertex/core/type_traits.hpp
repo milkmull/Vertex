@@ -141,7 +141,7 @@ using remove_cvref_t = typename remove_cvref<T>::type;
 
 // https://github.com/gcc-mirror/gcc/blob/da8aaa7784810e23123639c06c22eb6d37ec945c/libstdc%2B%2B-v3/include/std/traits#L172
 
-namespace _traits_priv {
+namespace detail {
 
 // These are deliberately not defined.
 template <typename... Bn>
@@ -156,14 +156,14 @@ first_t<std::true_type, typename std::enable_if<bool(Bn::value)>::type...> and_f
 template <typename... Bn>
 std::false_type and_fn(...);
 
-} // namespace _traits_priv
+} // namespace detail
 
 template <typename... Bn>
-struct conjunction : decltype(_traits_priv::and_fn<Bn...>(0))
+struct conjunction : decltype(detail::and_fn<Bn...>(0))
 {};
 
 template <typename... Bn>
-struct disjunction : decltype(_traits_priv::or_fn<Bn...>(0))
+struct disjunction : decltype(detail::or_fn<Bn...>(0))
 {};
 
 template <typename Bn>
@@ -339,7 +339,7 @@ using is_nothrow_invocable = std::is_nothrow_invocable<Fn, Args...>;
 
 #else
 
-namespace _traits_priv {
+namespace detail {
 
 // https://github.com/gcc-mirror/gcc/blob/da8aaa7784810e23123639c06c22eb6d37ec945c/libstdc%2B%2B-v3/include/bits/invoke.h#L55
 
@@ -526,7 +526,7 @@ struct result_of_impl<false, false, Fn, Args...> : private result_of_other_impl
     using type = decltype(test<Fn, Args...>(0));
 };
 
-} // namespace _traits_priv
+} // namespace detail
 
 //------------------------------------------------------------------------------
 // invoke_result
@@ -535,10 +535,10 @@ struct result_of_impl<false, false, Fn, Args...> : private result_of_other_impl
 // https://github.com/gcc-mirror/gcc/blob/c207dcf393b864adc8eb41bbbcd630a6cfdc145a/libstdc%2B%2B-v3/include/std/traits#L2796
 
 template <typename Fn, typename... Args>
-struct invoke_result : _traits_priv::result_of_impl<std::is_member_object_pointer<typename std::remove_reference<Fn>::type>::value, std::is_member_function_pointer<typename std::remove_reference<Fn>::type>::value, Fn, Args...>::type
+struct invoke_result : detail::result_of_impl<std::is_member_object_pointer<typename std::remove_reference<Fn>::type>::value, std::is_member_function_pointer<typename std::remove_reference<Fn>::type>::value, Fn, Args...>::type
 {};
 
-namespace _traits_priv {
+namespace detail {
 
 //------------------------------------------------------------------------------
 // is_invocable
@@ -604,13 +604,13 @@ public:
 
 VX_DISABLE_GCC_WARNING_POP()
 
-} // namespace _traits_priv
+} // namespace detail
 
 template <typename Fn, typename... Args>
-struct is_invocable : _traits_priv::is_invocable_impl<invoke_result<Fn, Args...>, void>::type
+struct is_invocable : detail::is_invocable_impl<invoke_result<Fn, Args...>, void>::type
 {};
 
-namespace _traits_priv {
+namespace detail {
 
 //------------------------------------------------------------------------------
 // call_is_nothrow
@@ -655,10 +655,10 @@ struct call_is_nothrow_impl : bool_constant<call_is_nt<Fn, Args...>(typename Res
 template <typename Fn, typename... Args>
 using call_is_nothrow = call_is_nothrow_impl<invoke_result<Fn, Args...>, Fn, Args...>;
 
-} // namespace _traits_priv
+} // namespace detail
 
 template <typename Fn, typename... Args>
-struct is_nothrow_invocable : conjunction<is_invocable<Fn, Args...>, _traits_priv::call_is_nothrow<Fn, Args...>>::type
+struct is_nothrow_invocable : conjunction<is_invocable<Fn, Args...>, detail::call_is_nothrow<Fn, Args...>>::type
 {};
 
 #endif // VX_HAVE_STD_IS_INVOKABLE
@@ -751,7 +751,7 @@ struct is_non_pointer_iterator<T, typename enable_if<
 
 // --- element / value type ---
 
-namespace _traits_priv {
+namespace detail {
 
 template <typename T, typename = void>
 struct value_type_impl
@@ -789,12 +789,12 @@ using iter_ref_t = typename std::iterator_traits<IT>::reference;
 template <typename IT>
 using iter_value_t = typename std::iterator_traits<IT>::value_type;
 
-} // namespace _traits_priv
+} // namespace detail
 
 template <typename T>
 struct value_type
 {
-    using type = typename _traits_priv::value_type_impl<typename std::remove_cv<T>::type>::type;
+    using type = typename detail::value_type_impl<typename std::remove_cv<T>::type>::type;
 };
 
 template <typename T, typename = void>
@@ -865,7 +865,7 @@ struct unwrap_enum<T, false>
 
 // --- memset ---
 
-namespace _traits_priv {
+namespace detail {
 
 template <typename T>
 struct is_char_or_bool : std::is_same<T, char>
@@ -885,14 +885,14 @@ struct is_char_or_byte_or_bool<std::byte> : std::true_type
 {};
 #endif // VX_HAVE_STD_BYTE
 
-} // namespace _traits_priv
+} // namespace detail
 
 template <typename IT, typename T>
-struct is_fill_memset_safe : bool_constant<std::is_scalar<T>::value && _traits_priv::is_char_or_byte_or_bool<typename unwrap_enum<remove_reference_t<_traits_priv::iter_ref_t<IT>>>::type>::value && !std::is_volatile<remove_reference_t<_traits_priv::iter_ref_t<IT>>>::value && std::is_assignable<_traits_priv::iter_ref_t<IT>, const T&>::value>
+struct is_fill_memset_safe : bool_constant<std::is_scalar<T>::value && detail::is_char_or_byte_or_bool<typename unwrap_enum<remove_reference_t<detail::iter_ref_t<IT>>>::type>::value && !std::is_volatile<remove_reference_t<detail::iter_ref_t<IT>>>::value && std::is_assignable<detail::iter_ref_t<IT>, const T&>::value>
 {};
 
 template <typename IT, typename T>
-struct is_fill_zero_memset_safe : bool_constant<std::is_pointer<IT>::value && std::is_scalar<T>::value && std::is_scalar<_traits_priv::iter_value_t<IT>>::value && !std::is_member_pointer<_traits_priv::iter_value_t<IT>>::value && !std::is_volatile<remove_reference_t<_traits_priv::iter_ref_t<IT>>>::value && std::is_assignable<_traits_priv::iter_ref_t<IT>, const T&>::value>
+struct is_fill_zero_memset_safe : bool_constant<std::is_pointer<IT>::value && std::is_scalar<T>::value && std::is_scalar<detail::iter_value_t<IT>>::value && !std::is_member_pointer<detail::iter_value_t<IT>>::value && !std::is_volatile<remove_reference_t<detail::iter_ref_t<IT>>>::value && std::is_assignable<detail::iter_ref_t<IT>, const T&>::value>
 {};
 
 // --- contiguity / pointer address conversion ---
@@ -916,7 +916,7 @@ struct iterators_are_contiguous : bool_constant<iterator_is_contiguous<It1> && i
 {};
 
 template <typename It>
-struct iterator_is_volatile : bool_constant<std::is_volatile<typename std::remove_reference<_traits_priv::iter_ref_t<It>>::type>::value>
+struct iterator_is_volatile : bool_constant<std::is_volatile<typename std::remove_reference<detail::iter_ref_t<It>>::type>::value>
 {};
 
 template <typename Src, typename Dst>
@@ -933,7 +933,7 @@ struct is_pointer_address_convertible : bool_constant<std::is_void<Src>::value |
 
 // --- trivial cat ---
 
-namespace _traits_priv {
+namespace detail {
 
 template <typename Src, typename Dst, typename SrcRef, typename DstRef>
 struct trivial_cat
@@ -1010,7 +1010,7 @@ struct sent_copy_cat : std::conditional<
 >::type
 {};
 
-} // namespace _traits_priv
+} // namespace detail
 
 // --- bitwise comparable ---
 
@@ -1054,7 +1054,7 @@ template <typename T1, typename T2>
 struct is_bitwise_comparable<T1, T2, false> : std::false_type
 {};
 
-namespace _traits_priv {
+namespace detail {
 
 // is_bitwise_comparable_with_pred<T1, T2, Pred> reports whether the memcmp optimization is applicable,
 // given contiguously stored elements. (This avoids having to repeat the metaprogramming that finds the element types.)
@@ -1092,12 +1092,12 @@ template <typename It1, typename It2, typename Pred>
 struct equal_memcmp_is_safe : equal_memcmp_is_safe_helper<remove_const_t<It1>, remove_const_t<It2>, remove_const_t<Pred>>
 {};
 
-} // namespace _traits_priv
+} // namespace detail
 
 // --- memmove ---
 
 template <typename It1, typename It2 = It1>
-struct memmove_is_safe : bool_constant<_traits_priv::iter_copy_cat<It1, It2>::is_bitcopy_constructible>
+struct memmove_is_safe : bool_constant<detail::iter_copy_cat<It1, It2>::is_bitcopy_constructible>
 {};
 
 // --- memcmp lexicographical ---
@@ -1130,7 +1130,7 @@ struct is_memcmp_lexicographically_safe<std::byte, std::byte, void> : std::true_
 {};
 #endif // VX_HAVE_STD_BYTE
 
-namespace _traits_priv {
+namespace detail {
 
 // is_memcmp_lexicographically_safe_with_pred<T1, T2, Pred> reports whether
 // the memcmp optimization is applicable to contiguously stored elements for
@@ -1163,7 +1163,7 @@ struct is_memcmp_lexicographically_safe_with_pred<T1, T2, std::ranges::greater>
 
 #endif // (VX_CPP_STANDARD >= 20)
 
-} // namespace _traits_priv
+} // namespace detail
 
 // memcmp_lexicographical_is_safe reports whether we can activate the memcmp
 // optimization for arbitrary iterators and predicates.
@@ -1175,9 +1175,9 @@ struct memcmp_lexicographical_is_safe
           iterators_are_contiguous<It1, It2>::value &&
           !iterator_is_volatile<It1>::value &&
           !iterator_is_volatile<It2>::value &&
-          _traits_priv::is_memcmp_lexicographically_safe_with_pred<
-              _traits_priv::iter_value_t<It1>,
-              _traits_priv::iter_value_t<It2>,
+          detail::is_memcmp_lexicographically_safe_with_pred<
+              detail::iter_value_t<It1>,
+              detail::iter_value_t<It2>,
               typename std::remove_const<Pred>::type>::value>
 {};
 
@@ -1214,7 +1214,7 @@ constexpr auto extract_first(T&& first, Args&&... args) noexcept
 // 17. is container-like
 //==============================================================================
 
-namespace _traits_priv {
+namespace detail {
 
 template <typename T, typename = void>
 struct is_container_like_impl : std::false_type
@@ -1229,11 +1229,11 @@ struct is_container_like_impl<T, void_t<
 >> : std::true_type
 {};
 
-} // namespace _traits_priv
+} // namespace detail
 
 template <typename T>
 struct is_container_like
-    : _traits_priv::is_container_like_impl<
+    : detail::is_container_like_impl<
           typename std::remove_cv<typename std::remove_reference<T>::type>::type>
 {};
 

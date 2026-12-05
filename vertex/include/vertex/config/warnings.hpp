@@ -1,95 +1,58 @@
 #pragma once
 
+#include "vertex/config/macro.hpp"
+
 //=========================================================================
 // Warning Control
 //=========================================================================
 
-#if defined(_MSC_VER)
+#if defined(__clang__) // includes clang-cl
 
-    #define VX_DISABLE_WARNING_PUSH()                        __pragma(warning(push, 0))
-    #define VX_DISABLE_WARNING(warning_name, warning_number) __pragma(warning(disable : warning_number))
-    #define VX_DISABLE_WARNING_POP()                         __pragma(warning(pop))
+    #define VX_WARNING_PUSH()                VX_PRAGMA(clang diagnostic push)
+    #define VX_WARNING_POP()                 VX_PRAGMA(clang diagnostic pop)
+    #define VX_WARNING_DISABLE(name, number) VX_PRAGMA(clang diagnostic ignored name)
 
-    #define VX_DISABLE_MSVC_WARNING_PUSH()          VX_DISABLE_WARNING_PUSH()
-    #define VX_DISABLE_MSVC_WARNING(warning_number) VX_DISABLE_WARNING("", warning_number)
-    #define VX_DISABLE_MSVC_WARNING_POP()           VX_DISABLE_WARNING_POP()
+    #define VX_WARNING_DISABLE_CLANG(name)     VX_PRAGMA(clang diagnostic ignored name)
+    #define VX_WARNING_DISABLE_GCC_CLANG(name) VX_PRAGMA(clang diagnostic ignored name)
+    #define VX_WARNING_DISABLE_GCC(name)
 
-    #define VX_DISABLE_CLANG_WARNING_PUSH()
-    #define VX_DISABLE_CLANG_WARNING(warning_name)
-    #define VX_DISABLE_CLANG_WARNING_POP()
+    #if defined(_MSC_VER)
+        #define VX_WARNING_DISABLE_MSVC(number) VX_PRAGMA(warning(disable : number))
+    #else
+        #define VX_WARNING_DISABLE_MSVC(number)
+    #endif
 
-    #define VX_DISABLE_GCC_WARNING_PUSH()
-    #define VX_DISABLE_GCC_WARNING(warning_name)
-    #define VX_DISABLE_GCC_WARNING_POP()
+#elif defined(_MSC_VER)
 
-    #define VX_DISABLE_GCC_CLANG_WARNING_PUSH()
-    #define VX_DISABLE_GCC_CLANG_WARNING(warning_name)
-    #define VX_DISABLE_GCC_CLANG_WARNING_POP()
+    #define VX_WARNING_PUSH()                VX_PRAGMA(warning(push))
+    #define VX_WARNING_POP()                 VX_PRAGMA(warning(pop))
+    #define VX_WARNING_DISABLE(name, number) VX_PRAGMA(warning(disable : number))
 
-#elif defined(__clang__)
-
-    #define VX_DISABLE_WARNING_PUSH()                        _Pragma("clang diagnostic push")
-    #define VX_DISABLE_WARNING(warning_name, warning_number) VX_PRIV_PRAGMA(clang diagnostic ignored warning_name)
-    #define VX_DISABLE_WARNING_POP()                         _Pragma("clang diagnostic pop")
-
-    #define VX_DISABLE_MSVC_WARNING(warning_number)
-    #define VX_DISABLE_MSVC_WARNING_PUSH()
-    #define VX_DISABLE_MSVC_WARNING_POP()
-
-    #define VX_DISABLE_CLANG_WARNING_PUSH()        VX_DISABLE_WARNING_PUSH()
-    #define VX_DISABLE_CLANG_WARNING(warning_name) VX_DISABLE_WARNING(warning_name, 0)
-    #define VX_DISABLE_CLANG_WARNING_POP()         VX_DISABLE_WARNING_POP()
-
-    #define VX_DISABLE_GCC_WARNING(warning_name)
-    #define VX_DISABLE_GCC_WARNING_PUSH()
-    #define VX_DISABLE_GCC_WARNING_POP()
-
-    #define VX_DISABLE_GCC_CLANG_WARNING_PUSH()        VX_DISABLE_WARNING_PUSH()
-    #define VX_DISABLE_GCC_CLANG_WARNING(warning_name) VX_DISABLE_WARNING(warning_name, 0)
-    #define VX_DISABLE_GCC_CLANG_WARNING_POP()         VX_DISABLE_WARNING_POP()
+    #define VX_WARNING_DISABLE_MSVC(number) VX_PRAGMA(warning(disable : number))
+    #define VX_WARNING_DISABLE_CLANG(name)
+    #define VX_WARNING_DISABLE_GCC(name)
+    #define VX_WARNING_DISABLE_GCC_CLANG(name)
 
 #elif defined(__GNUC__)
 
-    #define VX_DISABLE_WARNING_PUSH()                        _Pragma("GCC diagnostic push")
-    #define VX_DISABLE_WARNING(warning_name, warning_number) VX_PRIV_PRAGMA(GCC diagnostic ignored warning_name)
-    #define VX_DISABLE_WARNING_POP()                         _Pragma("GCC diagnostic pop")
+    #define VX_WARNING_PUSH()                VX_PRAGMA(GCC diagnostic push)
+    #define VX_WARNING_POP()                 VX_PRAGMA(GCC diagnostic pop)
+    #define VX_WARNING_DISABLE(name, number) VX_PRAGMA(GCC diagnostic ignored name)
 
-    #define VX_DISABLE_MSVC_WARNING_PUSH()
-    #define VX_DISABLE_MSVC_WARNING(warning_number)
-    #define VX_DISABLE_MSVC_WARNING_POP()
-
-    #define VX_DISABLE_CLANG_WARNING_PUSH()
-    #define VX_DISABLE_CLANG_WARNING(warning_name)
-    #define VX_DISABLE_CLANG_WARNING_POP()
-
-    #define VX_DISABLE_GCC_WARNING_PUSH()        VX_DISABLE_WARNING_PUSH()
-    #define VX_DISABLE_GCC_WARNING(warning_name) VX_DISABLE_WARNING(warning_name, 0)
-    #define VX_DISABLE_GCC_WARNING_POP()         VX_DISABLE_WARNING_POP()
-
-    #define VX_DISABLE_GCC_CLANG_WARNING_PUSH()        VX_DISABLE_WARNING_PUSH()
-    #define VX_DISABLE_GCC_CLANG_WARNING(warning_name) VX_DISABLE_WARNING(warning_name, 0)
-    #define VX_DISABLE_GCC_CLANG_WARNING_POP()         VX_DISABLE_WARNING_POP()
+    #define VX_WARNING_DISABLE_GCC(name)       VX_PRAGMA(GCC diagnostic ignored name)
+    #define VX_WARNING_DISABLE_GCC_CLANG(name) VX_PRAGMA(GCC diagnostic ignored name)
+    #define VX_WARNING_DISABLE_CLANG(name)
+    #define VX_WARNING_DISABLE_MSVC(number)
 
 #else
 
-    #define VX_DISABLE_WARNING_PUSH()
-    #define VX_DISABLE_WARNING(warning_name, warning_number)
-    #define VX_DISABLE_WARNING_POP()
+    #define VX_WARNING_PUSH()
+    #define VX_WARNING_POP()
+    #define VX_WARNING_DISABLE(name, number)
 
-    #define VX_DISABLE_MSVC_WARNING_PUSH()
-    #define VX_DISABLE_MSVC_WARNING(warning_number)
-    #define VX_DISABLE_MSVC_WARNING_POP()
-
-    #define VX_DISABLE_CLANG_WARNING_PUSH()
-    #define VX_DISABLE_CLANG_WARNING(warning_name)
-    #define VX_DISABLE_CLANG_WARNING_POP()
-
-    #define VX_DISABLE_GCC_WARNING_PUSH()
-    #define VX_DISABLE_GCC_WARNING(warning_name)
-    #define VX_DISABLE_GCC_WARNING_POP()
-
-    #define VX_DISABLE_GCC_CLANG_WARNING_PUSH()
-    #define VX_DISABLE_GCC_CLANG_WARNING(warning_name)
-    #define VX_DISABLE_GCC_CLANG_WARNING_POP()
+    #define VX_WARNING_DISABLE_MSVC(number)
+    #define VX_WARNING_DISABLE_CLANG(name)
+    #define VX_WARNING_DISABLE_GCC(name)
+    #define VX_WARNING_DISABLE_GCC_CLANG(name)
 
 #endif

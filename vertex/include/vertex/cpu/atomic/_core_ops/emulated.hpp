@@ -2,41 +2,44 @@
 
 #include "vertex/config/attributes.hpp"
 #include "vertex/config/types.hpp"
-#include "vertex/cpu/atomic/capabilities.hpp"
-#include "vertex/cpu/atomic/lock_pool.hpp"
-#include "vertex/cpu/atomic/storage.hpp"
-#include "vertex/cpu/memory_order.hpp"
+#include "vertex/cpu/atomic/_config/capabilities.hpp"
+#include "vertex/cpu/atomic/_emulation/lock_pool.hpp"
+#include "vertex/cpu/atomic/memory_order.hpp"
+#include "vertex/cpu/atomic/storage_traits.hpp"
 
 namespace vx {
 namespace cpu {
-namespace _atomic_priv {
+namespace atomic {
+namespace detail {
+
+#if !defined(VX_ATOMIC_LOCK_FREE_ONLY)
 
 // Use the integer storage type when the requested alignment allows it, so
 // arithmetic and bitwise ops work. Otherwise fall back to a byte buffer with
 // the weaker alignment (needed for atomic_ref-style use on under-aligned data).
-template <size_t Size, size_t Alignment, bool = (Alignment >= _atomic_priv::storage_traits<Size>::native_alignment)>
-struct emulated_core_ops_base
+template <size_t Size, size_t Alignment, bool = (Alignment >= storage_traits<Size>::native_alignment)>
+struct core_ops_emulated_base
 {
-    using storage_type = typename _atomic_priv::storage_traits<Size>::type;
+    using storage_type = typename storage_traits<Size>::type;
 };
 
 template <size_t Size, size_t Alignment>
-struct emulated_core_ops_base<Size, Alignment, false>
+struct core_ops_emulated_base<Size, Alignment, false>
 {
-    using storage_type = _atomic_priv::buffer_storage<Size, Alignment>;
+    using storage_type = buffer_storage<Size, Alignment>;
 };
 
 // Lock pool based implementation of the core atomic operations.
 // The memory_order arguments are ignored: the lock gives full ordering.
 template <size_t Size, size_t Alignment, bool Signed>
-struct emulated_core_ops : emulated_core_ops_base<Size, Alignment>
+struct core_ops_emulated : core_ops_emulated_base<Size, Alignment>
 {
-    using storage_type = typename emulated_core_ops_base<Size, Alignment>::storage_type;
+    using storage_type = typename core_ops_emulated_base<Size, Alignment>::storage_type;
 
     static constexpr size_t storage_size = Size;
     static constexpr size_t storage_alignment =
-        Alignment >= _atomic_priv::storage_traits<Size>::alignment
-        ? _atomic_priv::storage_traits<Size>::alignment
+        Alignment >= storage_traits<Size>::alignment
+        ? storage_traits<Size>::alignment
         : Alignment;
 
     static constexpr bool is_signed = Signed;
@@ -46,14 +49,14 @@ struct emulated_core_ops : emulated_core_ops_base<Size, Alignment>
     template <memory_order Order>
     static void store(volatile storage_type& storage, storage_type v) noexcept
     {
-        _lock_pool::scoped_lock lock(&storage);
+        lock_pool::scoped_lock lock(&storage);
         const_cast<storage_type&>(storage) = v;
     }
 
     template <memory_order Order>
     static storage_type load(volatile const storage_type& storage) noexcept
     {
-        _lock_pool::scoped_lock lock(&storage);
+        lock_pool::scoped_lock lock(&storage);
         return const_cast<const storage_type&>(storage);
     }
 
@@ -61,7 +64,7 @@ struct emulated_core_ops : emulated_core_ops_base<Size, Alignment>
     static storage_type exchange(volatile storage_type& storage, storage_type v) noexcept
     {
         storage_type& s = const_cast<storage_type&>(storage);
-        _lock_pool::scoped_lock lock(&storage);
+        lock_pool::scoped_lock lock(&storage);
         storage_type old_val = s;
         s = v;
         return old_val;
@@ -74,7 +77,7 @@ struct emulated_core_ops : emulated_core_ops_base<Size, Alignment>
         storage_type desired) noexcept
     {
         storage_type& s = const_cast<storage_type&>(storage);
-        _lock_pool::scoped_lock lock(&storage); // lock only the atomic, never `expected`
+        lock_pool::scoped_lock lock(&storage); // lock only the atomic, never `expected`
         storage_type old_val = s;
         const bool res = (old_val == expected);
         if (res)
@@ -99,7 +102,7 @@ struct emulated_core_ops : emulated_core_ops_base<Size, Alignment>
     static storage_type fetch_add(volatile storage_type& storage, storage_type v) noexcept
     {
         storage_type& s = const_cast<storage_type&>(storage);
-        _lock_pool::scoped_lock lock(&storage);
+        lock_pool::scoped_lock lock(&storage);
         storage_type old_val = s;
         s += v;
         return old_val;
@@ -109,7 +112,7 @@ struct emulated_core_ops : emulated_core_ops_base<Size, Alignment>
     static storage_type fetch_sub(volatile storage_type& storage, storage_type v) noexcept
     {
         storage_type& s = const_cast<storage_type&>(storage);
-        _lock_pool::scoped_lock lock(&storage);
+        lock_pool::scoped_lock lock(&storage);
         storage_type old_val = s;
         s -= v;
         return old_val;
@@ -119,7 +122,7 @@ struct emulated_core_ops : emulated_core_ops_base<Size, Alignment>
     static storage_type fetch_and(volatile storage_type& storage, storage_type v) noexcept
     {
         storage_type& s = const_cast<storage_type&>(storage);
-        _lock_pool::scoped_lock lock(&storage);
+        lock_pool::scoped_lock lock(&storage);
         storage_type old_val = s;
         s &= v;
         return old_val;
@@ -129,7 +132,7 @@ struct emulated_core_ops : emulated_core_ops_base<Size, Alignment>
     static storage_type fetch_or(volatile storage_type& storage, storage_type v) noexcept
     {
         storage_type& s = const_cast<storage_type&>(storage);
-        _lock_pool::scoped_lock lock(&storage);
+        lock_pool::scoped_lock lock(&storage);
         storage_type old_val = s;
         s |= v;
         return old_val;
@@ -139,7 +142,7 @@ struct emulated_core_ops : emulated_core_ops_base<Size, Alignment>
     static storage_type fetch_xor(volatile storage_type& storage, storage_type v) noexcept
     {
         storage_type& s = const_cast<storage_type&>(storage);
-        _lock_pool::scoped_lock lock(&storage);
+        lock_pool::scoped_lock lock(&storage);
         storage_type old_val = s;
         s ^= v;
         return old_val;
@@ -158,6 +161,9 @@ struct emulated_core_ops : emulated_core_ops_base<Size, Alignment>
     }
 };
 
-} // namespace _atomic_priv
+#endif // !defined(VX_ATOMIC_LOCK_FREE_ONLY)
+
+} // namespace detail
+} // namespace atomic
 } // namespace cpu
 } // namespace vx
