@@ -5,9 +5,9 @@
 #endif
 
 #include "vertex/config/assert.hpp"
+#include "vertex/core/memory.hpp"
+#include "vertex/core/type_traits.hpp"
 #include "vertex/std/limits.hpp"
-#include "vertex/std/memory/_priv/memory_base.hpp"
-#include "vertex/std/type_traits.hpp"
 
 namespace vx {
 namespace bit {

@@ -1,8 +1,6 @@
 #pragma once
 
 #include "vertex/config/attributes.hpp"
-#include "vertex/config/types.hpp"
-#include "vertex/core/integral_conversions.hpp"
 #include "vertex/cpu/atomic/memory_order.hpp"
 #include "vertex/cpu/atomic/storage_traits.hpp"
 

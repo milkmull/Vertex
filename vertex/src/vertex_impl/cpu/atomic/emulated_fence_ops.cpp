@@ -1,4 +1,4 @@
-#include "vertex/cpu/atomic/_fence/emulated.hpp"
+#include "vertex/cpu/atomic/_backends/emulated/fence.hpp"
 
 namespace vx {
 namespace cpu {

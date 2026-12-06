@@ -3,11 +3,10 @@
 #include "vertex/config/attributes.hpp"
 #include "vertex/config/types.hpp"
 #include "vertex/core/type_traits.hpp"
+#include "vertex/cpu/atomic/_common/core_arch_ops_fwd.hpp"
+#include "vertex/cpu/atomic/_common/fence_arch_ops.hpp"
 #include "vertex/cpu/atomic/_config/capabilities.hpp"
 #include "vertex/cpu/atomic/_config/interlocked.hpp"
-#include "vertex/cpu/atomic/_core_ops/cas_based.hpp"
-#include "vertex/cpu/atomic/_core_ops/core_arch_ops_fwd.hpp"
-#include "vertex/cpu/atomic/_fence/fence_arch_ops.hpp"
 #include "vertex/cpu/atomic/memory_order.hpp"
 #include "vertex/cpu/atomic/storage_traits.hpp"
 
@@ -33,11 +32,11 @@ extern "C" void __iso_volatile_store64(volatile __int64*, __int64);
     #pragma intrinsic(__iso_volatile_store64)
 #endif
 
-#define VX_DETAIL_CPU_ATOMIC_ARM_LOAD64(p)      __iso_volatile_load64((const volatile __int64*)(p))
+#define VX_DETAIL_CPU_ATOMIC_ARM_LOAD64(p)     __iso_volatile_load64((const volatile __int64*)(p))
 #define VX_DETAIL_CPU_ATOMIC_ARM_LOAD16(p)     __iso_volatile_load16((const volatile __int16*)(p))
 #define VX_DETAIL_CPU_ATOMIC_ARM_LOAD32(p)     __iso_volatile_load32((const volatile __int32*)(p))
 #define VX_DETAIL_CPU_ATOMIC_ARM_LOAD64(p)     __iso_volatile_load64((const volatile __int64*)(p))
-#define VX_DETAIL_CPU_ATOMIC_ARM_STORE64(p, v)  __iso_volatile_store64((volatile __int64*)(p), (__int64)(v))
+#define VX_DETAIL_CPU_ATOMIC_ARM_STORE64(p, v) __iso_volatile_store64((volatile __int64*)(p), (__int64)(v))
 #define VX_DETAIL_CPU_ATOMIC_ARM_STORE16(p, v) __iso_volatile_store16((volatile __int16*)(p), (__int16)(v))
 #define VX_DETAIL_CPU_ATOMIC_ARM_STORE32(p, v) __iso_volatile_store32((volatile __int32*)(p), (__int32)(v))
 #define VX_DETAIL_CPU_ATOMIC_ARM_STORE64(p, v) __iso_volatile_store64((volatile __int64*)(p), (__int64)(v))
@@ -58,7 +57,7 @@ struct core_arch_ops_msvc_arm_base
 
         if ((static_cast<unsigned int>(order) & static_cast<unsigned int>(memory_order::release)) != 0u)
         {
-            fence_arch_operations::hardware_full_fence();
+            fence_arch_ops::hardware_full_fence();
         }
 
         VX_DETAIL_CPU_ATOMIC_COMPILER_BARRIER();
@@ -70,7 +69,7 @@ struct core_arch_ops_msvc_arm_base
 
         if (order == memory_order::seq_cst)
         {
-            fence_arch_operations::hardware_full_fence();
+            fence_arch_ops::hardware_full_fence();
         }
 
         VX_DETAIL_CPU_ATOMIC_COMPILER_BARRIER();
@@ -82,7 +81,7 @@ struct core_arch_ops_msvc_arm_base
 
         if ((static_cast<unsigned int>(order) & (static_cast<unsigned int>(memory_order::consume) | static_cast<unsigned int>(memory_order::acquire))) != 0u)
         {
-            fence_arch_operations::hardware_full_fence();
+            fence_arch_ops::hardware_full_fence();
         }
 
         VX_DETAIL_CPU_ATOMIC_COMPILER_BARRIER();
@@ -132,9 +131,9 @@ struct core_arch_ops_msvc_arm : public core_arch_ops_msvc_arm_base
 };
 
 template <bool Signed>
-struct core_arch_operations<1u, Signed> : public core_arch_ops_msvc_arm<1u, Signed, core_arch_operations<1u, Signed>>
+struct core_arch_ops<1u, Signed> : public core_arch_ops_msvc_arm<1u, Signed, core_arch_ops<1u, Signed>>
 {
-    using base_type = core_arch_ops_msvc_arm<1u, Signed, core_arch_operations<1u, Signed>>;
+    using base_type = core_arch_ops_msvc_arm<1u, Signed, core_arch_ops<1u, Signed>>;
     using storage_type = typename base_type::storage_type;
 
     static VX_FORCE_INLINE void store(volatile storage_type& storage, storage_type v, memory_order order) noexcept
@@ -384,9 +383,9 @@ struct core_arch_ops_msvc_arm : public core_arch_ops_msvc_arm_base
 };
 
 template <bool Signed>
-struct core_arch_operations<2u, Signed> : public core_arch_ops_msvc_arm<2u, Signed, core_arch_operations<2u, Signed>>
+struct core_arch_ops<2u, Signed> : public core_arch_ops_msvc_arm<2u, Signed, core_arch_ops<2u, Signed>>
 {
-    using base_type = core_arch_ops_msvc_arm<2u, Signed, core_arch_operations<2u, Signed>>;
+    using base_type = core_arch_ops_msvc_arm<2u, Signed, core_arch_ops<2u, Signed>>;
     using storage_type = typename base_type::storage_type;
 
     static VX_FORCE_INLINE void store(volatile storage_type& storage, storage_type v, memory_order order) noexcept
@@ -636,9 +635,9 @@ struct core_arch_ops_msvc_arm : public core_arch_ops_msvc_arm_base
 };
 
 template <bool Signed>
-struct core_arch_operations<4u, Signed> : public core_arch_ops_msvc_arm<4u, Signed, core_arch_operations<4u, Signed>>
+struct core_arch_ops<4u, Signed> : public core_arch_ops_msvc_arm<4u, Signed, core_arch_ops<4u, Signed>>
 {
-    using base_type = core_arch_ops_msvc_arm<4u, Signed, core_arch_operations<4u, Signed>>;
+    using base_type = core_arch_ops_msvc_arm<4u, Signed, core_arch_ops<4u, Signed>>;
     using storage_type = typename base_type::storage_type;
 
     static VX_FORCE_INLINE void store(volatile storage_type& storage, storage_type v, memory_order order) noexcept
@@ -888,9 +887,9 @@ struct core_arch_ops_msvc_arm : public core_arch_ops_msvc_arm_base
 };
 
 template <bool Signed>
-struct core_arch_operations<8u, Signed> : public core_arch_ops_msvc_arm<8u, Signed, core_arch_operations<8u, Signed>>
+struct core_arch_ops<8u, Signed> : public core_arch_ops_msvc_arm<8u, Signed, core_arch_ops<8u, Signed>>
 {
-    using base_type = core_arch_ops_msvc_arm<8u, Signed, core_arch_operations<8u, Signed>>;
+    using base_type = core_arch_ops_msvc_arm<8u, Signed, core_arch_ops<8u, Signed>>;
     using storage_type = typename base_type::storage_type;
 
     static VX_FORCE_INLINE void store(volatile storage_type& storage, storage_type v, memory_order order) noexcept

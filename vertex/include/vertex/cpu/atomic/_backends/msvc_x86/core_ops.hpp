@@ -3,10 +3,10 @@
 #include "vertex/config/attributes.hpp"
 #include "vertex/config/types.hpp"
 #include "vertex/core/type_traits.hpp"
+#include "vertex/cpu/atomic/_common/core_arch_ops_fwd.hpp"
+#include "vertex/cpu/atomic/_common/core_ops_cas_based.hpp"
 #include "vertex/cpu/atomic/_config/capabilities.hpp"
 #include "vertex/cpu/atomic/_config/interlocked.hpp"
-#include "vertex/cpu/atomic/_core_ops/cas_based.hpp"
-#include "vertex/cpu/atomic/_core_ops/core_arch_ops_fwd.hpp"
 #include "vertex/cpu/atomic/memory_order.hpp"
 #include "vertex/cpu/atomic/storage_traits.hpp"
 
@@ -97,9 +97,9 @@ struct core_arch_ops_msvc_x86 : public core_arch_ops_msvc_x86_base
 };
 
 template <bool Signed>
-struct core_arch_operations<4u, Signed> : public core_arch_ops_msvc_x86<4u, Signed, core_arch_operations<4u, Signed>>
+struct core_arch_ops<4u, Signed> : public core_arch_ops_msvc_x86<4u, Signed, core_arch_ops<4u, Signed>>
 {
-    using base_type = core_arch_ops_msvc_x86<4u, Signed, core_arch_operations<4u, Signed>>;
+    using base_type = core_arch_ops_msvc_x86<4u, Signed, core_arch_ops<4u, Signed>>;
     using storage_type = typename base_type::storage_type;
 
     static VX_FORCE_INLINE storage_type fetch_add(volatile storage_type& storage, storage_type v, memory_order order) noexcept
@@ -169,9 +169,9 @@ struct core_arch_operations<4u, Signed> : public core_arch_ops_msvc_x86<4u, Sign
 #if defined(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_COMPARE_EXCHANGE8)
 
 template <bool Signed>
-struct core_arch_operations<1u, Signed> : public core_arch_ops_msvc_x86<1u, Signed, core_arch_operations<1u, Signed>>
+struct core_arch_ops<1u, Signed> : public core_arch_ops_msvc_x86<1u, Signed, core_arch_ops<1u, Signed>>
 {
-    using base_type = core_arch_ops_msvc_x86<1u, Signed, core_arch_operations<1u, Signed>>;
+    using base_type = core_arch_ops_msvc_x86<1u, Signed, core_arch_ops<1u, Signed>>;
     using storage_type = typename base_type::storage_type;
 
     static VX_FORCE_INLINE storage_type fetch_add(volatile storage_type& storage, storage_type v, memory_order order) noexcept
@@ -211,9 +211,9 @@ struct core_arch_operations<1u, Signed> : public core_arch_ops_msvc_x86<1u, Sign
 #elif defined(_M_IX86)
 
 template <bool Signed>
-struct core_arch_operations<1u, Signed> : public core_arch_ops_msvc_x86<1u, Signed, core_arch_operations<1u, Signed>>
+struct core_arch_ops<1u, Signed> : public core_arch_ops_msvc_x86<1u, Signed, core_arch_ops<1u, Signed>>
 {
-    using base_type = core_arch_ops_msvc_x86<1u, Signed, core_arch_operations<1u, Signed>>;
+    using base_type = core_arch_ops_msvc_x86<1u, Signed, core_arch_ops<1u, Signed>>;
     using storage_type = typename base_type::storage_type;
 
     static VX_FORCE_INLINE storage_type fetch_add(volatile storage_type& storage, storage_type v, memory_order order) noexcept
@@ -354,7 +354,7 @@ struct core_arch_operations<1u, Signed> : public core_arch_ops_msvc_x86<1u, Sign
 #else
 
 template <bool Signed>
-struct core_arch_operations<1u, Signed> : public core_arch_ops_msvc_x86<1u, Signed, core_arch_operations<1u, Signed>>
+struct core_arch_ops<1u, Signed> : public core_arch_ops_msvc_x86<1u, Signed, core_arch_ops<1u, Signed>>
 {};
 
 #endif
@@ -362,9 +362,9 @@ struct core_arch_operations<1u, Signed> : public core_arch_ops_msvc_x86<1u, Sign
 #if defined(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_COMPARE_EXCHANGE16)
 
 template <bool Signed>
-struct core_arch_operations<2u, Signed> : public core_arch_ops_msvc_x86<2u, Signed, core_arch_operations<2u, Signed>>
+struct core_arch_ops<2u, Signed> : public core_arch_ops_msvc_x86<2u, Signed, core_arch_ops<2u, Signed>>
 {
-    using base_type = core_arch_ops_msvc_x86<2u, Signed, core_arch_operations<2u, Signed>>;
+    using base_type = core_arch_ops_msvc_x86<2u, Signed, core_arch_ops<2u, Signed>>;
     using storage_type = typename base_type::storage_type;
 
     static VX_FORCE_INLINE storage_type fetch_add(volatile storage_type& storage, storage_type v, memory_order order) noexcept
@@ -404,9 +404,9 @@ struct core_arch_operations<2u, Signed> : public core_arch_ops_msvc_x86<2u, Sign
 #elif defined(_M_IX86)
 
 template <bool Signed>
-struct core_arch_operations<2u, Signed> : public core_arch_ops_msvc_x86<2u, Signed, core_arch_operations<2u, Signed>>
+struct core_arch_ops<2u, Signed> : public core_arch_ops_msvc_x86<2u, Signed, core_arch_ops<2u, Signed>>
 {
-    using base_type = core_arch_ops_msvc_x86<2u, Signed, core_arch_operations<2u, Signed>>;
+    using base_type = core_arch_ops_msvc_x86<2u, Signed, core_arch_ops<2u, Signed>>;
     using storage_type = typename base_type::storage_type;
 
     static VX_FORCE_INLINE storage_type fetch_add(volatile storage_type& storage, storage_type v, memory_order order) noexcept
@@ -550,7 +550,7 @@ struct core_arch_operations<2u, Signed> : public core_arch_ops_msvc_x86<2u, Sign
 #else
 
 template <bool Signed>
-struct core_arch_operations<2u, Signed> : public core_arch_ops_msvc_x86<2u, Signed, core_arch_operations<2u, Signed>>
+struct core_arch_ops<2u, Signed> : public core_arch_ops_msvc_x86<2u, Signed, core_arch_ops<2u, Signed>>
 {};
 
 #endif
@@ -791,16 +791,16 @@ struct msvc_dcas_x86
 };
 
 template <bool Signed>
-struct core_arch_operations<8u, Signed> : public core_ops_cas_based<msvc_dcas_x86<Signed>>
+struct core_arch_ops<8u, Signed> : public core_ops_cas_based<msvc_dcas_x86<Signed>>
 {
 };
 
 #elif defined(_M_AMD64)
 
 template <bool Signed>
-struct core_arch_operations<8u, Signed> : public core_arch_ops_msvc_x86<8u, Signed, core_arch_operations<8u, Signed>>
+struct core_arch_ops<8u, Signed> : public core_arch_ops_msvc_x86<8u, Signed, core_arch_ops<8u, Signed>>
 {
-    using base_type = core_arch_ops_msvc_x86<8u, Signed, core_arch_operations<8u, Signed>>;
+    using base_type = core_arch_ops_msvc_x86<8u, Signed, core_arch_ops<8u, Signed>>;
     using storage_type = typename base_type::storage_type;
 
     static VX_FORCE_INLINE storage_type fetch_add(volatile storage_type& storage, storage_type v, memory_order) noexcept

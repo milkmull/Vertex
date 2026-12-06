@@ -2,8 +2,7 @@
 
 #include "vertex/config/attributes.hpp"
 #include "vertex/config/types.hpp"
-#include "vertex/cpu/atomic/_config/capabilities.hpp"
-#include "vertex/cpu/atomic/_emulation/lock_pool.hpp"
+#include "vertex/cpu/atomic/_backends/emulated/lock_pool.hpp"
 #include "vertex/cpu/atomic/memory_order.hpp"
 #include "vertex/cpu/atomic/storage_traits.hpp"
 
@@ -11,8 +10,6 @@ namespace vx {
 namespace cpu {
 namespace atomic {
 namespace detail {
-
-#if !defined(VX_ATOMIC_LOCK_FREE_ONLY)
 
 // Use the integer storage type when the requested alignment allows it, so
 // arithmetic and bitwise ops work. Otherwise fall back to a byte buffer with
@@ -142,8 +139,6 @@ struct core_ops_emulated : core_ops_emulated_base<Size, Alignment>
         store(storage, static_cast<storage_type>(0), order);
     }
 };
-
-#endif // !defined(VX_ATOMIC_LOCK_FREE_ONLY)
 
 } // namespace detail
 } // namespace atomic

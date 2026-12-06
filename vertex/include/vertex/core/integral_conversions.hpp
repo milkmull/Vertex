@@ -42,7 +42,7 @@ constexpr Out sign_extend_impl(In in) noexcept
     if constexpr (sizeof(Out) <= sizeof(In))
     {
         // Same size or narrower: this is plain truncation
-        return zero_extend<Out>(in);
+        return zero_extend_impl<Out>(in);
     }
     else
     {

@@ -5,7 +5,7 @@
 #include "vertex/config/types.hpp"
 #include "vertex/core/memory.hpp"
 #include "vertex/core/type_traits.hpp"
-#include "vertex/cpu/atomic/_core_ops/core_ops.hpp"
+#include "vertex/cpu/atomic/_common/core_ops.hpp"
 #include "vertex/cpu/atomic/memory_order.hpp"
 #include "vertex/cpu/atomic/storage_traits.hpp"
 
@@ -65,7 +65,7 @@ struct typed
 
     static constexpr size_t storage_size = storage_size_of<T>::value;
 
-    using ops = core_operations<storage_size, is_signed_int<T>::value>;
+    using ops = core_ops<storage_size, is_signed_int<T>::value>;
     using storage_type = typename ops::storage_type;
 
     static constexpr bool is_always_lock_free = ops::is_always_lock_free;

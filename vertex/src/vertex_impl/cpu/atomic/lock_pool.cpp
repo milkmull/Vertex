@@ -1,17 +1,19 @@
-#include "vertex/cpu/atomic/_emulation/lock_pool.hpp"
-#include "vertex/cpu/cache_line.hpp"
-#include "vertex/cpu/pause.hpp"
+#include "vertex/cpu/atomic/_backends/emulated/lock_pool.hpp"
 
-#if !defined(VX_ATOMIC_LOCK_POOL_SIZE_LOG2)
-    #define VX_ATOMIC_LOCK_POOL_SIZE_LOG2 6 // 64 locks
-#endif
+#if !defined(VX_CPU_ATOMIC_LOCK_FREE_ONLY)
 
-#if !defined(VX_ATOMIC_LOCK_FREE_ONLY)
+    #include "vertex/config/warnings.hpp"
+    #include "vertex/cpu/cache_line.hpp"
+    #include "vertex/cpu/pause.hpp"
+
+    #if !defined(VX_CPU_ATOMIC_LOCK_POOL_SIZE_LOG2)
+        #define VX_CPU_ATOMIC_LOCK_POOL_SIZE_LOG2 5 // 32 locks
+    #endif
 
     #if defined(_WIN32)
         #include "vertex_impl/_platform/windows.hpp"
     #elif defined(VX_HAVE_PTHREADS)
-        #include <pthreads.h>
+        #include <pthread.h>
     #else
         #error "vertex atomic: the lock pool needs Windows SRWLOCK or pthreads"
     #endif
@@ -68,16 +70,21 @@ struct mutex
 
     #endif
 
+VX_WARNING_PUSH()
+VX_WARNING_DISABLE("-Wpadded", 4324) // slot is intentionally padded to a full cache line
+
 struct alignas(VX_CPU_CACHE_LINE_SIZE) slot
 {
     mutex mtx;
 };
 
+VX_WARNING_POP()
+
 static_assert(sizeof(slot) % VX_CPU_CACHE_LINE_SIZE == 0, "lock pool slot must be cache-line padded");
 
-constexpr size_t pool_size = size_t(1) << VX_ATOMIC_LOCK_POOL_SIZE_LOG2;
-static_assert(VX_ATOMIC_LOCK_POOL_SIZE_LOG2 >= 0 && VX_ATOMIC_LOCK_POOL_SIZE_LOG2 <= 16,
-    "VX_ATOMIC_LOCK_POOL_SIZE_LOG2 out of range");
+constexpr size_t pool_size = size_t(1) << VX_CPU_ATOMIC_LOCK_POOL_SIZE_LOG2;
+static_assert(VX_CPU_ATOMIC_LOCK_POOL_SIZE_LOG2 >= 0 && VX_CPU_ATOMIC_LOCK_POOL_SIZE_LOG2 <= 16,
+    "VX_CPU_ATOMIC_LOCK_POOL_SIZE_LOG2 out of range");
 
 static slot s_pool[pool_size];
 

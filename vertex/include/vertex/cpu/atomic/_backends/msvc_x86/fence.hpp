@@ -1,9 +1,9 @@
 #pragma once
 
 #include "vertex/config/attributes.hpp"
+#include "vertex/config/types.hpp"
 #include "vertex/cpu/atomic/_config/capabilities.hpp"
 #include "vertex/cpu/atomic/_config/interlocked.hpp"
-#include "vertex/cpu/atomic/_emulation/lock_pool.hpp"
 #include "vertex/cpu/atomic/memory_order.hpp"
 
 namespace vx {
@@ -42,7 +42,7 @@ public:
     }
 };
 
-using fence_arch_operations = fence_arch_ops_msvc_x86;
+using fence_arch_ops = fence_arch_ops_msvc_x86;
 
 } // namespace detail
 } // namespace atomic

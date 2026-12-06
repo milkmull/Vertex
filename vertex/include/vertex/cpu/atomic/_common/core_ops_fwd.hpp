@@ -8,7 +8,7 @@ namespace atomic {
 namespace detail {
 
 template <size_t Size, bool Signed>
-struct core_operations;
+struct core_ops;
 
 } // namespace detail
 } // namespace atomic

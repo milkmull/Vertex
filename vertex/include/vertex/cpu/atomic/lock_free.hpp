@@ -1,8 +1,7 @@
 #pragma once
 
-#include <cstddef>
-#include <type_traits>
-
+#include "vertex/config/types.hpp"
+#include "vertex/core/type_traits.hpp"
 #include "vertex/cpu/atomic/_config/capabilities.hpp"
 
 namespace vx {
@@ -22,7 +21,7 @@ enum class lock_free_level : int
 
 namespace detail {
 
-constexpr lock_free_level lock_free_level_for_size(std::size_t size) noexcept
+constexpr lock_free_level lock_free_level_for_size(size_t size) noexcept
 {
     return size == 1 ? static_cast<lock_free_level>(VX_DETAIL_CPU_ATOMIC_LOCK_FREE_1)
         : size == 2  ? static_cast<lock_free_level>(VX_DETAIL_CPU_ATOMIC_LOCK_FREE_2)
@@ -58,19 +57,19 @@ constexpr lock_free_level lock_free_level_impl<T*>::value;
 //=============================================================================
 
 template <typename T>
-struct lock_free_level_of : detail::lock_free_level_impl<typename std::remove_cv<T>::type>
+struct lock_free_level_of : detail::lock_free_level_impl<typename traits::remove_cv<T>::type>
 {
 };
 
 // By size
 
-template <std::size_t Size>
+template <size_t Size>
 constexpr bool is_always_lock_free_size() noexcept
 {
     return detail::lock_free_level_for_size(Size) == lock_free_level::always;
 }
 
-template <std::size_t Size>
+template <size_t Size>
 constexpr bool is_maybe_lock_free_size() noexcept
 {
     return detail::lock_free_level_for_size(Size) != lock_free_level::never;

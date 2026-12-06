@@ -3,10 +3,10 @@
 #include "vertex/config/attributes.hpp"
 #include "vertex/config/types.hpp"
 #include "vertex/core/type_traits.hpp"
+#include "vertex/cpu/atomic/_common/core_ops_fwd.hpp"
+#include "vertex/cpu/atomic/_common/extending_cas_based_arithmetic.hpp"
 #include "vertex/cpu/atomic/_config/capabilities.hpp"
 #include "vertex/cpu/atomic/_config/interlocked.hpp"
-#include "vertex/cpu/atomic/_core_ops/core_ops_fwd.hpp"
-#include "vertex/cpu/atomic/_core_ops/extending_cas_based_arithmetic.hpp"
 #include "vertex/cpu/atomic/memory_order.hpp"
 #include "vertex/cpu/atomic/storage_traits.hpp"
 
@@ -73,9 +73,9 @@ struct core_ops_windows : public core_ops_windows_base
 };
 
 template <bool Signed>
-struct core_operations<4u, Signed> : public core_ops_windows<4u, 4u, core_operations<4u, Signed>>
+struct core_ops<4u, Signed> : public core_ops_windows<4u, 4u, core_ops<4u, Signed>>
 {
-    using base_type = core_ops_windows<4u, 4u, core_operations<4u, Signed>>;
+    using base_type = core_ops_windows<4u, 4u, core_ops<4u, Signed>>;
     using storage_type = typename base_type::storage_type;
 
     static VX_FORCE_INLINE storage_type fetch_add(volatile storage_type& storage, storage_type v, memory_order order) noexcept
@@ -161,12 +161,12 @@ struct core_operations<4u, Signed> : public core_ops_windows<4u, 4u, core_operat
 };
 
 template <bool Signed>
-struct core_operations<1u, Signed> : public extending_cas_based_arithmetic<core_operations<4u, Signed>, 1u, Signed>
+struct core_ops<1u, Signed> : public extending_cas_based_arithmetic<core_ops<4u, Signed>, 1u, Signed>
 {
 };
 
 template <bool Signed>
-struct core_operations<2u, Signed> : public extending_cas_based_arithmetic<core_operations<4u, Signed>, 2u, Signed>
+struct core_ops<2u, Signed> : public extending_cas_based_arithmetic<core_ops<4u, Signed>, 2u, Signed>
 {
 };
 

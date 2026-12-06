@@ -2,9 +2,9 @@
 
 #include "vertex/config/attributes.hpp"
 #include "vertex/config/compiler.hpp"
+#include "vertex/config/types.hpp"
 #include "vertex/cpu/atomic/_config/capabilities.hpp"
 #include "vertex/cpu/atomic/_config/interlocked.hpp"
-#include "vertex/cpu/atomic/_emulation/lock_pool.hpp"
 #include "vertex/cpu/atomic/memory_order.hpp"
 
 extern "C" void __dmb(unsigned int);
@@ -54,7 +54,7 @@ public:
     }
 };
 
-using fence_arch_operations = fence_arch_ops_msvc_arm;
+using fence_arch_ops = fence_arch_ops_msvc_arm;
 
 } // namespace detail
 } // namespace atomic

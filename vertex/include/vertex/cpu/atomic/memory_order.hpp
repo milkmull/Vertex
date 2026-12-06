@@ -67,7 +67,6 @@ constexpr memory_order promote_consume(memory_order order) noexcept
     return order == memory_order::consume ? memory_order::acquire : order;
 }
 
-
 } // namespace atomic
 } // namespace cpu
 } // namespace vx
