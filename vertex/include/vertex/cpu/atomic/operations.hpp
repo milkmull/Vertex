@@ -192,6 +192,16 @@ struct typed
 //=============================================================================
 
 template <typename T>
+struct require_mutable
+{
+    using type = void;
+};
+
+template <typename T>
+struct require_mutable<const T>
+{};
+
+template <typename T, typename = typename require_mutable<T>::type>
 VX_FORCE_INLINE volatile typename typed<T>::storage_type& as_storage(volatile T* p) noexcept
 {
     static_assert(sizeof(T) == typed<T>::storage_size,

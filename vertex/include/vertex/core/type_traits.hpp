@@ -559,8 +559,8 @@ struct is_invocable_impl<Res, Ret, /* std::is_void<Ret> = */ true, void_t<typena
 
 // https://github.com/gcc-mirror/gcc/blob/c207dcf393b864adc8eb41bbbcd630a6cfdc145a/libstdc%2B%2B-v3/include/std/traits#L3171
 
-VX_DISABLE_GCC_WARNING_PUSH()
-VX_DISABLE_GCC_WARNING("-Wctor-dtor-privacy")
+VX_WARNING_PUSH()
+VX_WARNING_DISABLE_GCC("-Wctor-dtor-privacy")
 
 // Used for INVOKE<R> expressions to check the implicit conversion to R.
 template <typename Res, typename Ret>
@@ -602,7 +602,7 @@ public:
     using nothrow_conv = decltype(test<Ret>(1));
 };
 
-VX_DISABLE_GCC_WARNING_POP()
+VX_WARNING_POP()
 
 } // namespace detail
 
@@ -1030,12 +1030,12 @@ struct is_pointer_address_comparable : bool_constant<can_compare_with_operator_e
 // * They must be the same size. (`int == long` is eligible; `int == long long` isn't.)
 // * The usual arithmetic conversions must preserve bit patterns. (This is true for `int == unsigned int`,
 //   but false for `short == unsigned short`.)
-VX_DISABLE_MSVC_WARNING_PUSH()
-VX_DISABLE_MSVC_WARNING(4806) // no value of type 'bool' promoted to type 'char' can equal the given constant
+VX_WARNING_PUSH()
+VX_WARNING_DISABLE_MSVC(4806) // no value of type 'bool' promoted to type 'char' can equal the given constant
 template <typename T1, typename T2, bool = ((sizeof(T1) == sizeof(T2)) && (std::is_integral<T1>::value && std::is_integral<T2>::value))>
 struct is_bitwise_comparable : bool_constant<(std::is_same<T1, bool>::value || std::is_same<T2, bool>::value || (static_cast<T1>(-1) == static_cast<T2>(-1)))>
 {};
-VX_DISABLE_MSVC_WARNING_POP()
+VX_WARNING_POP()
 
 // Allow memcmping std::byte.
 #if VX_HAVE_STD_BYTE

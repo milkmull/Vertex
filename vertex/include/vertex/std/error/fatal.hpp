@@ -2,7 +2,9 @@
 
 #include <cstdlib>
 
-#include "vertex/config/language_config.hpp"
+#include "vertex/config/attributes.hpp"
+#include "vertex/config/build.hpp"
+#include "vertex/config/intrinsics.hpp"
 #include "vertex/config/os.hpp"
 #include "vertex/os/error_code.hpp"
 #include "vertex/os/stream.hpp"

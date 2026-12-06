@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-#include "vertex/config/language_config.hpp"
+#include "vertex/config/attributes.hpp"
 #include "vertex/config/platform.hpp"
 #include "vertex_test/test_util.hpp"
 
@@ -155,7 +155,7 @@ private:
     int m_failures = 0;
 };
 
-namespace _priv {
+namespace detail {
 
 inline void check_failed(bool fatal, const char* file, int line, const std::string& msg)
 {
@@ -186,7 +186,7 @@ void message(Args&&... args)
     (std::cout << ... << args) << std::endl;
 }
 
-} // namespace _priv
+} // namespace detail
 
 struct registrar
 {
@@ -213,7 +213,7 @@ struct registrar
     { \
         ::vx::test::test_runner::instance().set_section(name); \
         std::cout << "  [SECTION] " << name << std::endl; \
-    } while (VX_NULL_WHILE_LOOP_CONDITION)
+    } while (0)
 
 // e.g. VX_SKIP("platform without char8_t");
 #define VX_SKIP(msg) \
@@ -230,22 +230,22 @@ struct registrar
     do \
     { \
         if (!(__VA_ARGS__)) \
-            ::vx::test::_priv::check_failed(fatal, __FILE__, __LINE__, "Check failed: " #__VA_ARGS__); \
-    } while (VX_NULL_WHILE_LOOP_CONDITION)
+            ::vx::test::detail::check_failed(fatal, __FILE__, __LINE__, "Check failed: " #__VA_ARGS__); \
+    } while (0)
 
 #define VX_CHECK(...) \
     do \
     { \
         if (!(__VA_ARGS__)) \
-            ::vx::test::_priv::check_failed_fatal(__FILE__, __LINE__, "Check failed: " #__VA_ARGS__); \
-    } while (VX_NULL_WHILE_LOOP_CONDITION)
+            ::vx::test::detail::check_failed_fatal(__FILE__, __LINE__, "Check failed: " #__VA_ARGS__); \
+    } while (0)
 
 #define VX_SOFT_CHECK(...) \
     do \
     { \
         if (!(__VA_ARGS__)) \
-            ::vx::test::_priv::check_failed_soft(__FILE__, __LINE__, "Check failed: " #__VA_ARGS__); \
-    } while (VX_NULL_WHILE_LOOP_CONDITION)
+            ::vx::test::detail::check_failed_soft(__FILE__, __LINE__, "Check failed: " #__VA_ARGS__); \
+    } while (0)
 
 #define VX_STATIC_CHECK(...) static_assert((__VA_ARGS__), "Static check failed: " #__VA_ARGS__)
 
@@ -253,13 +253,13 @@ struct registrar
     do \
     { \
         VX_CHECK((cond) == (e)); \
-    } while (VX_NULL_WHILE_LOOP_CONDITION)
+    } while (0)
 
 #define VX_CHECK_EXPECTED_ERROR(cond, e) \
     do \
     { \
         VX_CHECK((cond).error() == (e)); \
-    } while (VX_NULL_WHILE_LOOP_CONDITION)
+    } while (0)
 
 // The expression arguments are variadic so commas in template arguments don't
 // split them into separate macro parameters.
@@ -269,7 +269,7 @@ struct registrar
         ::vx::err::clear(); \
         __VA_ARGS__; \
         VX_CHECK(::vx::err::is_set()); \
-    } while (VX_NULL_WHILE_LOOP_CONDITION)
+    } while (0)
 
 #define VX_EXPECT_ERROR_CODE(e, ...) \
     do \
@@ -278,7 +278,7 @@ struct registrar
         __VA_ARGS__; \
         VX_CHECK(::vx::err::is_set()); \
         VX_CHECK(::vx::err::get_code() == (e)); \
-    } while (VX_NULL_WHILE_LOOP_CONDITION)
+    } while (0)
 
 #define VX_EXPECT_NO_ERROR(...) \
     do \
@@ -286,7 +286,7 @@ struct registrar
         ::vx::err::clear(); \
         __VA_ARGS__; \
         VX_CHECK(!::vx::err::is_set()); \
-    } while (VX_NULL_WHILE_LOOP_CONDITION)
+    } while (0)
 
 #define VX_CHECK_AND_EXPECT_ERROR(...)         VX_EXPECT_ERROR(VX_CHECK(__VA_ARGS__))
 #define VX_CHECK_AND_EXPECT_ERROR_CODE(e, ...) VX_EXPECT_ERROR_CODE(e, VX_CHECK(__VA_ARGS__))
@@ -300,13 +300,13 @@ struct registrar
 // VX_RUN_TESTS(argc, argv) -> supports --filter <substring>
 #define VX_RUN_TESTS(...) ::vx::test::test_runner::instance().run(__VA_ARGS__)
 
-#define VX_MESSAGE(...)      ::vx::test::_priv::message(__VA_ARGS__)
+#define VX_MESSAGE(...)      ::vx::test::detail::message(__VA_ARGS__)
 #define VX_WARNING(...)      VX_MESSAGE("  [WARNING]: ", __VA_ARGS__)
 #define VX_PRINT_ERRORS(...) ::vx::err::set_hook(::vx::err::print_error_hook)
 
 #define VX_DISABLE_USE_AFTER_MOVE_WARNING() \
-    VX_DISABLE_WARNING_PUSH(); \
-    VX_DISABLE_WARNING("-Wuse-after-move", 26800)
+    VX_WARNING_PUSH(); \
+    VX_WARNING_DISABLE("-Wuse-after-move", 26800)
 
 } // namespace test
 } // namespace vx

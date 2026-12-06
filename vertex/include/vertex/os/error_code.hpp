@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vertex/config/language_config.hpp"
+#include "vertex/config/export.hpp"
 #include "vertex/os/native_error.hpp"
 #include "vertex/std/error/error_code.hpp"
 

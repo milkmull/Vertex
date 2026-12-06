@@ -17,7 +17,7 @@
     #define VX_IS_CONSTANT_EVALUATED()    std::is_constant_evaluated()
     #define VX_HAVE_IS_CONSTANT_EVALUATED 1
 
-#elif defined(__clang__) && VX_HAVE_BUILTIN(__builtin_is_constant_evaluated) // includes clang-cl
+#elif defined(__clang__) && VX_HAS_BUILTIN(__builtin_is_constant_evaluated) // includes clang-cl
 
     #define VX_IS_CONSTANT_EVALUATED()    __builtin_is_constant_evaluated()
     #define VX_HAVE_IS_CONSTANT_EVALUATED 1

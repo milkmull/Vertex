@@ -47,7 +47,7 @@
 #if defined(_MSC_VER)
     #define VX_FORCE_INLINE __forceinline
     #define VX_NO_INLINE    __declspec(noinline)
-#elif VX_HAS_COMPILER_ATTRIBUTE(always_inline)
+#elif VX_HAS_GNU_ATTRIBUTE(always_inline)
     #define VX_FORCE_INLINE inline __attribute__((always_inline))
     #define VX_NO_INLINE    __attribute__((noinline))
 #else
@@ -59,7 +59,7 @@
     #define VX_NO_DISCARD [[nodiscard]]
 #elif defined(_MSC_VER)
     #define VX_NO_DISCARD _Check_return_
-#elif VX_HAS_COMPILER_ATTRIBUTE(warn_unused_result)
+#elif VX_HAS_GNU_ATTRIBUTE(warn_unused_result)
     #define VX_NO_DISCARD __attribute__((warn_unused_result))
 #else
     #define VX_NO_DISCARD
@@ -67,7 +67,7 @@
 
 #if defined(_MSC_VER)
     #define VX_NO_THROW __declspec(nothrow)
-#elif VX_HAS_COMPILER_ATTRIBUTE(nothrow)
+#elif VX_HAS_GNU_ATTRIBUTE(nothrow)
     #define VX_NO_THROW __attribute__((nothrow))
 #else
     #define VX_NO_THROW
@@ -75,7 +75,7 @@
 
 #if defined(_MSC_VER)
     #define VX_DEPRECATED(msg) __declspec(deprecated(msg))
-#elif VX_HAS_COMPILER_ATTRIBUTE(deprecated)
+#elif VX_HAS_GNU_ATTRIBUTE(deprecated)
     #define VX_DEPRECATED(msg) __attribute__((deprecated(msg)))
 #else
     #define VX_DEPRECATED(msg)
@@ -83,7 +83,7 @@
 
 #if defined(_MSC_VER)
     #define VX_NO_ALIAS __declspec(noalias)
-#elif VX_HAS_COMPILER_ATTRIBUTE(noalias)
+#elif VX_HAS_GNU_ATTRIBUTE(noalias)
     #define VX_NO_ALIAS __attribute__((noalias))
 #else
     #define VX_NO_ALIAS
@@ -93,7 +93,7 @@
     #define VX_NO_RETURN [[noreturn]]
 #elif defined(_MSC_VER)
     #define VX_NO_RETURN __declspec(noreturn)
-#elif VX_HAS_COMPILER_ATTRIBUTE(noreturn)
+#elif VX_HAS_GNU_ATTRIBUTE(noreturn)
     #define VX_NO_RETURN __attribute__((noreturn))
 #else
     #define VX_NO_RETURN
@@ -103,25 +103,25 @@
 // Additional Attributes (Added)
 //=========================================================================
 
-#if VX_HAS_COMPILER_ATTRIBUTE(pure)
+#if VX_HAS_GNU_ATTRIBUTE(pure)
     #define VX_PURE __attribute__((pure))
 #else
     #define VX_PURE
 #endif
 
-#if VX_HAS_COMPILER_ATTRIBUTE(const)
+#if VX_HAS_GNU_ATTRIBUTE(const)
     #define VX_CONST_FN __attribute__((const))
 #else
     #define VX_CONST_FN
 #endif
 
-#if VX_HAS_COMPILER_ATTRIBUTE(hot)
+#if VX_HAS_GNU_ATTRIBUTE(hot)
     #define VX_HOT __attribute__((hot))
 #else
     #define VX_HOT
 #endif
 
-#if VX_HAS_COMPILER_ATTRIBUTE(cold)
+#if VX_HAS_GNU_ATTRIBUTE(cold)
     #define VX_COLD __attribute__((cold))
 #else
     #define VX_COLD
@@ -141,7 +141,7 @@
 
 #if VX_CPP_STANDARD >= 17
     #define VX_MAYBE_UNUSED [[maybe_unused]]
-#elif VX_HAS_COMPILER_ATTRIBUTE(unused)
+#elif VX_HAS_GNU_ATTRIBUTE(unused)
     #define VX_MAYBE_UNUSED __attribute__((unused))
 #else
     #define VX_MAYBE_UNUSED

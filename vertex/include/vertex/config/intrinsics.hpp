@@ -21,7 +21,7 @@
 //                                 VX_INTERLOCKED_AVAILABLE is defined. See the
 //                                 "Windows Interlocked" section.
 //
-// Requires: VX_HAS_BUILTIN / VX_HAS_ATTRIBUTE (feature_detection.hpp),
+// Requires: VX_HAS_BUILTIN / VX_HAS_CPP_ATTRIBUTE (feature_detection.hpp),
 // VX_UNUSED (macro.hpp, must expand to a void expression), VX_CPP_STANDARD
 // (language.hpp), VX_OS_WINDOWS (os.hpp).
 
@@ -49,7 +49,7 @@
 // that it (unlike the others) evaluates expr, which is another reason expr
 // must be side-effect free.
 
-#if (VX_CPP_STANDARD >= 23) && VX_HAS_ATTRIBUTE(assume)
+#if (VX_CPP_STANDARD >= 23) && VX_HAS_CPP_ATTRIBUTE(assume)
     #define VX_ASSUME(expr) [[assume(expr)]]
 #elif defined(_MSC_VER)
     #define VX_ASSUME(expr) __assume(expr)

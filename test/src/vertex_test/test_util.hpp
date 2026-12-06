@@ -4,6 +4,8 @@
 #include <cstdlib>
 #include <version> // defines __cpp_lib_char8_t; must precede the #if checks below
 
+#include "vertex/config/warnings.hpp"
+
 namespace vx {
 namespace test {
 
@@ -349,8 +351,8 @@ public:
 // over-aligned type
 //=============================================================================
 
-VX_DISABLE_MSVC_WARNING_PUSH()
-VX_DISABLE_MSVC_WARNING(4324) // padding added from explicit alignment
+VX_WARNING_PUSH()
+VX_WARNING_DISABLE_MSVC(4324) // padding added from explicit alignment
 
 // not trivially default constructible (NSDMI), so zero-arg construction is value-initialized
 struct alignas(64) over_aligned
@@ -358,7 +360,7 @@ struct alignas(64) over_aligned
     int x = 3;
 };
 
-VX_DISABLE_MSVC_WARNING_POP()
+VX_WARNING_POP()
 
 } // namespace test
 } // namespace vx
