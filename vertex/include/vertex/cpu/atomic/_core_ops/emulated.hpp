@@ -46,22 +46,19 @@ struct core_ops_emulated : core_ops_emulated_base<Size, Alignment>
     static constexpr bool full_cas_based = false;
     static constexpr bool is_always_lock_free = false;
 
-    template <memory_order Order>
-    static void store(volatile storage_type& storage, storage_type v) noexcept
+    static void store(volatile storage_type& storage, storage_type v, memory_order order) noexcept
     {
         lock_pool::scoped_lock lock(&storage);
         const_cast<storage_type&>(storage) = v;
     }
 
-    template <memory_order Order>
-    static storage_type load(volatile const storage_type& storage) noexcept
+    static storage_type load(volatile const storage_type& storage, memory_order order) noexcept
     {
         lock_pool::scoped_lock lock(&storage);
         return const_cast<const storage_type&>(storage);
     }
 
-    template <memory_order Order>
-    static storage_type exchange(volatile storage_type& storage, storage_type v) noexcept
+    static storage_type exchange(volatile storage_type& storage, storage_type v, memory_order order) noexcept
     {
         storage_type& s = const_cast<storage_type&>(storage);
         lock_pool::scoped_lock lock(&storage);
@@ -70,11 +67,7 @@ struct core_ops_emulated : core_ops_emulated_base<Size, Alignment>
         return old_val;
     }
 
-    template <memory_order Success, memory_order Failure>
-    static bool compare_exchange_strong(
-        volatile storage_type& storage,
-        storage_type& expected,
-        storage_type desired) noexcept
+    static bool compare_exchange_strong(volatile storage_type& storage, storage_type& expected, storage_type desired, memory_order success_order, memory_order failure_order) noexcept
     {
         storage_type& s = const_cast<storage_type&>(storage);
         lock_pool::scoped_lock lock(&storage); // lock only the atomic, never `expected`
@@ -88,18 +81,13 @@ struct core_ops_emulated : core_ops_emulated_base<Size, Alignment>
         return res;
     }
 
-    template <memory_order Success, memory_order Failure>
-    static bool compare_exchange_weak(
-        volatile storage_type& storage,
-        storage_type& expected,
-        storage_type desired) noexcept
+    static bool compare_exchange_weak(volatile storage_type& storage, storage_type& expected, storage_type desired, memory_order success_order, memory_order failure_order) noexcept
     {
         // Never fails spuriously under a lock.
-        return compare_exchange_strong<Success, Failure>(storage, expected, desired);
+        return compare_exchange_strong(storage, expected, desired, success_order, failure_order);
     }
 
-    template <memory_order Order>
-    static storage_type fetch_add(volatile storage_type& storage, storage_type v) noexcept
+    static storage_type fetch_add(volatile storage_type& storage, storage_type v, memory_order order) noexcept
     {
         storage_type& s = const_cast<storage_type&>(storage);
         lock_pool::scoped_lock lock(&storage);
@@ -108,8 +96,7 @@ struct core_ops_emulated : core_ops_emulated_base<Size, Alignment>
         return old_val;
     }
 
-    template <memory_order Order>
-    static storage_type fetch_sub(volatile storage_type& storage, storage_type v) noexcept
+    static storage_type fetch_sub(volatile storage_type& storage, storage_type v, memory_order order) noexcept
     {
         storage_type& s = const_cast<storage_type&>(storage);
         lock_pool::scoped_lock lock(&storage);
@@ -118,8 +105,7 @@ struct core_ops_emulated : core_ops_emulated_base<Size, Alignment>
         return old_val;
     }
 
-    template <memory_order Order>
-    static storage_type fetch_and(volatile storage_type& storage, storage_type v) noexcept
+    static storage_type fetch_and(volatile storage_type& storage, storage_type v, memory_order order) noexcept
     {
         storage_type& s = const_cast<storage_type&>(storage);
         lock_pool::scoped_lock lock(&storage);
@@ -128,8 +114,7 @@ struct core_ops_emulated : core_ops_emulated_base<Size, Alignment>
         return old_val;
     }
 
-    template <memory_order Order>
-    static storage_type fetch_or(volatile storage_type& storage, storage_type v) noexcept
+    static storage_type fetch_or(volatile storage_type& storage, storage_type v, memory_order order) noexcept
     {
         storage_type& s = const_cast<storage_type&>(storage);
         lock_pool::scoped_lock lock(&storage);
@@ -138,8 +123,7 @@ struct core_ops_emulated : core_ops_emulated_base<Size, Alignment>
         return old_val;
     }
 
-    template <memory_order Order>
-    static storage_type fetch_xor(volatile storage_type& storage, storage_type v) noexcept
+    static storage_type fetch_xor(volatile storage_type& storage, storage_type v, memory_order order) noexcept
     {
         storage_type& s = const_cast<storage_type&>(storage);
         lock_pool::scoped_lock lock(&storage);
@@ -148,16 +132,14 @@ struct core_ops_emulated : core_ops_emulated_base<Size, Alignment>
         return old_val;
     }
 
-    template <memory_order Order>
-    static VX_FORCE_INLINE bool test_and_set(volatile storage_type& storage) noexcept
+    static VX_FORCE_INLINE bool test_and_set(volatile storage_type& storage, memory_order order) noexcept
     {
-        return !!exchange<Order>(storage, static_cast<storage_type>(1));
+        return !!exchange(storage, static_cast<storage_type>(1), order);
     }
 
-    template <memory_order Order>
-    static VX_FORCE_INLINE void clear(volatile storage_type& storage) noexcept
+    static VX_FORCE_INLINE void clear(volatile storage_type& storage, memory_order order) noexcept
     {
-        store<Order>(storage, static_cast<storage_type>(0));
+        store(storage, static_cast<storage_type>(0), order);
     }
 };
 

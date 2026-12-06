@@ -6,13 +6,13 @@
 #include "vertex/core/memory.hpp"
 #include "vertex/core/type_traits.hpp"
 #include "vertex/cpu/atomic/_core_ops/core_ops.hpp"
-#include "vertex/cpu/atomic/storage_traits.hpp"
 #include "vertex/cpu/atomic/memory_order.hpp"
+#include "vertex/cpu/atomic/storage_traits.hpp"
 
 namespace vx {
 namespace cpu {
 namespace atomic {
-namespace _priv {
+namespace detail {
 
 //=============================================================================
 // Order validation
@@ -76,7 +76,7 @@ struct typed
         ? storage_traits<storage_size>::alignment
         : alignof(T);
 
-    static constexpr storage_type to_storage(T v) noexcept
+    static VX_FORCE_INLINE constexpr storage_type to_storage(T v) noexcept
     {
         if constexpr (traits::is_integral<T>::value && traits::is_integral<storage_type>::value &&
             sizeof(T) == sizeof(storage_type))
@@ -91,7 +91,7 @@ struct typed
         }
     }
 
-    static constexpr T from_storage(const storage_type& s) noexcept
+    static VX_FORCE_INLINE constexpr T from_storage(const storage_type& s) noexcept
     {
         if constexpr (traits::is_integral<T>::value && traits::is_integral<storage_type>::value &&
             sizeof(T) == sizeof(storage_type))
@@ -108,63 +108,82 @@ struct typed
 
     // ---- core ----
 
-    template <memory_order Order>
-    static T load(const volatile storage_type& s) noexcept
+    static VX_FORCE_INLINE T load(const volatile storage_type& s, memory_order order) noexcept
     {
-        static_assert(valid_load_order(Order), "invalid memory order for load");
-        return from_storage(ops::template load<Order>(s));
+        VX_ASSERT(valid_load_order(order) && "invalid memory order for load");
+        return from_storage(ops::load(s, order));
     }
 
-    template <memory_order Order>
-    static void store(volatile storage_type& s, T v) noexcept
+    static VX_FORCE_INLINE void store(volatile storage_type& s, T v, memory_order order) noexcept
     {
-        static_assert(valid_store_order(Order), "invalid memory order for store");
-        ops::template store<Order>(s, to_storage(v));
+        VX_ASSERT(valid_store_order(order) && "invalid memory order for store");
+        ops::store(s, to_storage(v), order);
     }
 
-    template <memory_order Order>
-    static T exchange(volatile storage_type& s, T v) noexcept
+    static VX_FORCE_INLINE T exchange(volatile storage_type& s, T v, memory_order order) noexcept
     {
-        return from_storage(ops::template exchange<Order>(s, to_storage(v)));
+        return from_storage(ops::exchange(s, to_storage(v), order));
     }
 
-    template <memory_order Success, memory_order Failure>
-    static bool compare_exchange_strong(volatile storage_type& s, T& expected, T desired) noexcept
+    static VX_FORCE_INLINE bool compare_exchange_strong(volatile storage_type& s, T& expected, T desired, memory_order success_order, memory_order failure_order) noexcept
     {
-        static_assert(valid_load_order(Failure), "invalid failure memory order");
+        VX_ASSERT(valid_load_order(failure_order) && "invalid failure memory order");
         storage_type e = to_storage(expected);
-        const bool ok = ops::template compare_exchange_strong<Success, Failure>(s, e, to_storage(desired));
+        const bool ok = ops::compare_exchange_strong(s, e, to_storage(desired), success_order, failure_order);
         expected = from_storage(e);
         return ok;
     }
 
-    template <memory_order Success, memory_order Failure>
-    static bool compare_exchange_weak(volatile storage_type& s, T& expected, T desired) noexcept
+    static VX_FORCE_INLINE bool compare_exchange_weak(volatile storage_type& s, T& expected, T desired, memory_order success_order, memory_order failure_order) noexcept
     {
-        static_assert(valid_load_order(Failure), "invalid failure memory order");
+        VX_ASSERT(valid_load_order(failure_order) && "invalid failure memory order");
         storage_type e = to_storage(expected);
-        const bool ok = ops::template compare_exchange_weak<Success, Failure>(s, e, to_storage(desired));
+        const bool ok = ops::compare_exchange_weak(s, e, to_storage(desired), success_order, failure_order);
         expected = from_storage(e);
         return ok;
     }
 
     // ---- integral only ----
 
-#define VX_PRIV_ATOMIC_RMW(name) \
-    template <memory_order Order> \
-    static T name(volatile storage_type& s, T v) noexcept \
-    { \
-        static_assert(is_arith_int<T>::value, #name " requires a non-bool integral T"); \
-        return from_storage(ops::template name<Order>(s, to_storage(v))); \
+    static VX_FORCE_INLINE T fetch_add(volatile storage_type& s, T v, memory_order order) noexcept
+    {
+        static_assert(is_arith_int<T>::value,
+            "fetch_add"
+            " requires a non-bool integral T");
+        return from_storage(ops::fetch_add(s, to_storage(v), order));
     }
 
-    VX_PRIV_ATOMIC_RMW(fetch_add)
-    VX_PRIV_ATOMIC_RMW(fetch_sub)
-    VX_PRIV_ATOMIC_RMW(fetch_and)
-    VX_PRIV_ATOMIC_RMW(fetch_or)
-    VX_PRIV_ATOMIC_RMW(fetch_xor)
+    static VX_FORCE_INLINE T fetch_sub(volatile storage_type& s, T v, memory_order order) noexcept
+    {
+        static_assert(is_arith_int<T>::value,
+            "fetch_sub"
+            " requires a non-bool integral T");
+        return from_storage(ops::fetch_sub(s, to_storage(v), order));
+    }
 
-#undef VX_PRIV_ATOMIC_RMW
+    static VX_FORCE_INLINE T fetch_and(volatile storage_type& s, T v, memory_order order) noexcept
+    {
+        static_assert(is_arith_int<T>::value,
+            "fetch_and"
+            " requires a non-bool integral T");
+        return from_storage(ops::fetch_and(s, to_storage(v), order));
+    }
+
+    static VX_FORCE_INLINE T fetch_or(volatile storage_type& s, T v, memory_order order) noexcept
+    {
+        static_assert(is_arith_int<T>::value,
+            "fetch_or"
+            " requires a non-bool integral T");
+        return from_storage(ops::fetch_or(s, to_storage(v), order));
+    }
+
+    static VX_FORCE_INLINE T fetch_xor(volatile storage_type& s, T v, memory_order order) noexcept
+    {
+        static_assert(is_arith_int<T>::value,
+            "fetch_xor"
+            " requires a non-bool integral T");
+        return from_storage(ops::fetch_xor(s, to_storage(v), order));
+    }
 };
 
 //=============================================================================
@@ -189,56 +208,71 @@ VX_FORCE_INLINE const volatile typename typed<T>::storage_type& as_storage(const
     return *reinterpret_cast<const volatile typename typed<T>::storage_type*>(p);
 }
 
-} // namespace _priv
+} // namespace detail
 
 //=============================================================================
-// Public primitive API:  vx::cpu::atomic::load<memory_order::acquire>(&x)
+// Public primitive API:  vx::cpu::atomic::load(&x, memory_order::acquire)
 //=============================================================================
 
-template <memory_order Order = memory_order::seq_cst, typename T>
-VX_FORCE_INLINE T load(const volatile T* p) noexcept
+template <typename T>
+VX_FORCE_INLINE T load(const volatile T* p, memory_order order = memory_order::seq_cst) noexcept
 {
-    return _priv::typed<T>::template load<Order>(_priv::as_storage(p));
+    return detail::typed<T>::load(detail::as_storage(p), order);
 }
 
-template <memory_order Order = memory_order::seq_cst, typename T>
-VX_FORCE_INLINE void store(volatile T* p, _priv::non_deduced<T> v) noexcept
+template <typename T>
+VX_FORCE_INLINE void store(volatile T* p, detail::non_deduced<T> v, memory_order order = memory_order::seq_cst) noexcept
 {
-    _priv::typed<T>::template store<Order>(_priv::as_storage(p), v);
+    detail::typed<T>::store(detail::as_storage(p), v, order);
 }
 
-template <memory_order Order = memory_order::seq_cst, typename T>
-VX_FORCE_INLINE T exchange(volatile T* p, _priv::non_deduced<T> v) noexcept
+template <typename T>
+VX_FORCE_INLINE T exchange(volatile T* p, detail::non_deduced<T> v, memory_order order = memory_order::seq_cst) noexcept
 {
-    return _priv::typed<T>::template exchange<Order>(_priv::as_storage(p), v);
+    return detail::typed<T>::exchange(detail::as_storage(p), v, order);
 }
 
-template <memory_order Success = memory_order::seq_cst, memory_order Failure = memory_order::seq_cst, typename T>
-VX_FORCE_INLINE bool compare_exchange_strong(volatile T* p, T& expected, _priv::non_deduced<T> desired) noexcept
+template <typename T>
+VX_FORCE_INLINE bool compare_exchange_strong(volatile T* p, T& expected, detail::non_deduced<T> desired, memory_order success_order = memory_order::seq_cst, memory_order failure_order = memory_order::seq_cst) noexcept
 {
-    return _priv::typed<T>::template compare_exchange_strong<Success, Failure>(_priv::as_storage(p), expected, desired);
+    return detail::typed<T>::compare_exchange_strong(detail::as_storage(p), expected, desired, success_order, failure_order);
 }
 
-template <memory_order Success = memory_order::seq_cst, memory_order Failure = memory_order::seq_cst, typename T>
-VX_FORCE_INLINE bool compare_exchange_weak(volatile T* p, T& expected, _priv::non_deduced<T> desired) noexcept
+template <typename T>
+VX_FORCE_INLINE bool compare_exchange_weak(volatile T* p, T& expected, detail::non_deduced<T> desired, memory_order success_order = memory_order::seq_cst, memory_order failure_order = memory_order::seq_cst) noexcept
 {
-    return _priv::typed<T>::template compare_exchange_weak<Success, Failure>(_priv::as_storage(p), expected, desired);
+    return detail::typed<T>::compare_exchange_weak(detail::as_storage(p), expected, desired, success_order, failure_order);
 }
 
-#define VX_PRIV_ATOMIC_FREE_RMW(name) \
-    template <memory_order Order = memory_order::seq_cst, typename T> \
-    VX_FORCE_INLINE T name(volatile T* p, _priv::non_deduced<T> v) noexcept \
-    { \
-        return _priv::typed<T>::template name<Order>(_priv::as_storage(p), v); \
-    }
+template <typename T>
+VX_FORCE_INLINE T fetch_add(volatile T* p, detail::non_deduced<T> v, memory_order order = memory_order::seq_cst) noexcept
+{
+    return detail::typed<T>::fetch_add(detail::as_storage(p), v, order);
+}
 
-VX_PRIV_ATOMIC_FREE_RMW(fetch_add)
-VX_PRIV_ATOMIC_FREE_RMW(fetch_sub)
-VX_PRIV_ATOMIC_FREE_RMW(fetch_and)
-VX_PRIV_ATOMIC_FREE_RMW(fetch_or)
-VX_PRIV_ATOMIC_FREE_RMW(fetch_xor)
+template <typename T>
+VX_FORCE_INLINE T fetch_sub(volatile T* p, detail::non_deduced<T> v, memory_order order = memory_order::seq_cst) noexcept
+{
+    return detail::typed<T>::fetch_sub(detail::as_storage(p), v, order);
+}
 
-#undef VX_PRIV_ATOMIC_FREE_RMW
+template <typename T>
+VX_FORCE_INLINE T fetch_and(volatile T* p, detail::non_deduced<T> v, memory_order order = memory_order::seq_cst) noexcept
+{
+    return detail::typed<T>::fetch_and(detail::as_storage(p), v, order);
+}
+
+template <typename T>
+VX_FORCE_INLINE T fetch_or(volatile T* p, detail::non_deduced<T> v, memory_order order = memory_order::seq_cst) noexcept
+{
+    return detail::typed<T>::fetch_or(detail::as_storage(p), v, order);
+}
+
+template <typename T>
+VX_FORCE_INLINE T fetch_xor(volatile T* p, detail::non_deduced<T> v, memory_order order = memory_order::seq_cst) noexcept
+{
+    return detail::typed<T>::fetch_xor(detail::as_storage(p), v, order);
+}
 
 } // namespace atomic
 } // namespace cpu

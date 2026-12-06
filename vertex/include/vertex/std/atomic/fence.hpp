@@ -8,17 +8,15 @@ namespace vx {
 namespace atomic {
 
 // Compiler barrier only; emits no CPU fence.
-template <memory_order Order>
-VX_FORCE_INLINE void signal_fence() noexcept
+VX_FORCE_INLINE void signal_fence(memory_order order) noexcept
 {
-    cpu::compiler_barrier<Order>();
+    cpu::atomic::compiler_barrier(order);
 }
 
 // Inter-thread fence; also a compiler barrier.
-template <memory_order Order>
-VX_FORCE_INLINE void thread_fence() noexcept
+VX_FORCE_INLINE void thread_fence(memory_order order) noexcept
 {
-    cpu::thread_fence<Order>();
+    cpu::atomic::thread_fence(order);
 }
 
 } // namespace atomic

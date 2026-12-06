@@ -1,15 +1,15 @@
 #pragma once
 
 #include "vertex/config/attributes.hpp"
-#include "vertex/config/export.hpp"
+#include "vertex/config/compiler.hpp"
 #include "vertex/cpu/atomic/_config/capabilities.hpp"
 #include "vertex/cpu/atomic/_config/interlocked.hpp"
-#include "vertex/cpu/atomic/_config/platform.hpp"
 #include "vertex/cpu/atomic/_emulation/lock_pool.hpp"
 #include "vertex/cpu/atomic/memory_order.hpp"
 
-#if VX_HAS_HEADER(<armintr.h>)
-    #include <armintr.h> // __dmb()
+extern "C" void __dmb(unsigned int);
+#if defined(VX_COMPILER_MSVC)
+    #pragma intrinsic(__dmb)
 #endif
 
 namespace vx {
@@ -24,25 +24,22 @@ struct fence_arch_ops_msvc_arm
 public:
 
     // Stops compiler reordering only; emits no CPU fence.
-    template <memory_order Order>
-    static VX_FORCE_INLINE void hardware_full_fence() noexcept
+    static VX_FORCE_INLINE void hardware_full_fence(memory_order order) noexcept
     {
         __dmb(0xB); // _ARM_BARRIER_ISH, see armintr.h from MSVC 11 and later
     }
 
-    template <memory_order Order>
-    static VX_FORCE_INLINE void compiler_barrier() noexcept
+    static VX_FORCE_INLINE void compiler_barrier(memory_order order) noexcept
     {
-        if constexpr (Order != memory_order::relaxed)
+        if (order != memory_order::relaxed)
         {
             VX_DETAIL_CPU_ATOMIC_COMPILER_BARRIER();
         }
     }
 
-    template <memory_order Order>
-    static VX_FORCE_INLINE void thread_fence() noexcept
+    static VX_FORCE_INLINE void thread_fence(memory_order order) noexcept
     {
-        if constexpr (Order == memory_order::seq_cst)
+        if (order == memory_order::seq_cst)
         {
             // See the comment in fence_ops_gcc_x86.hpp as to why we're not using mfence here.
             // We're not using __faststorefence() here because it generates an atomic operation
@@ -50,7 +47,7 @@ public:
             uint32_t dummy;
             VX_DETAIL_CPU_ATOMIC_INTERLOCKED_INCREMENT32(&dummy);
         }
-        else if constexpr (Order == memory_order::relaxed)
+        else if (order == memory_order::relaxed)
         {
             VX_DETAIL_CPU_ATOMIC_COMPILER_BARRIER();
         }

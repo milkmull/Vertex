@@ -36,26 +36,23 @@ private:
 public:
 
     // Stops compiler reordering only; emits no CPU fence.
-    template <memory_order Order>
-    static VX_FORCE_INLINE void compiler_barrier() noexcept
+    static VX_FORCE_INLINE void compiler_barrier(memory_order order) noexcept
     {
-        if constexpr (Order != memory_order::relaxed)
+        if (order != memory_order::relaxed)
         {
             compiler_barrier_impl();
         }
     }
 
     // Inter-thread fence; also a compiler barrier.
-    template <memory_order Order>
-    static VX_FORCE_INLINE void thread_fence() noexcept
+    static VX_FORCE_INLINE void thread_fence(memory_order order) noexcept
     {
         // A fence carries no data dependency, so consume is acquire.
-        constexpr memory_order order =
-            (Order == memory_order::consume) ? memory_order::acquire : Order;
+        order = (order == memory_order::consume) ? memory_order::acquire : order;
 
-        if constexpr (order != memory_order::relaxed)
+        if (order != memory_order::relaxed)
         {
-            _lock_pool::scoped_lock lock(nullptr);
+            lock_pool::scoped_lock lock(nullptr);
         }
     }
 };

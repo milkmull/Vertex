@@ -9,18 +9,18 @@
 
 namespace vx {
 namespace atomic {
-namespace _priv {
+namespace detail {
 
 //=============================================================================
 // Shorthand for the middle layer (order checks and T <-> storage live there)
 //=============================================================================
 
 template <typename T>
-using impl_for = cpu::atomic::_priv::typed<T>;
+using impl_for = cpu::atomic::detail::typed<T>;
 
 //=============================================================================
 // Lets the bases reach the private get_storage() of the final class.
-// The final class must declare:  friend struct _priv::storage_access;
+// The final class must declare:  friend struct detail::storage_access;
 // and provide get_storage():
 //   atomic     : volatile storage_type& get_storage() noexcept;
 //                const volatile storage_type& get_storage() const noexcept;
@@ -30,7 +30,7 @@ using impl_for = cpu::atomic::_priv::typed<T>;
 struct storage_access
 {
     template <typename D>
-    static auto get(D& d) noexcept -> decltype(d.get_storage())
+    static VX_FORCE_INLINE auto get(D& d) noexcept -> decltype(d.get_storage())
     {
         return d.get_storage();
     }
@@ -59,13 +59,12 @@ public:
         return is_always_lock_free;
     }
 
-    template <memory_order Order = memory_order::seq_cst>
-    T load() const noexcept
+    VX_FORCE_INLINE T load(memory_order order = memory_order::seq_cst) const noexcept
     {
-        return impl::template load<Order>(storage_access::get(static_cast<const Derived&>(*this)));
+        return impl::load(storage_access::get(static_cast<const Derived&>(*this)), order);
     }
 
-    operator T() const noexcept
+    VX_FORCE_INLINE operator T() const noexcept
     {
         return load();
     }
@@ -89,30 +88,26 @@ class mutators<Derived, T, false> : public atomic_base<Derived, T>
 
 public:
 
-    template <memory_order Order = memory_order::seq_cst>
-    void store(T v) noexcept
+    VX_FORCE_INLINE void store(T v, memory_order order = memory_order::seq_cst) noexcept
     {
-        impl::template store<Order>(storage_access::get(static_cast<Derived&>(*this)), v);
+        impl::store(storage_access::get(static_cast<Derived&>(*this)), v, order);
     }
 
-    template <memory_order Order = memory_order::seq_cst>
-    T exchange(T v) noexcept
+    VX_FORCE_INLINE T exchange(T v, memory_order order = memory_order::seq_cst) noexcept
     {
-        return impl::template exchange<Order>(storage_access::get(static_cast<Derived&>(*this)), v);
+        return impl::exchange(storage_access::get(static_cast<Derived&>(*this)), v, order);
     }
 
-    template <memory_order Success = memory_order::seq_cst, memory_order Failure = memory_order::seq_cst>
-    bool compare_exchange_strong(T& expected, T desired) noexcept
+    VX_FORCE_INLINE bool compare_exchange_strong(T& expected, T desired, memory_order success_order = memory_order::seq_cst, memory_order failure_order = memory_order::seq_cst) noexcept
     {
-        return impl::template compare_exchange_strong<Success, Failure>(
-            storage_access::get(static_cast<Derived&>(*this)), expected, desired);
+        return impl::compare_exchange_strong(
+            storage_access::get(static_cast<Derived&>(*this)), expected, desired, success_order, failure_order);
     }
 
-    template <memory_order Success = memory_order::seq_cst, memory_order Failure = memory_order::seq_cst>
-    bool compare_exchange_weak(T& expected, T desired) noexcept
+    VX_FORCE_INLINE bool compare_exchange_weak(T& expected, T desired, memory_order success_order = memory_order::seq_cst, memory_order failure_order = memory_order::seq_cst) noexcept
     {
-        return impl::template compare_exchange_weak<Success, Failure>(
-            storage_access::get(static_cast<Derived&>(*this)), expected, desired);
+        return impl::compare_exchange_weak(
+            storage_access::get(static_cast<Derived&>(*this)), expected, desired, success_order, failure_order);
     }
 };
 
@@ -124,30 +119,26 @@ class mutators<Derived, T, true> : public atomic_base<Derived, T>
 
 public:
 
-    template <memory_order Order = memory_order::seq_cst>
-    void store(T v) const noexcept
+    VX_FORCE_INLINE void store(T v, memory_order order = memory_order::seq_cst) const noexcept
     {
-        impl::template store<Order>(storage_access::get(static_cast<const Derived&>(*this)), v);
+        impl::store(storage_access::get(static_cast<const Derived&>(*this)), v, order);
     }
 
-    template <memory_order Order = memory_order::seq_cst>
-    T exchange(T v) const noexcept
+    VX_FORCE_INLINE T exchange(T v, memory_order order = memory_order::seq_cst) const noexcept
     {
-        return impl::template exchange<Order>(storage_access::get(static_cast<const Derived&>(*this)), v);
+        return impl::exchange(storage_access::get(static_cast<const Derived&>(*this)), v, order);
     }
 
-    template <memory_order Success = memory_order::seq_cst, memory_order Failure = memory_order::seq_cst>
-    bool compare_exchange_strong(T& expected, T desired) const noexcept
+    VX_FORCE_INLINE bool compare_exchange_strong(T& expected, T desired, memory_order success_order = memory_order::seq_cst, memory_order failure_order = memory_order::seq_cst) const noexcept
     {
-        return impl::template compare_exchange_strong<Success, Failure>(
-            storage_access::get(static_cast<const Derived&>(*this)), expected, desired);
+        return impl::compare_exchange_strong(
+            storage_access::get(static_cast<const Derived&>(*this)), expected, desired, success_order, failure_order);
     }
 
-    template <memory_order Success = memory_order::seq_cst, memory_order Failure = memory_order::seq_cst>
-    bool compare_exchange_weak(T& expected, T desired) const noexcept
+    VX_FORCE_INLINE bool compare_exchange_weak(T& expected, T desired, memory_order success_order = memory_order::seq_cst, memory_order failure_order = memory_order::seq_cst) const noexcept
     {
-        return impl::template compare_exchange_weak<Success, Failure>(
-            storage_access::get(static_cast<const Derived&>(*this)), expected, desired);
+        return impl::compare_exchange_weak(
+            storage_access::get(static_cast<const Derived&>(*this)), expected, desired, success_order, failure_order);
     }
 };
 
@@ -156,7 +147,7 @@ public:
 //=============================================================================
 
 template <typename T>
-constexpr T wrap_add(T a, T b) noexcept
+VX_FORCE_INLINE constexpr T wrap_add(T a, T b) noexcept
 {
     // unsigned math: signed overflow wraps instead of UB
     using U = typename traits::make_unsigned<T>::type;
@@ -164,7 +155,7 @@ constexpr T wrap_add(T a, T b) noexcept
 }
 
 template <typename T>
-constexpr T wrap_sub(T a, T b) noexcept
+VX_FORCE_INLINE constexpr T wrap_sub(T a, T b) noexcept
 {
     using U = typename traits::make_unsigned<T>::type;
     return static_cast<T>(static_cast<U>(a) - static_cast<U>(b));
@@ -181,65 +172,60 @@ class integral_mutators<Derived, T, false> : public mutators<Derived, T, false>
 
 public:
 
-    template <memory_order Order = memory_order::seq_cst>
-    T fetch_add(T v) noexcept
+    VX_FORCE_INLINE T fetch_add(T v, memory_order order = memory_order::seq_cst) noexcept
     {
-        return impl::template fetch_add<Order>(storage_access::get(static_cast<Derived&>(*this)), v);
+        return impl::fetch_add(storage_access::get(static_cast<Derived&>(*this)), v, order);
     }
-    template <memory_order Order = memory_order::seq_cst>
-    T fetch_sub(T v) noexcept
+    VX_FORCE_INLINE T fetch_sub(T v, memory_order order = memory_order::seq_cst) noexcept
     {
-        return impl::template fetch_sub<Order>(storage_access::get(static_cast<Derived&>(*this)), v);
+        return impl::fetch_sub(storage_access::get(static_cast<Derived&>(*this)), v, order);
     }
-    template <memory_order Order = memory_order::seq_cst>
-    T fetch_and(T v) noexcept
+    VX_FORCE_INLINE T fetch_and(T v, memory_order order = memory_order::seq_cst) noexcept
     {
-        return impl::template fetch_and<Order>(storage_access::get(static_cast<Derived&>(*this)), v);
+        return impl::fetch_and(storage_access::get(static_cast<Derived&>(*this)), v, order);
     }
-    template <memory_order Order = memory_order::seq_cst>
-    T fetch_or(T v) noexcept
+    VX_FORCE_INLINE T fetch_or(T v, memory_order order = memory_order::seq_cst) noexcept
     {
-        return impl::template fetch_or<Order>(storage_access::get(static_cast<Derived&>(*this)), v);
+        return impl::fetch_or(storage_access::get(static_cast<Derived&>(*this)), v, order);
     }
-    template <memory_order Order = memory_order::seq_cst>
-    T fetch_xor(T v) noexcept
+    VX_FORCE_INLINE T fetch_xor(T v, memory_order order = memory_order::seq_cst) noexcept
     {
-        return impl::template fetch_xor<Order>(storage_access::get(static_cast<Derived&>(*this)), v);
+        return impl::fetch_xor(storage_access::get(static_cast<Derived&>(*this)), v, order);
     }
 
-    T operator++() noexcept
+    VX_FORCE_INLINE T operator++() noexcept
     {
         return wrap_add(fetch_add(T(1)), T(1));
     }
-    T operator++(int) noexcept
+    VX_FORCE_INLINE T operator++(int) noexcept
     {
         return fetch_add(T(1));
     }
-    T operator--() noexcept
+    VX_FORCE_INLINE T operator--() noexcept
     {
         return wrap_sub(fetch_sub(T(1)), T(1));
     }
-    T operator--(int) noexcept
+    VX_FORCE_INLINE T operator--(int) noexcept
     {
         return fetch_sub(T(1));
     }
-    T operator+=(T v) noexcept
+    VX_FORCE_INLINE T operator+=(T v) noexcept
     {
         return wrap_add(fetch_add(v), v);
     }
-    T operator-=(T v) noexcept
+    VX_FORCE_INLINE T operator-=(T v) noexcept
     {
         return wrap_sub(fetch_sub(v), v);
     }
-    T operator&=(T v) noexcept
+    VX_FORCE_INLINE T operator&=(T v) noexcept
     {
         return static_cast<T>(fetch_and(v) & v);
     }
-    T operator|=(T v) noexcept
+    VX_FORCE_INLINE T operator|=(T v) noexcept
     {
         return static_cast<T>(fetch_or(v) | v);
     }
-    T operator^=(T v) noexcept
+    VX_FORCE_INLINE T operator^=(T v) noexcept
     {
         return static_cast<T>(fetch_xor(v) ^ v);
     }
@@ -253,65 +239,60 @@ class integral_mutators<Derived, T, true> : public mutators<Derived, T, true>
 
 public:
 
-    template <memory_order Order = memory_order::seq_cst>
-    T fetch_add(T v) const noexcept
+    VX_FORCE_INLINE T fetch_add(T v, memory_order order = memory_order::seq_cst) const noexcept
     {
-        return impl::template fetch_add<Order>(storage_access::get(static_cast<const Derived&>(*this)), v);
+        return impl::fetch_add(storage_access::get(static_cast<const Derived&>(*this)), v, order);
     }
-    template <memory_order Order = memory_order::seq_cst>
-    T fetch_sub(T v) const noexcept
+    VX_FORCE_INLINE T fetch_sub(T v, memory_order order = memory_order::seq_cst) const noexcept
     {
-        return impl::template fetch_sub<Order>(storage_access::get(static_cast<const Derived&>(*this)), v);
+        return impl::fetch_sub(storage_access::get(static_cast<const Derived&>(*this)), v, order);
     }
-    template <memory_order Order = memory_order::seq_cst>
-    T fetch_and(T v) const noexcept
+    VX_FORCE_INLINE T fetch_and(T v, memory_order order = memory_order::seq_cst) const noexcept
     {
-        return impl::template fetch_and<Order>(storage_access::get(static_cast<const Derived&>(*this)), v);
+        return impl::fetch_and(storage_access::get(static_cast<const Derived&>(*this)), v, order);
     }
-    template <memory_order Order = memory_order::seq_cst>
-    T fetch_or(T v) const noexcept
+    VX_FORCE_INLINE T fetch_or(T v, memory_order order = memory_order::seq_cst) const noexcept
     {
-        return impl::template fetch_or<Order>(storage_access::get(static_cast<const Derived&>(*this)), v);
+        return impl::fetch_or(storage_access::get(static_cast<const Derived&>(*this)), v, order);
     }
-    template <memory_order Order = memory_order::seq_cst>
-    T fetch_xor(T v) const noexcept
+    VX_FORCE_INLINE T fetch_xor(T v, memory_order order = memory_order::seq_cst) const noexcept
     {
-        return impl::template fetch_xor<Order>(storage_access::get(static_cast<const Derived&>(*this)), v);
+        return impl::fetch_xor(storage_access::get(static_cast<const Derived&>(*this)), v, order);
     }
 
-    T operator++() const noexcept
+    VX_FORCE_INLINE T operator++() const noexcept
     {
         return wrap_add(fetch_add(T(1)), T(1));
     }
-    T operator++(int) const noexcept
+    VX_FORCE_INLINE T operator++(int) const noexcept
     {
         return fetch_add(T(1));
     }
-    T operator--() const noexcept
+    VX_FORCE_INLINE T operator--() const noexcept
     {
         return wrap_sub(fetch_sub(T(1)), T(1));
     }
-    T operator--(int) const noexcept
+    VX_FORCE_INLINE T operator--(int) const noexcept
     {
         return fetch_sub(T(1));
     }
-    T operator+=(T v) const noexcept
+    VX_FORCE_INLINE T operator+=(T v) const noexcept
     {
         return wrap_add(fetch_add(v), v);
     }
-    T operator-=(T v) const noexcept
+    VX_FORCE_INLINE T operator-=(T v) const noexcept
     {
         return wrap_sub(fetch_sub(v), v);
     }
-    T operator&=(T v) const noexcept
+    VX_FORCE_INLINE T operator&=(T v) const noexcept
     {
         return static_cast<T>(fetch_and(v) & v);
     }
-    T operator|=(T v) const noexcept
+    VX_FORCE_INLINE T operator|=(T v) const noexcept
     {
         return static_cast<T>(fetch_or(v) | v);
     }
-    T operator^=(T v) const noexcept
+    VX_FORCE_INLINE T operator^=(T v) const noexcept
     {
         return static_cast<T>(fetch_xor(v) ^ v);
     }
@@ -321,7 +302,7 @@ public:
 // Integers (except bool) get the arithmetic interface.
 //=============================================================================
 
-template <typename Derived, typename T, bool IsRef, bool = cpu::atomic::_priv::is_arith_int<T>::value>
+template <typename Derived, typename T, bool IsRef, bool = cpu::atomic::detail::is_arith_int<T>::value>
 struct base_select
 {
     using type = mutators<Derived, T, IsRef>;
@@ -333,31 +314,31 @@ struct base_select<Derived, T, IsRef, true>
     using type = integral_mutators<Derived, T, IsRef>;
 };
 
-} // namespace _priv
+} // namespace detail
 
 //=============================================================================
 // atomic<T>
 //=============================================================================
 
 template <typename T>
-class atomic : public _priv::base_select<atomic<T>, T, false>::type
+class atomic : public detail::base_select<atomic<T>, T, false>::type
 {
-    using base = typename _priv::base_select<atomic<T>, T, false>::type;
-    using impl = _priv::impl_for<T>;
+    using base = typename detail::base_select<atomic<T>, T, false>::type;
+    using impl = detail::impl_for<T>;
     using storage_type = typename impl::storage_type;
 
-    friend struct _priv::storage_access;
+    friend struct detail::storage_access;
 
     // The owner controls its own placement, so it can always use the full
     // native alignment of the storage type.
     alignas(impl::required_alignment) storage_type m_storage{};
 
-    volatile storage_type& get_storage() noexcept
+    VX_FORCE_INLINE volatile storage_type& get_storage() noexcept
     {
         return m_storage;
     }
 
-    const volatile storage_type& get_storage() const noexcept
+    VX_FORCE_INLINE const volatile storage_type& get_storage() const noexcept
     {
         return m_storage;
     }
@@ -373,7 +354,7 @@ public:
     atomic(const atomic&) = delete;
     atomic& operator=(const atomic&) = delete;
 
-    T operator=(T v) noexcept
+    VX_FORCE_INLINE T operator=(T v) noexcept
     {
         this->store(v);
         return v;
@@ -385,23 +366,23 @@ public:
 //=============================================================================
 
 template <typename T>
-class atomic_ref : public _priv::base_select<atomic_ref<T>, T, true>::type
+class atomic_ref : public detail::base_select<atomic_ref<T>, T, true>::type
 {
-    using impl = _priv::impl_for<T>;
+    using impl = detail::impl_for<T>;
     using storage_type = typename impl::storage_type;
 
     static_assert(impl::storage_size == sizeof(T),
         "atomic_ref<T> requires sizeof(T) to match a native atomic size; use atomic<T> for padded types");
 
-    friend struct _priv::storage_access;
+    friend struct detail::storage_access;
 
     T* m_ptr;
 
     // The reference is const, the referenced object is not.
     // as_storage() also asserts the alignment on every access.
-    volatile storage_type& get_storage() const noexcept
+    VX_FORCE_INLINE volatile storage_type& get_storage() const noexcept
     {
-        return cpu::atomic::_priv::as_storage(static_cast<volatile T*>(m_ptr));
+        return cpu::atomic::detail::as_storage(static_cast<volatile T*>(m_ptr));
     }
 
 public:
@@ -419,7 +400,7 @@ public:
     atomic_ref(const atomic_ref&) noexcept = default;
     atomic_ref& operator=(const atomic_ref&) = delete;
 
-    T operator=(T v) const noexcept
+    VX_FORCE_INLINE T operator=(T v) const noexcept
     {
         this->store(v);
         return v;

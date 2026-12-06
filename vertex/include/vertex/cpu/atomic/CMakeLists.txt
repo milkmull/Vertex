@@ -31,8 +31,12 @@ file(GLOB VX_CPU_ATOMIC_HEADER_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/_fence/fence_ops.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/fence.hpp"
 
+    "${CMAKE_CURRENT_SOURCE_DIR}/_core_ops/arch/msvc_x86.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/_core_ops/arch/msvc_arm.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/_core_ops/platform/windows.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/_core_ops/emulated.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/_core_ops/cas_based.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/_core_ops/extending_cas_based_arithmetic.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/_core_ops/core_arch_ops_fwd.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/_core_ops/core_arch_ops.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/_core_ops/core_ops_fwd.hpp"

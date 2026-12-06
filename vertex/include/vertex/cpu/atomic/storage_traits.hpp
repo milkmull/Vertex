@@ -9,6 +9,12 @@ namespace cpu {
 namespace atomic {
 namespace detail {
 
+template <typename T>
+VX_FORCE_INLINE void non_atomic_load(const volatile T& from, T& to) noexcept
+{
+    to = from;
+}
+
 // Raw byte storage for sizes that have no integer type.
 template <size_t Size, size_t Alignment = 1>
 struct VX_MAY_ALIAS buffer_storage
@@ -30,6 +36,12 @@ struct VX_MAY_ALIAS buffer_storage
         return mem::compare(data, that.data, Size) != 0;
     }
 };
+
+template <size_t Size, size_t Alignment>
+VX_FORCE_INLINE void non_atomic_load(const volatile buffer_storage<Size, Alignment>& from, buffer_storage<Size, Alignment>& to) noexcept
+{
+    mem::copy(to.data, const_cast<const unsigned char*>(from.data), Size);
+}
 
 } // namespace detail
 

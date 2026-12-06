@@ -5,18 +5,16 @@
 
 namespace vx {
 namespace cpu {
-namespace atomic {
+namespace atomic { 
 
-template <memory_order Order>
-VX_FORCE_INLINE void compiler_barrier() noexcept
+VX_FORCE_INLINE void compiler_barrier(memory_order order) noexcept
 {
-    detail::fence_operations::compiler_barrier<Order>();
+    detail::fence_operations::compiler_barrier(order);
 }
 
-template <memory_order Order>
-VX_FORCE_INLINE void thread_fence() noexcept
+VX_FORCE_INLINE void thread_fence(memory_order order) noexcept
 {
-    detail::fence_operations::thread_fence<Order>();
+    detail::fence_operations::thread_fence(order);
 }
 
 } // namespace atomic
