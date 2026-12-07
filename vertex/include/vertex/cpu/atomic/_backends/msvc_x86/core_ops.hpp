@@ -1,3 +1,15 @@
+/*
+ * Distributed under the Boost Software License, Version 1.0.
+ * (See accompanying file LICENSE_1_0.txt or copy at
+ * http://www.boost.org/LICENSE_1_0.txt)
+ *
+ * Copyright (c) 2009 Helge Bahmann
+ * Copyright (c) 2012 Tim Blechmann
+ * Copyright (c) 2014-2025 Andrey Semashev
+ */
+
+// Based on: https://github.com/boostorg/atomic/blob/develop/include/boost/atomic/detail/core_arch_ops_msvc_x86.hpp
+
 #pragma once
 
 #include "vertex/config/attributes.hpp"
@@ -9,8 +21,6 @@
 #include "vertex/cpu/atomic/_config/interlocked.hpp"
 #include "vertex/cpu/atomic/memory_order.hpp"
 #include "vertex/cpu/atomic/storage_traits.hpp"
-
-// https://github.com/boostorg/atomic/blob/8903e3ab03ab2f08c287608f204770f70cd1d6e9/include/boost/atomic/detail/core_arch_ops_msvc_x86.hpp
 
 namespace vx {
 namespace cpu {

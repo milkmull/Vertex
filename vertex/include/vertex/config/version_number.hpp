@@ -2,6 +2,9 @@
 
 #include "vertex/config/macro.hpp"
 
+// Based on: https://github.com/boostorg/predef/blob/develop/include/boost/predef/version_number.h
+// Based on: https://github.com/boostorg/predef/blob/develop/include/boost/predef/make.h
+
 #define VX_VERSION_NUMBER(major, minor, patch) ((((major) % 100) * 10000000) + (((minor) % 100) * 100000) + ((patch) % 100000))
 
 #define VX_VERSION_NUMBER_ZERO          VX_VERSION_NUMBER(0, 0, 0)
@@ -18,8 +21,6 @@
 //=============================================================================
 // decomposition
 //=============================================================================
-
-// https://github.com/boostorg/predef/blob/a2a5010e2824b7740890a3bf463b8c4b8927aaa7/include/boost/predef/make.h
 
 #define VX_DETAIL_MAKE_VERSION_NUMBER_10_VRR000(V) VX_VERSION_NUMBER(((V) / 100000) % 10, ((V) / 1000) % 100, 0)
 

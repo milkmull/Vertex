@@ -1,43 +1,14 @@
 #pragma once
 
-// SIMD extension detection, derived from Boost.Predef hardware/simd
-// (https://github.com/boostorg/predef), Copyright Rene Rivera et al.
-// Distributed under the Boost Software License, Version 1.0.
-// (See http://www.boost.org/LICENSE_1_0.txt)
-//
-// VX_SIMD_<FAMILY> and VX_SIMD are undefined when not detected, otherwise
-// defined to the version number of the highest detected extension. The
-// VX_SIMD_<FAMILY>_<EXT>_VERSION constants are always defined. Version numbers
-// are only comparable within one family.
-//
-//   #if defined(VX_SIMD_X86) && (VX_SIMD_X86 >= VX_SIMD_X86_AVX2_VERSION)
-//
-// Families: ARM, PPC, X86, X86_AMD, WASM, RISCV, MIPS, LOONGARCH.
-// VX_SIMD_X86_AMD is a refinement of X86 for AMD-specific extensions; VX_SIMD
-// prefers it when set.
-//
-// Notes:
-//   - Detection is based on compiler-defined feature macros, so it reflects
-//     the flags the code is compiled with, not the CPU it runs on.
-//   - AArch64 is assumed to have NEON. Builds that disable it
-//     (-mgeneral-regs-only: kernels, bare metal) are still reported as NEON.
-//   - ARM64EC defines _M_X64/_M_AMD64 but its SIMD is NEON, so it is
-//     detected as ARM, never as x86.
-//   - WebAssembly targets are never detected as x86, even when Emscripten's
-//     SSE emulation macros (-msse2, ...) are defined.
-//   - MSVC does not define __SSE3__ through __SSE4_2__ or __FMA__, so MSVC
-//     builds report SSE2 until /arch:AVX (or higher) is used.
-//   - AVX-512: VX_SIMD_X86_AVX512F_VERSION means the foundation subset only.
-//     VX_SIMD_X86_AVX512_SKX_VERSION means F + BW + DQ + VL (the common
-//     baseline since Skylake-X).
-
 #include "vertex/config/version_number.hpp"
+
+// Based on: https://github.com/boostorg/predef/tree/develop/include/boost/predef/hardware
 
 //==============================================================================
 // arm
 //==============================================================================
 
-// https://github.com/boostorg/predef/blob/a2a5010e2824b7740890a3bf463b8c4b8927aaa7/include/boost/predef/hardware/simd/arm.h
+// https://github.com/boostorg/predef/develop/include/boost/predef/hardware/simd/arm.h
 
 #define VX_SIMD_ARM_NEON_VERSION VX_VERSION_NUMBER(1, 0, 0)
 #define VX_SIMD_ARM_SVE_VERSION  VX_VERSION_NUMBER(2, 0, 0)
@@ -63,7 +34,7 @@
 // ppc
 //==============================================================================
 
-// https://github.com/boostorg/predef/blob/a2a5010e2824b7740890a3bf463b8c4b8927aaa7/include/boost/predef/hardware/simd/ppc.h
+// https://github.com/boostorg/predef/develop/include/boost/predef/hardware/simd/ppc.h
 
 #define VX_SIMD_PPC_VMX_VERSION VX_VERSION_NUMBER(1, 0, 0)
 #define VX_SIMD_PPC_VSX_VERSION VX_VERSION_NUMBER(1, 1, 0)
@@ -87,7 +58,7 @@
 // x86
 //==============================================================================
 
-// https://github.com/boostorg/predef/blob/a2a5010e2824b7740890a3bf463b8c4b8927aaa7/include/boost/predef/hardware/simd/x86.h
+// https://github.com/boostorg/predef/develop/include/boost/predef/hardware/simd/x86.h
 
 #define VX_SIMD_X86_MMX_VERSION        VX_VERSION_NUMBER(0, 99, 0)
 #define VX_SIMD_X86_SSE_VERSION        VX_VERSION_NUMBER(1, 0, 0)
@@ -103,7 +74,7 @@
 #define VX_SIMD_X86_AVX512_SKX_VERSION VX_VERSION_NUMBER(6, 1, 0)
 #define VX_SIMD_X86_MIC_VERSION        VX_VERSION_NUMBER(9, 0, 0)
 
-// https://github.com/boostorg/predef/blob/a2a5010e2824b7740890a3bf463b8c4b8927aaa7/include/boost/predef/hardware/simd/x86_amd.h
+// https://github.com/boostorg/predef/develop/include/boost/predef/hardware/simd/x86_amd.h
 
 // AMD-specific extensions. These constants are always defined, like the ones
 // above, even though detection below is skipped on WebAssembly.
@@ -161,7 +132,7 @@
 // x86_amd
 //==============================================================================
 
-// https://github.com/boostorg/predef/blob/a2a5010e2824b7740890a3bf463b8c4b8927aaa7/include/boost/predef/hardware/simd/x86_amd.h
+// https://github.com/boostorg/predef/develop/include/boost/predef/hardware/simd/x86_amd.h
 
     #if defined(__XOP__)
         #define VX_SIMD_X86_AMD VX_SIMD_X86_AMD_XOP_VERSION
@@ -247,7 +218,7 @@
 // finalize
 //==============================================================================
 
-// https://github.com/boostorg/predef/blob/a2a5010e2824b7740890a3bf463b8c4b8927aaa7/include/boost/predef/hardware/simd.h
+// https://github.com/boostorg/predef/develop/include/boost/predef/hardware/simd.h
 
 #if defined(VX_SIMD_ARM) + \
         defined(VX_SIMD_PPC) + \

@@ -1,49 +1,9 @@
 #pragma once
 
-// Platform detection, derived from Boost.Predef
-// (https://github.com/boostorg/predef), Copyright Rene Rivera et al.
-// Distributed under the Boost Software License, Version 1.0.
-// (See http://www.boost.org/LICENSE_1_0.txt)
-//
-// Every VX_PLATFORM_* macro is either undefined (not detected) or defined to a
-// version number (VX_VERSION_NUMBER_AVAILABLE when no version can be
-// determined). Use `#if defined(VX_PLATFORM_X)` or `#if VX_PLATFORM_X`.
-//
-// A platform is a refinement of an OS (device vs. simulator, UWP vs. desktop,
-// ...). The OS macros come from os.hpp, so VX_OS_DISABLE_DETECTION also
-// switches off every OS-based platform below.
-//
-// Tags:
-//   VX_PLATFORM_ANDROID
-//   VX_PLATFORM_{IOS,TVOS,WATCHOS,VISIONOS}_{DEVICE,SIMULATOR}
-//   VX_PLATFORM_MINGW        any MinGW. Set together with one of:
-//   VX_PLATFORM_MINGW64      64-bit targets (__MINGW64__)
-//   VX_PLATFORM_MINGW32      32-bit targets only. A 32-bit mingw-w64 build
-//                            lands here, because it does not define __MINGW64__.
-//   VX_PLATFORM_WINDOWS_{DESKTOP,UWP,PHONE,SYSTEM,SERVER,STORE,RUNTIME}
-//                            from WINAPI_FAMILY. RUNTIME means phone or store;
-//                            UWP and STORE are both set for WINAPI_FAMILY_APP.
-//   VX_PLATFORM_WINDOWS_SDK_VERSION
-//                            Windows SDK build (VX_VERSION_NUMBER(0, 0, build)),
-//                            or VX_VERSION_NUMBER_NOT_AVAILABLE when there is
-//                            no ntverp.h (MinGW, WinCE, Wine).
-//   VX_PLATFORM_UNKNOWN      no tag above was set. This is normal on plain
-//                            Linux or macOS and is not an error.
-//
-// Notes:
-//   - Mac Catalyst is an iOS build (see os.hpp) and is reported as
-//     VX_PLATFORM_IOS_DEVICE.
-//   - Xbox GDK (WINAPI_FAMILY_GAMES) has no tag.
-//
-// Define VX_PLATFORM_DISABLE_DETECTION before including this header to skip
-// all detection (VX_PLATFORM_UNKNOWN is then defined).
-//
-// Requires from version_number.hpp:
-//   VX_VERSION_NUMBER, VX_VERSION_NUMBER_AVAILABLE,
-//   VX_VERSION_NUMBER_NOT_AVAILABLE
-
 #include "vertex/config/os.hpp"
 #include "vertex/config/version_number.hpp"
+
+// Based on: https://github.com/boostorg/predef/tree/develop/include/boost/predef/platform
 
 #if !defined(VX_PLATFORM_DISABLE_DETECTION)
 

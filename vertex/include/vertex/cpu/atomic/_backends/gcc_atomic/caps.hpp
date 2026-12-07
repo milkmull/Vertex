@@ -4,7 +4,7 @@
 #include "vertex/config/type_sizes.hpp"
 #include "vertex/cpu/atomic/_config/platform.hpp"
 
-// https://github.com/boostorg/atomic/blob/8903e3ab03ab2f08c287608f204770f70cd1d6e9/include/boost/atomic/detail/caps_gcc_atomic.hpp
+// Based on: https://github.com/boostorg/atomic/blob/develop/include/boost/atomic/detail/caps_gcc_atomic.hpp
 
 // char is always 1 byte (CHAR_BIT == 8 is enforced by type_size.hpp)
 #define VX_DETAIL_CPU_ATOMIC_GCC_LOCK_FREE_1 __GCC_ATOMIC_CHAR_LOCK_FREE

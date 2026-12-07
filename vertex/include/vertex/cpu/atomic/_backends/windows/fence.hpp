@@ -1,3 +1,13 @@
+/*
+ * Distributed under the Boost Software License, Version 1.0.
+ * (See accompanying file LICENSE_1_0.txt or copy at
+ * http://www.boost.org/LICENSE_1_0.txt)
+ *
+ * Copyright (c) 2020-2025 Andrey Semashev
+ */
+
+// Based on: https://github.com/boostorg/atomic/blob/develop/include/boost/atomic/detail/fence_ops_windows.hpp
+
 #pragma once
 
 #include "vertex/config/attributes.hpp"
@@ -14,8 +24,6 @@ namespace detail {
 struct fence_ops_windows
 {
 public:
-
-    // https://github.com/boostorg/atomic/blob/8903e3ab03ab2f08c287608f204770f70cd1d6e9/include/boost/atomic/detail/fence_ops_windows.hpp#L52
 
     // Stops compiler reordering only; emits no CPU fence.
     static VX_FORCE_INLINE void hardware_full_fence(memory_order order) noexcept

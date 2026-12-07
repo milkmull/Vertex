@@ -1,42 +1,8 @@
 #pragma once
 
-// Architecture detection, derived from Boost.Predef
-// (https://github.com/boostorg/predef), Copyright Rene Rivera et al.
-// Distributed under the Boost Software License, Version 1.0.
-// (See http://www.boost.org/LICENSE_1_0.txt)
-//
-// Every VX_ARCH_* macro is either undefined (not detected) or defined to a
-// version number (VX_VERSION_NUMBER_AVAILABLE when no version can be
-// determined). Use `#if defined(VX_ARCH_X)` or `#if VX_ARCH_X`.
-//
-// Family tags:
-//   VX_ARCH_ARM, X86, PPC, RISCV, WASM, MIPS, LOONGARCH, S390, SPARC
-//   VX_ARCH_UNKNOWN             defined when no family above was detected
-//
-// Variant tags (describe the ISA/ABI):
-//   VX_ARCH_ARM32 / ARM64
-//   VX_ARCH_X86_32 / X86_64     (VX_ARCH_X86 is set for either)
-//   VX_ARCH_PPC32 / PPC64
-//   VX_ARCH_RISCV32 / RISCV64
-//   VX_ARCH_WASM32 / WASM64
-//   VX_ARCH_MIPS32 / MIPS64     (follows the pointer width, see below)
-//   VX_ARCH_LOONGARCH32 / LOONGARCH64
-//   VX_ARCH_S390_32 / S390_64   (VX_ARCH_S390X is an alias for S390_64)
-//   VX_ARCH_SPARC32 / SPARC64
-// The x86 and s390 variants use an underscore, following Boost.Predef.
-//
-// Word size (pointer width, use these for sizing decisions):
-//   VX_ARCH_WORD_BITS_32 / VX_ARCH_WORD_BITS_64
-// Exactly one is defined whenever the width could be determined, and a
-// conflicting detection is a hard error.
-//
-// The variant tags describe the ISA/ABI, while VX_ARCH_WORD_BITS_* describes
-// the pointer width. They only differ on ILP32 ABIs running on 64-bit ISAs
-// (x32, AArch64 ILP32 / Apple arm64_32, RV64ILP32): e.g. VX_ARCH_ARM64 and
-// VX_ARCH_WORD_BITS_32 are both defined there. MIPS tags follow the pointer
-// width, because MIPS64 with the n32 ABI has 32-bit pointers.
-
 #include "vertex/config/version_number.hpp"
+
+// Based on: https://github.com/boostorg/predef/tree/develop/include/boost/predef/architecture
 
 //=============================================================================
 // helpers (private, undefined at the end of this file)

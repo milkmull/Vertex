@@ -1,36 +1,8 @@
 #pragma once
 
-// OS detection, derived from Boost.Predef
-// (https://github.com/boostorg/predef), Copyright Rene Rivera et al.
-// Distributed under the Boost Software License, Version 1.0.
-// (See http://www.boost.org/LICENSE_1_0.txt)
-//
-// Every VX_OS_* macro is either undefined (not detected) or defined to a
-// version number (VX_VERSION_NUMBER_AVAILABLE when no version can be
-// determined). Use `#if defined(VX_OS_X)` or `#if VX_OS_X`.
-//
-// Specific OS tags are mutually exclusive. Family tags are set alongside them:
-//   VX_OS_BSD    any BSD (set together with VX_OS_BSD_FREE, _NET, _OPEN, ...)
-//   VX_OS_APPLE  any Apple OS (iOS, tvOS, watchOS, visionOS, macOS, and
-//                classic Mac OS, which is reported as VX_OS_MACOS 9.0.0)
-//   VX_OS_UNIX   anything that looks Unix-like. This can be set while
-//                VX_OS_UNKNOWN is also set (e.g. Solaris, AIX, QNX, Emscripten).
-//
-// Platform notes:
-//   - Android defines __linux__, so it is reported as VX_OS_LINUX.
-//   - Mac Catalyst sets TARGET_OS_IPHONE, so it is reported as VX_OS_IOS.
-//   - DriverKit falls into the macOS branch and is reported as VX_OS_MACOS.
-//   - VX_OS_UNKNOWN is defined when no specific OS was detected.
-//
-// Define VX_OS_DISABLE_DETECTION before including this header to skip all
-// detection (VX_OS_UNKNOWN is then defined).
-//
-// Requires from version_number.hpp:
-//   VX_VERSION_NUMBER, VX_VERSION_NUMBER_AVAILABLE,
-//   VX_DETAIL_MAKE_VERSION_NUMBER_10_VRPPPP, _VVRRPPP, _VRP000, _VRR000,
-//   _VVRR00PP00, _VVRR
-
 #include "vertex/config/version_number.hpp"
+
+// Based on: https://github.com/boostorg/predef/tree/develop/include/boost/predef/os
 
 #if !defined(VX_OS_DISABLE_DETECTION)
 

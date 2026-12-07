@@ -2,8 +2,7 @@
 
 #include "vertex/config/compiler.hpp"
 
-// Port of the define logic of
-// https://github.com/boostorg/atomic/blob/8903e3ab03ab2f08c287608f204770f70cd1d6e9/include/boost/atomic/detail/interlocked.hpp
+// Based on: https://github.com/boostorg/atomic/blob/develop/include/boost/atomic/detail/interlocked.hpp
 
 #if defined(_WIN32_WCE)
 

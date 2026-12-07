@@ -1,43 +1,8 @@
 #pragma once
 
-// Compiler detection, derived from Boost.Predef
-// (https://github.com/boostorg/predef), Copyright Rene Rivera et al.
-// Distributed under the Boost Software License, Version 1.0.
-// (See http://www.boost.org/LICENSE_1_0.txt)
-//
-// Every VX_COMPILER_* macro is either undefined (not detected) or defined to
-// a version number (VX_VERSION_NUMBER_AVAILABLE when no version can be
-// determined). Use `#if defined(VX_COMPILER_X)` or `#if VX_COMPILER_X`.
-//
-// Primary tags (at most one is defined; they are mutually exclusive):
-//   VX_COMPILER_CLANG, VX_COMPILER_INTEL, VX_COMPILER_GNUC, VX_COMPILER_MSVC
-//   VX_COMPILER_UNKNOWN is defined when none of them was detected.
-//
-// Emulation: compilers that mimic another compiler also define that
-// compiler's macros (clang and Intel define __GNUC__ on Linux; clang-cl and
-// Intel define _MSC_VER on Windows). A compiler checked later than a primary
-// one is reported as VX_COMPILER_<NAME>_EMULATED instead of VX_COMPILER_<NAME>.
-// Limitation: only the compilers in this file are recognised, so any other
-// GNU-compatible compiler (e.g. nvc++) is reported as VX_COMPILER_GNUC.
-//
-// Additive tags (may be defined alongside a primary tag):
-//   VX_COMPILER_APPLE_CLANG   Apple's clang. Its version numbers follow
-//                             Apple's own scheme and do NOT match upstream
-//                             LLVM, so compare VX_COMPILER_CLANG only if
-//                             VX_COMPILER_APPLE_CLANG is not defined.
-//   VX_COMPILER_INTEL_LLVM    Intel oneAPI icx/icpx (clang based; the primary
-//                             tag is VX_COMPILER_CLANG)
-//   VX_COMPILER_NVCC          NVIDIA nvcc, which wraps a host compiler that
-//                             gets its own primary tag
-//
-// Version notes:
-//   - MSVC: VX_COMPILER_MSVC >= VX_VERSION_NUMBER(19, 30, 0) means
-//     Visual Studio 2022 or later.
-//   - Classic Intel from 2021 and Intel oneAPI report the year as the major
-//     component (e.g. 2021, 2024). This relies on VX_VERSION_NUMBER accepting
-//     a major above 99.
-
 #include "vertex/config/version_number.hpp"
+
+// Based on: https://github.com/boostorg/predef/tree/develop/include/boost/predef/compiler
 
 //=============================================================================
 // clang

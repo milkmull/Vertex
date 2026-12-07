@@ -1,18 +1,8 @@
 #pragma once
 
-/*
- * Derived from Boost.Atomic, boost/atomic/detail/platform.hpp:
- *   https://github.com/boostorg/atomic/blob/8903e3ab03ab2f08c287608f204770f70cd1d6e9/include/boost/atomic/detail/platform.hpp
- *
- * Copyright (c) 2009 Helge Bahmann
- * Copyright (c) 2014-2018, 2020 Andrey Semashev
- *
- * Distributed under the Boost Software License, Version 1.0.
- * (See accompanying file LICENSE_1_0.txt or copy at
- * http://www.boost.org/LICENSE_1_0.txt)
- */
-
 #include "vertex/config/macro.hpp"
+
+// Based on: https://github.com/boostorg/atomic/blob/develop/include/boost/atomic/detail/platform.hpp
 
 #if defined(_WIN32) || defined(_WIN64)
     #define VX_DETAIL_CPU_ATOMIC_WINDOWS

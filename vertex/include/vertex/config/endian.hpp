@@ -5,26 +5,6 @@
 //=============================================================================
 // endianness
 //=============================================================================
-//
-// Always defined (compare numerically, never test with `defined`):
-//
-//   VX_ENDIAN_ORDER_LITTLE / VX_ENDIAN_ORDER_BIG   distinct nonzero constants
-//   VX_ENDIAN_ORDER_NATIVE                         one of the two above
-//   VX_ENDIAN_LITTLE / VX_ENDIAN_BIG               1 or 0, safe in `#if`
-//
-//   #if VX_ENDIAN_LITTLE
-//   #if VX_ENDIAN_ORDER_NATIVE == VX_ENDIAN_ORDER_BIG
-//
-// Mixed-endian (PDP) platforms, conflicting compiler macros and platforms whose
-// byte order cannot be determined are a hard error.
-//
-// Detection tiers, from most to least authoritative:
-//   1. Compiler-provided __BYTE_ORDER__ (GCC 4.6+, Clang, ICC, ...)
-//   2. Compiler/target flags (__LITTLE_ENDIAN__, __ARMEL__, __MIPSEB, ...)
-//   3. System-header macros (__BYTE_ORDER, _LITTLE_ENDIAN, ...). These only
-//      count if the header that defines them was already included.
-//   4. Architecture guess (x86, WebAssembly and MSVC targets are little-endian;
-//      MSVC's _M_PPC is Xbox 360, which is big-endian)
 
 #define VX_ENDIAN_ORDER_LITTLE 1234
 #define VX_ENDIAN_ORDER_BIG    4321
