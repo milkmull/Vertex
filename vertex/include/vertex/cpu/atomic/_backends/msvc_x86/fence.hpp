@@ -25,7 +25,7 @@ struct fence_arch_ops_msvc_x86
 {
 public:
 
-    static VX_FORCE_INLINE void compiler_barrier(memory_order order) noexcept
+    static VX_FORCE_INLINE void signal_fence(memory_order order) noexcept
     {
         if (order != memory_order::relaxed)
         {

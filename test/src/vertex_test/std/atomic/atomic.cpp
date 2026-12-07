@@ -1,7 +1,5 @@
 #include "vertex_test/test.hpp"
 
-#define VX_CPU_ATOMIC_FORCE_EMULATED 1
-
 #include "vertex/cpu/atomic/operations.hpp"
 #include "vertex/std/atomic/atomic.hpp"
 #include "vertex/std/atomic/fence.hpp"

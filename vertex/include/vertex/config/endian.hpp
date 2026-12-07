@@ -2,6 +2,8 @@
 
 #include "vertex/config/architecture.hpp"
 
+// Based on: https://github.com/boostorg/predef/tree/develop/include/boost/predef/other/endian.h
+
 //=============================================================================
 // endianness
 //=============================================================================
@@ -16,7 +18,7 @@
 #elif defined(__BYTE_ORDER__) && defined(__ORDER_BIG_ENDIAN__) && (__BYTE_ORDER__ == __ORDER_BIG_ENDIAN__)
     #define VX_ENDIAN_ORDER_NATIVE VX_ENDIAN_ORDER_BIG
 #elif defined(__BYTE_ORDER__) && defined(__ORDER_PDP_ENDIAN__) && (__BYTE_ORDER__ == __ORDER_PDP_ENDIAN__)
-    #error "Vertex does not support platforms with PDP endianness"
+    #error "vertex/config/endian.hpp: PDP endianness not supported"
 
 // 2. Compiler-specific flags
 
@@ -51,7 +53,7 @@
     #define VX_ENDIAN_ORDER_NATIVE VX_ENDIAN_ORDER_BIG
 
 #else
-    #error "Vertex could not determine the endianness of this platform."
+    #error "vertex/config/endian.hpp: could not determine the endianness of this platform"
 #endif
 
 #if VX_ENDIAN_ORDER_NATIVE == VX_ENDIAN_ORDER_LITTLE

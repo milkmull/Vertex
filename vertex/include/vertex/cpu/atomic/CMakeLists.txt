@@ -10,9 +10,10 @@ file(GLOB VX_CPU_ATOMIC_HEADER_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/_config/compiler_barrier.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/_config/interlocked.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/_config/capabilities.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/_config/thread_sanitizer.hpp"
 
     # Common building blocks
-    "${CMAKE_CURRENT_SOURCE_DIR}/_common/core_ops_cas_based.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/_common/cas_based_core_ops.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/_common/extending_cas_based_arithmetic.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/_common/core_ops_fwd.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/_common/core_ops.hpp"
@@ -20,6 +21,9 @@ file(GLOB VX_CPU_ATOMIC_HEADER_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/_common/core_arch_ops.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/_common/fence_ops.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/_common/fence_arch_ops.hpp"
+
+    # GCC aarch64 backend
+    "${CMAKE_CURRENT_SOURCE_DIR}/_backends/gcc_aarch64/caps.hpp"
 
     # GCC atomic backend
     "${CMAKE_CURRENT_SOURCE_DIR}/_backends/gcc_atomic/caps.hpp"

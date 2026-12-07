@@ -27,3 +27,9 @@
 #else
     #define VX_HAS_CPP_ATTRIBUTE(x) 0
 #endif
+
+#if defined(__has_feature)
+    #define VX_HAS_FEATURE(x) __has_feature(x)
+#else
+    #define VX_HAS_FEATURE(x) 0
+#endif

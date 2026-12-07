@@ -17,7 +17,7 @@ private:
 
 #if VX_DETAIL_CPU_ATOMIC_HAVE_NATIVE_COMPILER_BARRIER
 
-    static void compiler_barrier_impl() noexcept
+    static void signal_fence_impl() noexcept
     {
         VX_DETAIL_CPU_ATOMIC_COMPILER_BARRIER();
     }
@@ -26,18 +26,18 @@ private:
 
     // Opaque call the compiler must treat as a barrier. Note: LTO / whole-program
     // optimization may inline the empty body and remove the barrier.
-    VX_API static void compiler_barrier_impl() noexcept;
+    VX_API static void signal_fence_impl() noexcept;
 
 #endif // VX_DETAIL_CPU_ATOMIC_HAVE_NATIVE_COMPILER_BARRIER
 
 public:
 
     // Stops compiler reordering only; emits no CPU fence.
-    static VX_FORCE_INLINE void compiler_barrier(memory_order order) noexcept
+    static VX_FORCE_INLINE void signal_fence(memory_order order) noexcept
     {
         if (order != memory_order::relaxed)
         {
-            compiler_barrier_impl();
+            signal_fence_impl();
         }
     }
 

@@ -15,7 +15,7 @@
     #elif defined(VX_HAVE_PTHREADS)
         #include <pthread.h>
     #else
-        #error "vertex atomic: the lock pool needs Windows SRWLOCK or pthreads"
+        #error "vertex_impl/cpu/atomic/lock_pool.cpp: the lock pool needs Windows SRWLOCK or pthreads"
     #endif
 
 namespace vx {

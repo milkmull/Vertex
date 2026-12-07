@@ -37,7 +37,7 @@ public:
         __dmb(0xB); // _ARM_BARRIER_ISH, see armintr.h from MSVC 11 and later
     }
 
-    static VX_FORCE_INLINE void compiler_barrier(memory_order order) noexcept
+    static VX_FORCE_INLINE void signal_fence(memory_order order) noexcept
     {
         if (order != memory_order::relaxed)
         {

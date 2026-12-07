@@ -33,7 +33,7 @@ public:
     }
 
     // Stops compiler reordering only.
-    static VX_FORCE_INLINE void compiler_barrier(memory_order order) noexcept
+    static VX_FORCE_INLINE void signal_fence(memory_order order) noexcept
     {
         if (order != memory_order::relaxed)
         {

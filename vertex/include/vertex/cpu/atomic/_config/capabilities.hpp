@@ -32,5 +32,5 @@ extern "C" void _ReadWriteBarrier(void);
 #if !defined(VX_DETAIL_CPU_ATOMIC_LOCK_FREE_1) || !defined(VX_DETAIL_CPU_ATOMIC_LOCK_FREE_2) || \
     !defined(VX_DETAIL_CPU_ATOMIC_LOCK_FREE_4) || !defined(VX_DETAIL_CPU_ATOMIC_LOCK_FREE_8) || \
     !defined(VX_DETAIL_CPU_ATOMIC_HAVE_NATIVE_THREAD_FENCE)
-    #error "vertex atomic: backend caps header is missing a capability macro"
+    #error "vertex/cpu/atomic/_config/capabilities.hpp: backend caps header is missing a capability macro"
 #endif

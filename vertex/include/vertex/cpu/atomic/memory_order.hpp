@@ -1,5 +1,7 @@
 #pragma once
 
+#include "vertex/cpu/atomic/_config/platform.hpp"
+
 namespace vx {
 namespace cpu {
 namespace atomic {
@@ -10,26 +12,12 @@ namespace atomic {
 
 enum class memory_order : int
 {
-#if defined(__ATOMIC_RELAXED) && defined(__ATOMIC_CONSUME) && defined(__ATOMIC_ACQUIRE) && \
-    defined(__ATOMIC_RELEASE) && defined(__ATOMIC_ACQ_REL) && defined(__ATOMIC_SEQ_CST)
-
-    relaxed = __ATOMIC_RELAXED,
-    consume = __ATOMIC_CONSUME,
-    acquire = __ATOMIC_ACQUIRE,
-    release = __ATOMIC_RELEASE,
-    acq_rel = __ATOMIC_ACQ_REL,
-    seq_cst = __ATOMIC_SEQ_CST
-
-#else
-
-    relaxed = 0,
-    consume = 1,
-    acquire = 2,
-    release = 3,
-    acq_rel = 4,
-    seq_cst = 5
-
-#endif
+    relaxed = VX_DETAIL_CPU_ATOMIC_MEMORY_ORDER_RELAXED,
+    consume = VX_DETAIL_CPU_ATOMIC_MEMORY_ORDER_CONSUME,
+    acquire = VX_DETAIL_CPU_ATOMIC_MEMORY_ORDER_ACQUIRE,
+    release = VX_DETAIL_CPU_ATOMIC_MEMORY_ORDER_RELEASE,
+    acq_rel = VX_DETAIL_CPU_ATOMIC_MEMORY_ORDER_ACQ_REL,
+    seq_cst = VX_DETAIL_CPU_ATOMIC_MEMORY_ORDER_SEQ_CST
 };
 
 //=============================================================================

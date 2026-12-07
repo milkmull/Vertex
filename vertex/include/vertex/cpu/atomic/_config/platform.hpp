@@ -93,7 +93,8 @@
             (__GCC_ATOMIC_LONG_LOCK_FREE == 2) || \
             (__GCC_ATOMIC_LLONG_LOCK_FREE == 2))
 
-        #define VX_DETAIL_CPU_ATOMIC_BACKEND gcc_atomic
+        #define VX_DETAIL_CPU_ATOMIC_BACKEND                  gcc_atomic
+        #define VX_DETAIL_CPU_ATOMIC_HAVE_GCC_ATOMIC_BUILTINS 1
 
     // __sync* intrinsics are less efficient than asm-based backends, so use them only when nothing better is available.
     #elif !defined(VX_DETAIL_CPU_ATOMIC_ARCH_BACKEND) && \
@@ -170,3 +171,32 @@
 #if defined(VX_DETAIL_CPU_ATOMIC_ARCH_BACKEND)
     #define VX_DETAIL_CPU_ATOMIC_ARCH_BACKEND_HEADER(file) VX_DETAIL_CPU_ATOMIC_BACKEND_PATH(VX_DETAIL_CPU_ATOMIC_ARCH_BACKEND, file)
 #endif
+
+//=============================================================================
+// Memory Order
+//=============================================================================
+
+// Use the compiler's values when available so the enum can be passed straight to __atomic_* builtins.
+#if defined(__ATOMIC_RELAXED) && defined(__ATOMIC_CONSUME) && defined(__ATOMIC_ACQUIRE) && \
+    defined(__ATOMIC_RELEASE) && defined(__ATOMIC_ACQ_REL) && defined(__ATOMIC_SEQ_CST)
+
+    #define VX_DETAIL_CPU_ATOMIC_MEMORY_ORDER_RELAXED __ATOMIC_RELAXED
+    #define VX_DETAIL_CPU_ATOMIC_MEMORY_ORDER_CONSUME __ATOMIC_CONSUME
+    #define VX_DETAIL_CPU_ATOMIC_MEMORY_ORDER_ACQUIRE __ATOMIC_ACQUIRE
+    #define VX_DETAIL_CPU_ATOMIC_MEMORY_ORDER_RELEASE __ATOMIC_RELEASE
+    #define VX_DETAIL_CPU_ATOMIC_MEMORY_ORDER_ACQ_REL __ATOMIC_ACQ_REL
+    #define VX_DETAIL_CPU_ATOMIC_MEMORY_ORDER_SEQ_CST __ATOMIC_SEQ_CST
+
+#else
+
+    #define VX_DETAIL_CPU_ATOMIC_MEMORY_ORDER_RELAXED 0
+    #define VX_DETAIL_CPU_ATOMIC_MEMORY_ORDER_CONSUME 1
+    #define VX_DETAIL_CPU_ATOMIC_MEMORY_ORDER_ACQUIRE 2
+    #define VX_DETAIL_CPU_ATOMIC_MEMORY_ORDER_RELEASE 3
+    #define VX_DETAIL_CPU_ATOMIC_MEMORY_ORDER_ACQ_REL 4
+    #define VX_DETAIL_CPU_ATOMIC_MEMORY_ORDER_SEQ_CST 5
+
+#endif
+
+// Converts a vx::cpu::atomic::memory_order to the int the __atomic_* builtins expect.
+#define VX_DETAIL_CPU_ATOMIC_GCC_ATOMIC_ORDER(order) (static_cast<int>(order))

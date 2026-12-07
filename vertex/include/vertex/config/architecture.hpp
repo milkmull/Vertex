@@ -432,7 +432,7 @@
 #endif // word size fallback
 
 #if defined(VX_ARCH_WORD_BITS_32) && defined(VX_ARCH_WORD_BITS_64)
-    #error "vertex/config/arch.hpp: conflicting word size detection"
+    #error "vertex/config/architecture.hpp: conflicting word size detection"
 #endif
 
 //=============================================================================

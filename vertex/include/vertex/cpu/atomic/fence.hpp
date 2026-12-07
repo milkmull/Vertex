@@ -7,9 +7,9 @@ namespace vx {
 namespace cpu {
 namespace atomic { 
 
-VX_FORCE_INLINE void compiler_barrier(memory_order order) noexcept
+VX_FORCE_INLINE void signal_fence(memory_order order) noexcept
 {
-    detail::fence_ops::compiler_barrier(order);
+    detail::fence_ops::signal_fence(order);
 }
 
 VX_FORCE_INLINE void thread_fence(memory_order order) noexcept
