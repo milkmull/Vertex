@@ -127,6 +127,30 @@ struct bit_ops_generic
     }
 
     //=============================================================================
+    // countl_one_nz (x != all-ones, i.e. ~x != 0)
+    //=============================================================================
+
+    static constexpr int countl_one_nz_8(uint8_t x) noexcept
+    {
+        return Derived::countl_zero_nz_8(static_cast<uint8_t>(~x));
+    }
+
+    static constexpr int countl_one_nz_16(uint16_t x) noexcept
+    {
+        return Derived::countl_zero_nz_16(static_cast<uint16_t>(~x));
+    }
+
+    static constexpr int countl_one_nz_32(uint32_t x) noexcept
+    {
+        return Derived::countl_zero_nz_32(static_cast<uint32_t>(~x));
+    }
+
+    static constexpr int countl_one_nz_64(uint64_t x) noexcept
+    {
+        return Derived::countl_zero_nz_64(static_cast<uint64_t>(~x));
+    }
+
+    //=============================================================================
     // countr_zero_nz (popcount of the mask below the lowest set bit)
     //=============================================================================
 
@@ -148,6 +172,30 @@ struct bit_ops_generic
     static constexpr int countr_zero_nz_64(uint64_t x) noexcept
     {
         return Derived::popcount_64(~x & (x - 1ull));
+    }
+
+    //=============================================================================
+    // countr_one_nz (x != all-ones, i.e. ~x != 0)
+    //=============================================================================
+
+    static constexpr int countr_one_nz_8(uint8_t x) noexcept
+    {
+        return Derived::countr_zero_nz_8(static_cast<uint8_t>(~x));
+    }
+
+    static constexpr int countr_one_nz_16(uint16_t x) noexcept
+    {
+        return Derived::countr_zero_nz_16(static_cast<uint16_t>(~x));
+    }
+
+    static constexpr int countr_one_nz_32(uint32_t x) noexcept
+    {
+        return Derived::countr_zero_nz_32(static_cast<uint32_t>(~x));
+    }
+
+    static constexpr int countr_one_nz_64(uint64_t x) noexcept
+    {
+        return Derived::countr_zero_nz_64(static_cast<uint64_t>(~x));
     }
 
     //=============================================================================
@@ -409,10 +457,10 @@ struct bit_ops_generic
     }
 
     //=============================================================================
-    // bit_ceil_vs (x > 1; "vs" = valid-subset precondition)
+    // bit_ceil_gt1 (x > 1)
     //=============================================================================
 
-    static constexpr uint8_t bit_ceil_vs_8(uint8_t x) noexcept
+    static constexpr uint8_t bit_ceil_gt1_8(uint8_t x) noexcept
     {
         x = static_cast<uint8_t>(x - 1);
         x = static_cast<uint8_t>(x | (x >> 1));
@@ -421,7 +469,7 @@ struct bit_ops_generic
         return static_cast<uint8_t>(x + 1);
     }
 
-    static constexpr uint16_t bit_ceil_vs_16(uint16_t x) noexcept
+    static constexpr uint16_t bit_ceil_gt1_16(uint16_t x) noexcept
     {
         x = static_cast<uint16_t>(x - 1);
         x = static_cast<uint16_t>(x | (x >> 1));
@@ -431,7 +479,7 @@ struct bit_ops_generic
         return static_cast<uint16_t>(x + 1);
     }
 
-    static constexpr uint32_t bit_ceil_vs_32(uint32_t x) noexcept
+    static constexpr uint32_t bit_ceil_gt1_32(uint32_t x) noexcept
     {
         x -= 1u;
         x |= x >> 1;
@@ -442,7 +490,7 @@ struct bit_ops_generic
         return x + 1u;
     }
 
-    static constexpr uint64_t bit_ceil_vs_64(uint64_t x) noexcept
+    static constexpr uint64_t bit_ceil_gt1_64(uint64_t x) noexcept
     {
         x -= 1ull;
         x |= x >> 1;

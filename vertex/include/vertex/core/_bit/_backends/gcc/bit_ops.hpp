@@ -182,27 +182,27 @@ struct bit_ops_gcc : bit_ops_generic<Derived>
     }
 
     //-------------------------------------------------------------------------
-    // bit_ceil_vs (x > 1): 2 << log2_floor(x - 1)
+    // bit_ceil_gt1 (x > 1): 2 << log2_floor(x - 1)
     // The shift wraps to 0 when the result is not representable, matching
     // the generic smear-and-add version.
     //-------------------------------------------------------------------------
 
-    static constexpr uint8_t bit_ceil_vs_8(uint8_t x) noexcept
+    static constexpr uint8_t bit_ceil_gt1_8(uint8_t x) noexcept
     {
         return static_cast<uint8_t>(2u << Derived::log2_floor_8(static_cast<uint8_t>(x - 1)));
     }
 
-    static constexpr uint16_t bit_ceil_vs_16(uint16_t x) noexcept
+    static constexpr uint16_t bit_ceil_gt1_16(uint16_t x) noexcept
     {
         return static_cast<uint16_t>(2u << Derived::log2_floor_16(static_cast<uint16_t>(x - 1)));
     }
 
-    static constexpr uint32_t bit_ceil_vs_32(uint32_t x) noexcept
+    static constexpr uint32_t bit_ceil_gt1_32(uint32_t x) noexcept
     {
         return 2u << Derived::log2_floor_32(x - 1u);
     }
 
-    static constexpr uint64_t bit_ceil_vs_64(uint64_t x) noexcept
+    static constexpr uint64_t bit_ceil_gt1_64(uint64_t x) noexcept
     {
         return 2ull << Derived::log2_floor_64(x - 1ull);
     }
@@ -213,22 +213,22 @@ struct bit_ops_gcc : bit_ops_generic<Derived>
 
     static constexpr uint8_t bit_ceil_8(uint8_t x) noexcept
     {
-        return x <= 1 ? static_cast<uint8_t>(1) : Derived::bit_ceil_vs_8(x);
+        return x <= 1 ? static_cast<uint8_t>(1) : Derived::bit_ceil_gt1_8(x);
     }
 
     static constexpr uint16_t bit_ceil_16(uint16_t x) noexcept
     {
-        return x <= 1 ? static_cast<uint16_t>(1) : Derived::bit_ceil_vs_16(x);
+        return x <= 1 ? static_cast<uint16_t>(1) : Derived::bit_ceil_gt1_16(x);
     }
 
     static constexpr uint32_t bit_ceil_32(uint32_t x) noexcept
     {
-        return x <= 1u ? 1u : Derived::bit_ceil_vs_32(x);
+        return x <= 1u ? 1u : Derived::bit_ceil_gt1_32(x);
     }
 
     static constexpr uint64_t bit_ceil_64(uint64_t x) noexcept
     {
-        return x <= 1ull ? 1ull : Derived::bit_ceil_vs_64(x);
+        return x <= 1ull ? 1ull : Derived::bit_ceil_gt1_64(x);
     }
 
     #endif // VX_DETAIL_BIT_GCC_HAVE_CLZ_CTZ
