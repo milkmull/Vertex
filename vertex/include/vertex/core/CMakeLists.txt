@@ -12,3 +12,5 @@ file(GLOB_RECURSE VX_CORE_HEADER_FILES CONFIGURE_DEPENDS
 )
 
 target_sources(Vertex PRIVATE ${VX_CORE_HEADER_FILES})
+
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/_bit")

@@ -6,14 +6,12 @@
 file(GLOB VX_CPU_ATOMIC_HEADER_FILES
     # Configuration
     "${CMAKE_CURRENT_SOURCE_DIR}/_config/platform.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/_config/intrinsics.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/_config/compiler_barrier.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/_config/interlocked.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/_config/capabilities.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/_config/thread_sanitizer.hpp"
 
     # Common building blocks
-    "${CMAKE_CURRENT_SOURCE_DIR}/_common/cas_based_core_ops.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/_common/core_ops_cas_based.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/_common/extending_cas_based_arithmetic.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/_common/core_ops_fwd.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/_common/core_ops.hpp"
