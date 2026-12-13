@@ -4,17 +4,6 @@
 #include "vertex/config/types.hpp"
 #include "vertex/core/_bit/_backends/gcc/caps.hpp"
 
-// Every macro here is defined only when the matching VX_DETAIL_BIT_GCC_HAVE_*
-// capability is set, so a missing macro means "fall through to the generic
-// version". The builtins are compiler-provided, so there are no headers to
-// include and no #pragma intrinsic. Narrow (8/16-bit) inputs are cast to their
-// unsigned type first, so a signed argument is zero-extended, never
-// sign-extended, before widening.
-//
-// The builtins are portable across targets and widths (the compiler lowers the
-// 64-bit forms itself on 32-bit targets), so unlike the MSVC backend nothing
-// here needs a hi/lo split.
-
 //=========================================================================
 // byteswap: __builtin_bswap16 / __builtin_bswap32 / __builtin_bswap64
 //=========================================================================

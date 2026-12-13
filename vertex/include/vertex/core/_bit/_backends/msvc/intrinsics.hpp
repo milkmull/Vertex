@@ -5,11 +5,6 @@
 #include "vertex/config/types.hpp"
 #include "vertex/core/_bit/_backends/msvc/caps.hpp"
 
-// Every macro here is defined only when the matching VX_DETAIL_BIT_MSVC_HAVE_*
-// capability is set, so a missing macro means "fall through to the generic
-// version". Narrow (8/16-bit) inputs are cast to their unsigned type first, so
-// a signed argument is zero-extended, never sign-extended, before widening.
-
 //=========================================================================
 // Headers
 //=========================================================================

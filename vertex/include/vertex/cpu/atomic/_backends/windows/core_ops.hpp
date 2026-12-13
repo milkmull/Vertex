@@ -164,9 +164,9 @@ struct core_ops_gcc_atomic
 // Only enable __atomic* intrinsics when the corresponding GCC_ATOMIC lock-free macro gives the same or better
 // guarantee than the public one. Otherwise leave core_ops unspecialized so core_arch_operations is used.
 
-#if VX_DETAIL_CPU_ATOMIC_LOCK_FREE_8 > 0
+#if VX_DETAIL_CPU_ATOMIC_LOCK_FREE_64 > 0
 
-    #if VX_DETAIL_CPU_ATOMIC_GCC_ATOMIC_LOCK_FREE_8 >= VX_DETAIL_CPU_ATOMIC_LOCK_FREE_8
+    #if VX_DETAIL_CPU_ATOMIC_GCC_ATOMIC_LOCK_FREE_8 >= VX_DETAIL_CPU_ATOMIC_LOCK_FREE_64
 
 template <bool Signed>
 struct core_ops<8u, Signed> : public core_ops_gcc_atomic<8u, Signed>
@@ -177,16 +177,16 @@ struct core_ops<8u, Signed> : public core_ops_gcc_atomic<8u, Signed>
 
 #endif // LOCK_FREE_8
 
-#if VX_DETAIL_CPU_ATOMIC_LOCK_FREE_4 > 0
+#if VX_DETAIL_CPU_ATOMIC_LOCK_FREE_32 > 0
 
-    #if VX_DETAIL_CPU_ATOMIC_GCC_ATOMIC_LOCK_FREE_4 >= VX_DETAIL_CPU_ATOMIC_LOCK_FREE_4
+    #if VX_DETAIL_CPU_ATOMIC_GCC_ATOMIC_LOCK_FREE_4 >= VX_DETAIL_CPU_ATOMIC_LOCK_FREE_32
 
 template <bool Signed>
 struct core_ops<4u, Signed> : public core_ops_gcc_atomic<4u, Signed>
 {
 };
 
-    #elif VX_DETAIL_CPU_ATOMIC_GCC_ATOMIC_LOCK_FREE_8 >= VX_DETAIL_CPU_ATOMIC_LOCK_FREE_4
+    #elif VX_DETAIL_CPU_ATOMIC_GCC_ATOMIC_LOCK_FREE_8 >= VX_DETAIL_CPU_ATOMIC_LOCK_FREE_32
 
 template <bool Signed>
 struct core_ops<4u, Signed> : public extending_cas_based_arithmetic<core_ops_gcc_atomic<8u, Signed>, 4u, Signed>
@@ -197,23 +197,23 @@ struct core_ops<4u, Signed> : public extending_cas_based_arithmetic<core_ops_gcc
 
 #endif // LOCK_FREE_4 > 0
 
-#if VX_DETAIL_CPU_ATOMIC_LOCK_FREE_2 > 0
+#if VX_DETAIL_CPU_ATOMIC_LOCK_FREE_16 > 0
 
-    #if VX_DETAIL_CPU_ATOMIC_GCC_ATOMIC_LOCK_FREE_2 >= VX_DETAIL_CPU_ATOMIC_LOCK_FREE_2
+    #if VX_DETAIL_CPU_ATOMIC_GCC_ATOMIC_LOCK_FREE_2 >= VX_DETAIL_CPU_ATOMIC_LOCK_FREE_16
 
 template <bool Signed>
 struct core_ops<2u, Signed> : public core_ops_gcc_atomic<2u, Signed>
 {
 };
 
-    #elif VX_DETAIL_CPU_ATOMIC_GCC_ATOMIC_LOCK_FREE_4 >= VX_DETAIL_CPU_ATOMIC_LOCK_FREE_2
+    #elif VX_DETAIL_CPU_ATOMIC_GCC_ATOMIC_LOCK_FREE_4 >= VX_DETAIL_CPU_ATOMIC_LOCK_FREE_16
 
 template <bool Signed>
 struct core_ops<2u, Signed> : public extending_cas_based_arithmetic<core_ops_gcc_atomic<4u, Signed>, 2u, Signed>
 {
 };
 
-    #elif VX_DETAIL_CPU_ATOMIC_GCC_ATOMIC_LOCK_FREE_8 >= VX_DETAIL_CPU_ATOMIC_LOCK_FREE_2
+    #elif VX_DETAIL_CPU_ATOMIC_GCC_ATOMIC_LOCK_FREE_8 >= VX_DETAIL_CPU_ATOMIC_LOCK_FREE_16
 
 template <bool Signed>
 struct core_ops<2u, Signed> : public extending_cas_based_arithmetic<core_ops_gcc_atomic<8u, Signed>, 2u, Signed>
@@ -224,30 +224,30 @@ struct core_ops<2u, Signed> : public extending_cas_based_arithmetic<core_ops_gcc
 
 #endif // LOCK_FREE_2 > 0
 
-#if VX_DETAIL_CPU_ATOMIC_LOCK_FREE_1 > 0
+#if VX_DETAIL_CPU_ATOMIC_LOCK_FREE_8 > 0
 
-    #if VX_DETAIL_CPU_ATOMIC_GCC_ATOMIC_LOCK_FREE_1 >= VX_DETAIL_CPU_ATOMIC_LOCK_FREE_1
+    #if VX_DETAIL_CPU_ATOMIC_GCC_ATOMIC_LOCK_FREE_1 >= VX_DETAIL_CPU_ATOMIC_LOCK_FREE_8
 
 template <bool Signed>
 struct core_ops<1u, Signed> : public core_ops_gcc_atomic<1u, Signed>
 {
 };
 
-    #elif VX_DETAIL_CPU_ATOMIC_GCC_ATOMIC_LOCK_FREE_2 >= VX_DETAIL_CPU_ATOMIC_LOCK_FREE_1
+    #elif VX_DETAIL_CPU_ATOMIC_GCC_ATOMIC_LOCK_FREE_2 >= VX_DETAIL_CPU_ATOMIC_LOCK_FREE_8
 
 template <bool Signed>
 struct core_ops<1u, Signed> : public extending_cas_based_arithmetic<core_ops_gcc_atomic<2u, Signed>, 1u, Signed>
 {
 };
 
-    #elif VX_DETAIL_CPU_ATOMIC_GCC_ATOMIC_LOCK_FREE_4 >= VX_DETAIL_CPU_ATOMIC_LOCK_FREE_1
+    #elif VX_DETAIL_CPU_ATOMIC_GCC_ATOMIC_LOCK_FREE_4 >= VX_DETAIL_CPU_ATOMIC_LOCK_FREE_8
 
 template <bool Signed>
 struct core_ops<1u, Signed> : public extending_cas_based_arithmetic<core_ops_gcc_atomic<4u, Signed>, 1u, Signed>
 {
 };
 
-    #elif VX_DETAIL_CPU_ATOMIC_GCC_ATOMIC_LOCK_FREE_8 >= VX_DETAIL_CPU_ATOMIC_LOCK_FREE_1
+    #elif VX_DETAIL_CPU_ATOMIC_GCC_ATOMIC_LOCK_FREE_8 >= VX_DETAIL_CPU_ATOMIC_LOCK_FREE_8
 
 template <bool Signed>
 struct core_ops<1u, Signed> : public extending_cas_based_arithmetic<core_ops_gcc_atomic<8u, Signed>, 1u, Signed>

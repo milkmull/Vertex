@@ -3,60 +3,9 @@
 #include "vertex/config/macro.hpp"
 #include "vertex/config/feature_detection.hpp"
 
-//=============================================================================
-// GCC / Clang bit backend capabilities
-//=============================================================================
-//
-// One layer for every GCC-compatible target. Each VX_DETAIL_BIT_GCC_HAVE_*
-// macro is defined to 1 when the builtin can be used and left undefined
-// otherwise, so a missing capability falls through to the generic version.
-// Availability is derived from __has_builtin where the compiler has it, and
-// from the compiler version otherwise; there are no manual override macros.
-//
-// Constant evaluation is not handled here. The public API routes
-// constant-evaluated calls to the generic backend, so the backend never needs
-// to think about it.
-//
-// Unlike MSVC, the GCC builtins are portable across targets and widths: the
-// compiler lowers __builtin_clzll, __builtin_popcountll, ... itself on 32-bit
-// targets, so there is no hi/lo splitting in this backend and no per-arch
-// capability.
-//
-//   capability        GCC          Clang
-//   ---------------   ----------   ----------------------------------
-//   BYTESWAP16        4.8+         __has_builtin
-//   BYTESWAP (32/64)  4.3+         __has_builtin
-//   ROTL/ROTR         -            7+ (__builtin_rotateleft/right{8..64})
-//   CLZ, CTZ          3.4+         3.4+ (nz forms, undefined for 0)
-//   CLZG, CTZG        14+          19+  (total forms, type-generic)
-//   POPCOUNT          hardware     always
-//   BUILTIN_BIT_CAST  11+          9+
-//
-// Notes on individual capabilities:
-//
-//   ROTL/ROTR: GCC has no rotate builtins, but it (like Clang) recognizes the
-//   (x << r) | (x >> (-r & (w - 1))) idiom, so GCC inherits the generic
-//   version. The Clang builtins are used because they emit a rotate even at
-//   -O0 and take the count modulo the width.
-//
-//   CLZ/CTZ: __builtin_clz/ctz are undefined for 0, so they serve the _nz
-//   forms (and log2_floor_nz). The total forms use __builtin_clzg/ctzg with a
-//   fallback value where available: one instruction on targets with a
-//   zero-safe clz/ctz (ARM64, x86 with LZCNT/TZCNT), and the same
-//   bsr/bsf-plus-select as the generic version elsewhere, so it is never worse.
-//   Without the g-builtins the total forms stay generic (x == 0 ? width : nz).
-//
-//   POPCOUNT: Clang always expands __builtin_popcount inline. GCC without a
-//   hardware popcount emits a call into libgcc (a table lookup), which is
-//   slower than the generic SWAR version, so on GCC the builtin is only used
-//   where the target is known to have the instruction: x86 with POPCNT
-//   (-mpopcnt or -march), AArch64 (NEON CNT), and RISC-V with Zbb. Anywhere
-//   else GCC inherits the generic SWAR version.
-
 //=========================================================================
 // Detection helpers
 //=========================================================================
-
 
 // Clang reports itself as GCC 4.2, so a version test only means something for
 // the capabilities that are older than that or that clang is known to share.

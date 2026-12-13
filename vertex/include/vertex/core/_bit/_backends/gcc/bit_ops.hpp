@@ -4,15 +4,6 @@
 #include "vertex/core/_bit/_backends/gcc/caps.hpp"
 #include "vertex/core/_bit/_backends/gcc/intrinsics.hpp"
 
-// Every hook below is gated by the macro it calls, so a missing builtin falls
-// through to the generic layer. The macros do the argument casts; the
-// functions only select them.
-//
-// The builtins are portable across targets and widths (the compiler lowers the
-// 64-bit forms itself on 32-bit targets), so nothing here is split into hi/lo
-// halves and Derived is never called back. The parameter stays so the struct
-// has the same shape as the other backends.
-
 namespace vx {
 namespace bit {
 namespace detail {

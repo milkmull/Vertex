@@ -2,66 +2,24 @@
 
 #include "vertex/config/macro.hpp"
 
-//=============================================================================
-// MSVC bit backend capabilities (x86, x64, ARM32, ARM64, ARM64EC)
-//=============================================================================
-//
-// One file for every MSVC target. Each VX_DETAIL_BIT_MSVC_HAVE_* macro is
-// defined to 1 when the intrinsic can be used and left undefined otherwise, so
-// a missing capability falls through to the generic version. Availability is
-// derived from the target architecture and the compiler version; there are no
-// manual override macros and no /arch feature gates.
-//
-// Constant evaluation is not handled here. The MSVC intrinsics are not
-// constexpr, and the public API routes constant-evaluated calls to the generic
-// backend, so the backend never needs to think about it.
-//
-// Scope: the backend only uses intrinsics that exist unconditionally on the
-// target (byteswap, rotates, bit scans) plus the ARM64 instructions that are
-// part of the baseline ISA (CLZ, CNT). x86 LZCNT/TZCNT/POPCNT are deliberately
-// not used: they have no MSVC feature macro, would need /arch:AVX or /arch:AVX2
-// as a proxy, and fall back to the bit scans / generic SWAR version otherwise.
-//
-//   capability        x86          x64          ARM32        ARM64/EC     MSVC
-//   ---------------   ----------   ----------   ----------   ----------   ----------
-//   BYTESWAP          yes          yes          yes          yes          2003+
-//   ROTL/ROTR         yes          yes          yes          yes          2003+ (32/64-bit)
-//   ROTL/ROTR_SMALL   yes          yes          yes          yes          2005+ (8/16-bit)
-//   SCAN32            yes          yes          yes          yes          2005+
-//   SCAN64            -            yes          -            yes          2005+
-//   CLZ               -            -            -            yes          2012+
-//   CLZ64             -            -            -            yes          2012+
-//   POPCOUNT (COB)    -            -            -            yes          2012+
-//   POPCOUNT64 (COB)  -            -            -            yes          2012+
-//   BUILTIN_BIT_CAST  VS 2019 16.7+ on every target
-//
-// ARM64 and ARM64EC only exist on MSVC 2012+ or newer, which is already new
-// enough for the intrinsics involved, so there is no explicit version test for
-// them.
-//
-// Before MSVC 2005 there is no <intrin.h>; only the CRT-declared byteswap and
-// 32/64-bit rotate intrinsics are available there.
-//
-// CLZ here means the zero-safe form (the instruction returns the width for 0),
-// so one instruction serves both the _nz and the total function. Everywhere
-// else countl_zero_nz comes from the bit scan and the total form is inherited
-// from the generic layer. countr_zero always goes through the bit scan:
-// _BitScanForward returns the count directly, and on ARM64 it already lowers
-// to RBIT + CLZ.
-
 //=========================================================================
 // Architecture
 //=========================================================================
 
-// ARM64 is checked first: ARM64EC also defines _M_X64. ARM64EC is treated as
-// ARM64. Only the two facts the capabilities below need are derived here: is
-// this ARM64, and is this a 64-bit target. A target that matches nothing leaves
-// the macros undefined and gets only the architecture-independent capabilities.
+// ARM is checked first: ARM64EC also defines _M_X64. ARM64EC is treated as
+// ARM64. A target that matches nothing here leaves every ARCH_* macro
+// undefined and gets only the architecture-independent capabilities below.
 #if defined(_M_ARM64) || defined(_M_ARM64EC)
     #define VX_DETAIL_BIT_MSVC_ARCH_ARM64 1
+#elif defined(_M_ARM)
+    #define VX_DETAIL_BIT_MSVC_ARCH_ARM32 1
+#elif defined(_M_X64) || defined(_M_AMD64)
+    #define VX_DETAIL_BIT_MSVC_ARCH_X64 1
+#elif defined(_M_IX86)
+    #define VX_DETAIL_BIT_MSVC_ARCH_X86 1
 #endif
 
-#if defined(VX_DETAIL_BIT_MSVC_ARCH_ARM64) || defined(_M_X64) || defined(_M_AMD64)
+#if defined(VX_DETAIL_BIT_MSVC_ARCH_X64) || defined(VX_DETAIL_BIT_MSVC_ARCH_ARM64)
     #define VX_DETAIL_BIT_MSVC_ARCH_64BIT 1
 #endif
 
@@ -79,9 +37,6 @@
 //=========================================================================
 // rotates: _rotl8/_rotl16/_rotl/_rotl64 and the _rotr equivalents
 //=========================================================================
-
-// Note the shift parameter types: _rotl8/_rotl16 take `unsigned char`,
-// _rotl/_rotl64 take `int`. Mask the shift count in the wrapper.
 
 // 32/64-bit forms: declared by the CRT in <stdlib.h>.
 #if defined(_MSC_VER) && _MSC_VER >= 1310

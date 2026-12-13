@@ -4,23 +4,6 @@
 #include "vertex/core/_bit/_backends/msvc/caps.hpp"
 #include "vertex/core/_bit/_backends/msvc/intrinsics.hpp"
 
-// Every hook below is gated by the macro it calls, so a missing intrinsic
-// falls through to the generic layer. The macros do the argument casts and the
-// shift-count masking; the functions only select them.
-//
-// 64-bit functions: where there is no native 64-bit form, the function is split
-// into hi/lo halves over the 32-bit form, but only where that is faster than
-// the generic fallback (a smear or binary search). That is the case for the
-// scan based functions (log2_floor_nz, countl_zero_nz, countr_zero_nz), which
-// are a single instruction per half. The split calls through Derived so each
-// half resolves to the most specific 32-bit implementation.
-//
-// Popcount has no split: the only 32-bit hardware popcount is on ARM64, which
-// also has the 64-bit one, so a split would just be two generic SWAR counts.
-// The total clz/ctz forms have no hook here either: they exist natively only
-// on ARM64 (where the 64-bit form exists too), and elsewhere the generic
-// `x == 0 ? width : nz` already routes through the split _nz_64 below.
-
 namespace vx {
 namespace bit {
 namespace detail {

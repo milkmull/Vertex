@@ -23,10 +23,10 @@ namespace detail {
 
 constexpr lock_free_level lock_free_level_for_size(size_t size) noexcept
 {
-    return size == 1 ? static_cast<lock_free_level>(VX_DETAIL_CPU_ATOMIC_LOCK_FREE_1)
-        : size == 2  ? static_cast<lock_free_level>(VX_DETAIL_CPU_ATOMIC_LOCK_FREE_2)
-        : size == 4  ? static_cast<lock_free_level>(VX_DETAIL_CPU_ATOMIC_LOCK_FREE_4)
-        : size == 8  ? static_cast<lock_free_level>(VX_DETAIL_CPU_ATOMIC_LOCK_FREE_8)
+    return size == 1 ? static_cast<lock_free_level>(VX_DETAIL_CPU_ATOMIC_LOCK_FREE_8)
+        : size == 2  ? static_cast<lock_free_level>(VX_DETAIL_CPU_ATOMIC_LOCK_FREE_16)
+        : size == 4  ? static_cast<lock_free_level>(VX_DETAIL_CPU_ATOMIC_LOCK_FREE_32)
+        : size == 8  ? static_cast<lock_free_level>(VX_DETAIL_CPU_ATOMIC_LOCK_FREE_64)
                      : lock_free_level::never;
 }
 
