@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdlib>
 #include <cstring>
 
 #include "vertex/config/attributes.hpp"
@@ -91,7 +92,7 @@ inline void* copy(void* dst, const void* src, const size_t bytes) noexcept
 #endif
 }
 
-inline constexpr void* move(void* dst, const void* src, const size_t bytes) noexcept
+inline void* move(void* dst, const void* src, const size_t bytes) noexcept
 {
     const auto d = const_cast<char*>(reinterpret_cast<const volatile char*>(dst));
     const auto s = const_cast<const char*>(reinterpret_cast<const volatile char*>(src));
@@ -103,7 +104,7 @@ inline constexpr void* move(void* dst, const void* src, const size_t bytes) noex
 #endif
 }
 
-inline constexpr void* set(void* dst, const int value, const size_t bytes) noexcept
+inline void* set(void* dst, const int value, const size_t bytes) noexcept
 {
     const auto v = static_cast<char>(value);
     const auto d = const_cast<char*>(reinterpret_cast<const volatile char*>(dst));
@@ -115,7 +116,7 @@ inline constexpr void* set(void* dst, const int value, const size_t bytes) noexc
 #endif
 }
 
-inline constexpr int compare(const void* a, const void* b, const size_t bytes) noexcept
+inline int compare(const void* a, const void* b, const size_t bytes) noexcept
 {
     const auto ca = static_cast<const char*>(a);
     const auto cb = static_cast<const char*>(b);
@@ -127,7 +128,7 @@ inline constexpr int compare(const void* a, const void* b, const size_t bytes) n
 #endif
 }
 
-inline constexpr const void* find(const void* src, const int value, const size_t bytes) noexcept
+inline const void* find(const void* src, const int value, const size_t bytes) noexcept
 {
     const auto s = static_cast<const char*>(src);
     const auto v = static_cast<char>(value);

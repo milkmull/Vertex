@@ -17,13 +17,6 @@
 
         #define VX_DETAIL_BIT_COMPILER_BACKEND msvc
 
-        // ARM is checked first: ARM64EC also defines _M_X64.
-        #if defined(_M_ARM64) || defined(_M_ARM64EC) || defined(_M_ARM)
-            #define VX_DETAIL_BIT_ARCH_BACKEND msvc_arm
-        #elif defined(_M_X64) || defined(_M_AMD64) || defined(_M_IX86)
-            #define VX_DETAIL_BIT_ARCH_BACKEND msvc_x86
-        #endif
-
     #endif
 
 #endif
