@@ -6,6 +6,7 @@
 #include "vertex/config/attributes.hpp"
 #include "vertex/config/feature_detection.hpp"
 #include "vertex/config/types.hpp"
+#include "vertex/core/_mem/_common/mem_ops.hpp"
 #include "vertex/core/limits.hpp"
 
 namespace vx {
@@ -80,64 +81,33 @@ inline VX_NO_DISCARD void* reallocate(void* ptr, const size_t bytes) noexcept
     return std::realloc(ptr, bytes);
 }
 
+//=========================================================================
+// copy / move / set / compare / find (compiler backend)
+//=========================================================================
+
 inline void* copy(void* dst, const void* src, const size_t bytes) noexcept
 {
-    const auto d = const_cast<char*>(reinterpret_cast<const volatile char*>(dst));
-    const auto s = const_cast<const char*>(reinterpret_cast<const volatile char*>(src));
-
-#if VX_HAS_BUILTIN(__builtin_memcpy)
-    return __builtin_memcpy(d, s, bytes);
-#else
-    return std::memcpy(d, s, bytes);
-#endif
+    return detail::mem_ops::copy(dst, src, bytes);
 }
 
 inline void* move(void* dst, const void* src, const size_t bytes) noexcept
 {
-    const auto d = const_cast<char*>(reinterpret_cast<const volatile char*>(dst));
-    const auto s = const_cast<const char*>(reinterpret_cast<const volatile char*>(src));
-
-#if VX_HAS_BUILTIN(__builtin_memmove)
-    return __builtin_memmove(d, s, bytes);
-#else
-    return std::memmove(d, s, bytes);
-#endif
+    return detail::mem_ops::move(dst, src, bytes);
 }
 
 inline void* set(void* dst, const int value, const size_t bytes) noexcept
 {
-    const auto v = static_cast<char>(value);
-    const auto d = const_cast<char*>(reinterpret_cast<const volatile char*>(dst));
-
-#if VX_HAS_BUILTIN(__builtin_memset)
-    return __builtin_memset(d, static_cast<int>(v), bytes);
-#else
-    return std::memset(d, static_cast<int>(v), bytes);
-#endif
+    return detail::mem_ops::set(dst, value, bytes);
 }
 
 inline int compare(const void* a, const void* b, const size_t bytes) noexcept
 {
-    const auto ca = static_cast<const char*>(a);
-    const auto cb = static_cast<const char*>(b);
-
-#if VX_HAS_BUILTIN(__builtin_memcmp)
-    return __builtin_memcmp(ca, cb, bytes);
-#else
-    return std::memcmp(ca, cb, bytes);
-#endif
+    return detail::mem_ops::compare(a, b, bytes);
 }
 
 inline const void* find(const void* src, const int value, const size_t bytes) noexcept
 {
-    const auto s = static_cast<const char*>(src);
-    const auto v = static_cast<char>(value);
-
-#if VX_HAS_BUILTIN(__builtin_memchr)
-    return __builtin_memchr(s, v, bytes);
-#else
-    return std::memchr(s, v, bytes);
-#endif
+    return detail::mem_ops::find(src, value, bytes);
 }
 
 } // namespace mem

@@ -87,47 +87,6 @@ constexpr VX_NO_DISCARD T exchange(T& obj, U&& new_value) noexcept(
 }
 
 //=========================================================================
-// constness
-//=========================================================================
-
-#if (VX_CPP_STANDARD >= 17)
-
-using std::as_const;
-
-#else
-
-template <typename T>
-constexpr traits::add_const_t<T>& as_const(T& x) noexcept
-{
-    return x;
-}
-
-// Binding a const reference to a temporary would dangle.
-template <typename T>
-void as_const(const T&&) = delete;
-
-#endif // (VX_CPP_STANDARD >= 17)
-
-//=========================================================================
-// enums
-//=========================================================================
-
-#if (VX_CPP_STANDARD >= 23)
-
-using std::to_underlying;
-
-#else
-
-template <typename E, VX_REQUIRES(traits::is_enum<E>::value)>
-constexpr typename traits::underlying_type<E>::type to_underlying(E e) noexcept
-{
-    using UT = typename traits::underlying_type<E>::type;
-    return static_cast<UT>(e);
-}
-
-#endif // (VX_CPP_STANDARD >= 23)
-
-//=========================================================================
 // addressof
 //=========================================================================
 
@@ -167,10 +126,7 @@ VX_FORCE_INLINE constexpr T* launder(T* p) noexcept
 
 #else
 
-    // No std::launder or builtin available: falls back to a compiler
-    // barrier, which defeats common load-caching miscompilations but
-    // does not carry the formal [ptr.launder] guarantee.
-    return os::compiler_barrier(p);
+    return p;
 
 #endif
 }
@@ -180,13 +136,5 @@ VX_FORCE_INLINE constexpr const T* launder(const T* p) noexcept
 {
     return const_cast<const T*>(launder(const_cast<T*>(p)));
 }
-
-//=========================================================================
-// pairs
-//=========================================================================
-
-using std::make_pair;
-using std::pair;
-using std::piecewise_construct;
 
 } // namespace vx

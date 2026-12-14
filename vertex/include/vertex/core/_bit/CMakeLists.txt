@@ -22,7 +22,6 @@ file(GLOB VX_CORE_BIT_HEADER_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/_backends/msvc/bit_ops.hpp"
 
     # Generic backend
-    "${CMAKE_CURRENT_SOURCE_DIR}/_backends/generic/caps.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/_backends/generic/bit_ops.hpp"
 )
 

@@ -7,10 +7,10 @@ namespace vx {
 namespace bit {
 namespace detail {
 
-struct generic_ops : bit_ops_generic<generic_ops>
+struct generic_ops : public bit_ops_generic<generic_ops>
 {};
 
-struct bit_ops : bit_compiler_ops<generic_ops, bit_ops>
+struct bit_ops : public bit_compiler_ops<generic_ops, bit_ops>
 {};
 
 } // namespace detail

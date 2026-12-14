@@ -15,7 +15,7 @@ namespace bit {
 namespace detail {
 
 template <typename Derived>
-struct bit_compiler_ops : bit_ops_generic<Derived>
+struct bit_compiler_ops : public bit_ops_generic<Derived>
 {};
 
 } // namespace detail
