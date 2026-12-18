@@ -187,3 +187,32 @@
 #else
     #define VX_MAY_ALIAS
 #endif
+
+//=========================================================================
+// Assume
+//=========================================================================
+
+#if (VX_CPP_STANDARD >= 23) && VX_HAS_CPP_ATTRIBUTE(assume)
+    #define VX_ASSUME(expr) [[assume(expr)]]
+#elif defined(_MSC_VER)
+    #define VX_ASSUME(expr) __assume(expr)
+#elif VX_HAS_BUILTIN(__builtin_assume)
+    #define VX_ASSUME(expr) __builtin_assume(expr)
+#elif defined(__GNUC__)
+    #define VX_ASSUME(expr) ((expr) ? static_cast<void>(0) : __builtin_unreachable())
+#else
+    // sizeof is unevaluated: no side effects, no "unused" warnings.
+    #define VX_ASSUME(expr) static_cast<void>(sizeof(expr))
+#endif
+
+//=========================================================================
+// Unreachable
+//=========================================================================
+
+#if VX_HAS_BUILTIN(__builtin_unreachable) || defined(__GNUC__)
+    #define VX_UNREACHABLE() __builtin_unreachable()
+#elif defined(_MSC_VER)
+    #define VX_UNREACHABLE() __assume(0)
+#else
+    #define VX_UNREACHABLE() VX_GENERATE_TRAP()
+#endif

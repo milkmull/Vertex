@@ -1,8 +1,8 @@
 #pragma once
 
 #include "vertex/config/macro.hpp"
-#include "vertex/config/types.hpp"
 #include "vertex/core/_bit/_backends/gcc/caps.hpp"
+#include "vertex/core/types.hpp"
 
 //=========================================================================
 // byteswap: __builtin_bswap16 / __builtin_bswap32 / __builtin_bswap64

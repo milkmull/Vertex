@@ -14,7 +14,7 @@ struct term_ops_msvc : public Base
 {
 #if defined(VX_DETAIL_TERM_MSVC_FASTFAIL)
 
-    VX_NO_RETURN static VX_FORCE_INLINE void trap(const trap_code code) noexcept
+    VX_NO_RETURN static VX_FORCE_INLINE void fail_fast(const fail_fast_code code) noexcept
     {
         VX_DETAIL_TERM_MSVC_FASTFAIL(code);
     }

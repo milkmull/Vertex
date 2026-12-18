@@ -3,9 +3,9 @@
 
 #include "vertex/config/attributes.hpp"
 #include "vertex/config/feature_detection.hpp"
-#include "vertex/config/types.hpp"
 #include "vertex/core/_cstr/_common/cstr_ops.hpp"
 #include "vertex/core/memory.hpp"
+#include "vertex/core/types.hpp"
 
 namespace vx {
 namespace cstr {

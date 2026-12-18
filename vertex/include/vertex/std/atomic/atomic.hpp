@@ -2,8 +2,8 @@
 
 #include "vertex/config/assert.hpp"
 #include "vertex/config/attributes.hpp"
-#include "vertex/config/types.hpp"
 #include "vertex/core/type_traits.hpp"
+#include "vertex/core/types.hpp"
 #include "vertex/cpu/atomic/operations.hpp"
 #include "vertex/std/atomic/memory_order.hpp"
 

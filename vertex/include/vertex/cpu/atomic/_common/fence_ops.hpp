@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vertex/config/types.hpp"
+#include "vertex/core/types.hpp"
 #include "vertex/cpu/atomic/_config/platform.hpp"
 
 #if defined(VX_DETAIL_CPU_ATOMIC_BACKEND)

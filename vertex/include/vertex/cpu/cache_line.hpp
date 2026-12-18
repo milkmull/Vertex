@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vertex/config/types.hpp"
+#include "vertex/core/types.hpp"
 
 // Padding/alignment used to avoid false sharing between independently written
 // objects (e.g. lock pool slots). Override with a plain integer literal that

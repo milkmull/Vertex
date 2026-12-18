@@ -2,8 +2,8 @@
 
 #include "vertex/config/compiler.hpp"
 #include "vertex/config/macro.hpp"
-#include "vertex/config/types.hpp"
 #include "vertex/core/_bit/_backends/msvc/caps.hpp"
+#include "vertex/core/types.hpp"
 
 //=========================================================================
 // Headers

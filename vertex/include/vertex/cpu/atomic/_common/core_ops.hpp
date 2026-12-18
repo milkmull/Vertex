@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vertex/config/types.hpp"
+#include "vertex/core/types.hpp"
 #include "vertex/cpu/atomic/_common/core_arch_ops.hpp"
 #include "vertex/cpu/atomic/_common/core_ops_fwd.hpp"
 #include "vertex/cpu/atomic/_config/platform.hpp"

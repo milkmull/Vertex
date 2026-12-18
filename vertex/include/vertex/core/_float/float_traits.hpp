@@ -1,7 +1,7 @@
 #pragma once
 
-#include "vertex/config/types.hpp"
 #include "vertex/core/limits.hpp"
+#include "vertex/core/types.hpp"
 
 namespace vx {
 
@@ -13,13 +13,13 @@ struct uint_for;
 template <>
 struct uint_for<float>
 {
-    using type = std::uint32_t;
+    using type = uint32_t;
 };
 
 template <>
 struct uint_for<double>
 {
-    using type = std::uint64_t;
+    using type = uint64_t;
 };
 
 } // namespace detail
@@ -27,10 +27,10 @@ struct uint_for<double>
 template <typename F>
 struct float_traits : vx::numeric_limits<F>
 {
-    static_assert(traits::numeric_limits<F>::is_iec559,
+    static_assert(vx::numeric_limits<F>::is_iec559,
         "float_traits requires IEEE 754 floating point");
 
-    using uint_type = typename uint_for<F>::type;
+    using uint_type = typename detail::uint_for<F>::type;
     using base = vx::numeric_limits<F>;
 
     static constexpr size_t sign_bits = 1;

@@ -12,8 +12,8 @@
 
 #include "vertex/config/attributes.hpp"
 #include "vertex/config/compiler.hpp"
-#include "vertex/config/types.hpp"
 #include "vertex/core/type_traits.hpp"
+#include "vertex/core/types.hpp"
 #include "vertex/cpu/atomic/_common/core_ops_fwd.hpp"
 #include "vertex/cpu/atomic/_common/extending_cas_based_arithmetic.hpp"
 #include "vertex/cpu/atomic/_config/capabilities.hpp"

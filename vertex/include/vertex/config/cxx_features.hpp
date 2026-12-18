@@ -39,6 +39,12 @@
 // Other Features
 //=========================================================================
 
+#if (__cplusplus >= 201103L) || (defined(_MSC_VER) && _MSC_VER >= 1900)
+    #define VX_HAVE_NULLPTR_T 1
+#else
+    #define VX_HAVE_NULLPTR_T 0
+#endif
+
 #if defined(__cpp_lib_launder) && __cpp_lib_launder >= 201606L
     #define VX_HAVE_STD_LAUNDER 1
 #else
@@ -84,4 +90,17 @@
     #define VX_HAVE_STD_INVOKE 1
 #else
     #define VX_HAVE_STD_INVOKE 0
+#endif
+
+//=========================================================================
+// Extended Floating-Point Types
+//=========================================================================
+
+// C++23 <stdfloat>: std::float16_t, float32_t, float64_t, float128_t, bfloat16_t.
+// The header itself is signalled by __cpp_lib_stdfloat (from <version>). Each individual
+// type is optional, so the implementation also predefines __STDCPP_FLOATN_T__ per type.
+#if defined(__cpp_lib_stdfloat) && __cpp_lib_stdfloat >= 202207L
+    #define VX_HAVE_STD_STDFLOAT 1
+#else
+    #define VX_HAVE_STD_STDFLOAT 0
 #endif

@@ -19,72 +19,30 @@ namespace math {
 template <typename T>
 VX_FORCE_INLINE constexpr quat_t<T> pow(const quat_t<T>& q, T x) noexcept
 {
+    const T zero = static_cast<T>(0);
     const vec<3, T> v = q.xyz();
     const T vmag = length(v);
+    const T qmag = length(q);
 
-    if (vmag <= constants<T>::epsilon)
+    // zero and positive reals: follow the scalar pow rules
+    if (qmag == zero || (vmag == zero && q.w > zero))
     {
-        // if q only has a real part, calculate the real part of the result
-        if (q.w > static_cast<T>(0))
-        {
-            return quat_t<T>(
-                pow(q.w, x),
-                static_cast<T>(0),
-                static_cast<T>(0),
-                static_cast<T>(0)
-            );
-        }
-        if (q.w < static_cast<T>(0))
-        {
-            // result could be imaginary if raised to non integer power
-
-            const T qmag = pow(-q.w, x);
-            const T angle = constants<T>::pi;
-            const T xangle = x * angle;
-
-            const T r = qmag * cos(xangle);
-            const T i = qmag * sin(xangle);
-
-            return quat_t<T>(
-                r,
-                i,
-                static_cast<T>(0),
-                static_cast<T>(0)
-            );
-        }
-
-        // 0 ^ n
-        if (x != static_cast<T>(0))
-        {
-            return quat_t<T>(
-                static_cast<T>(0),
-                static_cast<T>(0),
-                static_cast<T>(0),
-                static_cast<T>(0)
-            );
-        }
-
-        // 0 ^ 0
-        return quat_t<T>(
-            constants<T>::nan,
-            constants<T>::nan,
-            constants<T>::nan,
-            constants<T>::nan
-        );
+        const T base = qmag == zero ? zero : q.w;
+        return quat_t<T>(pow(base, x), zero, zero, zero);
     }
 
-    const T qmag = length(q);
-    const T invvmag = static_cast<T>(1) / vmag;
-    const T invqmag = static_cast<T>(1) / qmag;
-
-    const T angle = acos_clamped(q.w * invqmag);
-    const T xangle = x * angle;
+    const T xangle = x * atan2(vmag, q.w);
     const T qmagx = pow(qmag, x);
-
     const T r = qmagx * cos(xangle);
-    const vec<3, T> i = qmagx * (v * invvmag) * sin(xangle);
+    const T s = qmagx * sin(xangle);
 
-    return quat_t<T>(r, i);
+    // negative real: use the i axis by convention
+    if (vmag == zero)
+    {
+        return quat_t<T>(r, s, zero, zero);
+    }
+
+    return quat_t<T>(r, (v / vmag) * s);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -128,52 +86,28 @@ VX_FORCE_INLINE constexpr quat_t<T> exp(const quat_t<T>& q) noexcept
 template <typename T>
 VX_FORCE_INLINE constexpr quat_t<T> log(const quat_t<T>& q) noexcept
 {
-    const T qmag = length(q);
-
-    if (qmag <= constants<T>::epsilon)
-    {
-        // log(0) is undefined, follow standard
-        return quat_t<T>(
-            -constants<T>::infinity,
-            -constants<T>::infinity,
-            -constants<T>::infinity,
-            -constants<T>::infinity
-        );
-    }
-
+    const T zero = static_cast<T>(0);
     const vec<3, T> v = q.xyz();
     const T vmag = length(v);
+    const T qmag = length(q);
 
-    if (vmag <= constants<T>::epsilon)
+    // log(0): real part is -inf, vector part is zero
+    if (qmag == zero)
     {
-        if (q.w > 0)
-        {
-            return quat_t<T>(
-                log(q.w),
-                static_cast<T>(0),
-                static_cast<T>(0),
-                static_cast<T>(0)
-            );
-        }
-        else
-        {
-            return quat_t<T>(
-                log(-q.w),
-                constants<T>::pi,
-                static_cast<T>(0),
-                static_cast<T>(0)
-            );
-        }
+        return quat_t<T>(-constants<T>::infinity, zero, zero, zero);
     }
 
-    const T invvmag = static_cast<T>(1) / vmag;
-    const T invqmag = static_cast<T>(1) / qmag;
+    const T angle = atan2(vmag, q.w);
 
-    const T r = log(qmag);
-    const vec<3, T> i = v * invvmag * acos_clamped(q.w * invqmag);
+    // pure real: a negative value uses the i axis by convention
+    if (vmag == zero)
+    {
+        return quat_t<T>(log(qmag), angle, zero, zero);
+    }
 
-    return quat_t<T>(r, i);
+    return quat_t<T>(log(qmag), (v / vmag) * angle);
 }
+
 
 ///////////////////////////////////////////////////////////////////////////////
 // sqrt

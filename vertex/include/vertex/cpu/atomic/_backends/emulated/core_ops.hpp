@@ -1,7 +1,7 @@
 #pragma once
 
 #include "vertex/config/attributes.hpp"
-#include "vertex/config/types.hpp"
+#include "vertex/core/types.hpp"
 #include "vertex/cpu/atomic/_backends/emulated/lock_pool.hpp"
 #include "vertex/cpu/atomic/memory_order.hpp"
 #include "vertex/cpu/atomic/storage_traits.hpp"

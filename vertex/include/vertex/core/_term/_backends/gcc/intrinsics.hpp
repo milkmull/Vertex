@@ -1,23 +1,7 @@
 #pragma once
 
-#include "vertex/core/_mem/_backends/gcc/caps.hpp"
+#include "vertex/core/_term/_backends/gcc/caps.hpp"
 
-#if defined(VX_DETAIL_MEM_GCC_HAVE_MEMCPY)
-    #define VX_DETAIL_MEM_GCC_MEMCPY(dst, src, bytes) __builtin_memcpy((dst), (src), (bytes))
-#endif
-
-#if defined(VX_DETAIL_MEM_GCC_HAVE_MEMMOVE)
-    #define VX_DETAIL_MEM_GCC_MEMMOVE(dst, src, bytes) __builtin_memmove((dst), (src), (bytes))
-#endif
-
-#if defined(VX_DETAIL_MEM_GCC_HAVE_MEMSET)
-    #define VX_DETAIL_MEM_GCC_MEMSET(dst, value, bytes) __builtin_memset((dst), (value), (bytes))
-#endif
-
-#if defined(VX_DETAIL_MEM_GCC_HAVE_MEMCMP)
-    #define VX_DETAIL_MEM_GCC_MEMCMP(a, b, bytes) __builtin_memcmp((a), (b), (bytes))
-#endif
-
-#if defined(VX_DETAIL_MEM_GCC_HAVE_MEMCHR)
-    #define VX_DETAIL_MEM_GCC_MEMCHR(src, value, bytes) __builtin_memchr((src), (value), (bytes))
+#if defined(VX_DETAIL_TERM_GCC_HAVE_TRAP)
+    #define VX_DETAIL_TERM_GCC_TRAP(code) (static_cast<void>(code), __builtin_trap())
 #endif

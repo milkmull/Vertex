@@ -5,7 +5,7 @@ namespace term {
 namespace detail {
 
 using exit_code = int;
-using trap_code = unsigned int;
+using fail_fast_code = unsigned int;
 
 } // namespace detail
 } // namespace term

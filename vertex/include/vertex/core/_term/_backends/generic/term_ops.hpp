@@ -18,7 +18,7 @@ struct term_ops_generic
 
     // Normal termination: runs atexit handlers and static destructors, flushes
     // and closes C streams, then returns the code to the host environment.
-    VX_NO_RETURN static inline void exit(const exit_code code) noexcept
+    VX_NO_RETURN static void exit(const exit_code code) noexcept
     {
         std::exit(code);
     }
@@ -29,7 +29,7 @@ struct term_ops_generic
 
     // Abnormal termination (SIGABRT). No atexit handlers or static destructors
     // run; a user SIGABRT handler can still observe it.
-    VX_NO_RETURN static inline void abort() noexcept
+    VX_NO_RETURN static void abort() noexcept
     {
         std::abort();
     }
@@ -39,9 +39,8 @@ struct term_ops_generic
     //=========================================================================
 
     // No dedicated trap instruction here, so this is abort. The code is ignored.
-    VX_NO_RETURN static VX_FORCE_INLINE void trap(const trap_code code) noexcept
+    VX_NO_RETURN static VX_FORCE_INLINE void fail_fast(const fail_fast_code) noexcept
     {
-        VX_UNUSED(code);
         abort();
     }
 };

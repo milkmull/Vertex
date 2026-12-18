@@ -1,7 +1,7 @@
 #pragma once
 
-#include "vertex/config/types.hpp"
 #include "vertex/core/memory.hpp"
+#include "vertex/core/types.hpp"
 
 namespace vx {
 namespace bit {

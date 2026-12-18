@@ -3,51 +3,15 @@
 #include "vertex/config/feature_detection.hpp"
 
 //=========================================================================
-// Rounding
-//=========================================================================
-
-#if VX_HAS_BUILTIN(__builtin_ceilf)
-    #define VX_DETAIL_MATH_GCC_HAVE_CEILF 1
-#endif
-
-#if VX_HAS_BUILTIN(__builtin_ceil)
-    #define VX_DETAIL_MATH_GCC_HAVE_CEILD 1
-#endif
-
-#if VX_HAS_BUILTIN(__builtin_floorf)
-    #define VX_DETAIL_MATH_GCC_HAVE_FLOORF 1
-#endif
-
-#if VX_HAS_BUILTIN(__builtin_floor)
-    #define VX_DETAIL_MATH_GCC_HAVE_FLOORD 1
-#endif
-
-#if VX_HAS_BUILTIN(__builtin_truncf)
-    #define VX_DETAIL_MATH_GCC_HAVE_TRUNCF 1
-#endif
-
-#if VX_HAS_BUILTIN(__builtin_trunc)
-    #define VX_DETAIL_MATH_GCC_HAVE_TRUNCD 1
-#endif
-
-#if VX_HAS_BUILTIN(__builtin_roundf)
-    #define VX_DETAIL_MATH_GCC_HAVE_ROUNDF 1
-#endif
-
-#if VX_HAS_BUILTIN(__builtin_round)
-    #define VX_DETAIL_MATH_GCC_HAVE_ROUNDD 1
-#endif
-
-//=========================================================================
 // Basic
 //=========================================================================
 
 #if VX_HAS_BUILTIN(__builtin_fabsf)
-    #define VX_DETAIL_MATH_GCC_HAVE_FABSF 1
+    #define VX_DETAIL_MATH_GCC_HAVE_ABSF 1
 #endif
 
 #if VX_HAS_BUILTIN(__builtin_fabs)
-    #define VX_DETAIL_MATH_GCC_HAVE_FABSD 1
+    #define VX_DETAIL_MATH_GCC_HAVE_ABSD 1
 #endif
 
 #if VX_HAS_BUILTIN(__builtin_fmodf)
@@ -66,14 +30,6 @@
     #define VX_DETAIL_MATH_GCC_HAVE_REMAINDERD 1
 #endif
 
-#if VX_HAS_BUILTIN(__builtin_remquof)
-    #define VX_DETAIL_MATH_GCC_HAVE_REMQUOF 1
-#endif
-
-#if VX_HAS_BUILTIN(__builtin_remquo)
-    #define VX_DETAIL_MATH_GCC_HAVE_REMQUOD 1
-#endif
-
 #if VX_HAS_BUILTIN(__builtin_fmaf)
     #define VX_DETAIL_MATH_GCC_HAVE_FMAF 1
 #endif
@@ -82,28 +38,20 @@
     #define VX_DETAIL_MATH_GCC_HAVE_FMAD 1
 #endif
 
-#if VX_HAS_BUILTIN(__builtin_fminf)
-    #define VX_DETAIL_MATH_GCC_HAVE_FMINF 1
-#endif
-
-#if VX_HAS_BUILTIN(__builtin_fmin)
-    #define VX_DETAIL_MATH_GCC_HAVE_FMIND 1
-#endif
-
 #if VX_HAS_BUILTIN(__builtin_fmaxf)
-    #define VX_DETAIL_MATH_GCC_HAVE_FMAXF 1
+    #define VX_DETAIL_MATH_GCC_HAVE_MAXF 1
 #endif
 
 #if VX_HAS_BUILTIN(__builtin_fmax)
-    #define VX_DETAIL_MATH_GCC_HAVE_FMAXD 1
+    #define VX_DETAIL_MATH_GCC_HAVE_MAXD 1
 #endif
 
-#if VX_HAS_BUILTIN(__builtin_fdimf)
-    #define VX_DETAIL_MATH_GCC_HAVE_FDIMF 1
+#if VX_HAS_BUILTIN(__builtin_fminf)
+    #define VX_DETAIL_MATH_GCC_HAVE_MINF 1
 #endif
 
-#if VX_HAS_BUILTIN(__builtin_fdim)
-    #define VX_DETAIL_MATH_GCC_HAVE_FDIMD 1
+#if VX_HAS_BUILTIN(__builtin_fmin)
+    #define VX_DETAIL_MATH_GCC_HAVE_MIND 1
 #endif
 
 #if VX_HAS_BUILTIN(__builtin_copysignf)
@@ -112,14 +60,6 @@
 
 #if VX_HAS_BUILTIN(__builtin_copysign)
     #define VX_DETAIL_MATH_GCC_HAVE_COPYSIGND 1
-#endif
-
-#if VX_HAS_BUILTIN(__builtin_nextafterf)
-    #define VX_DETAIL_MATH_GCC_HAVE_NEXTAFTERF 1
-#endif
-
-#if VX_HAS_BUILTIN(__builtin_nextafter)
-    #define VX_DETAIL_MATH_GCC_HAVE_NEXTAFTERD 1
 #endif
 
 //=========================================================================
@@ -180,22 +120,6 @@
 
 #if VX_HAS_BUILTIN(__builtin_log1p)
     #define VX_DETAIL_MATH_GCC_HAVE_LOG1PD 1
-#endif
-
-#if VX_HAS_BUILTIN(__builtin_logbf)
-    #define VX_DETAIL_MATH_GCC_HAVE_LOGBF 1
-#endif
-
-#if VX_HAS_BUILTIN(__builtin_logb)
-    #define VX_DETAIL_MATH_GCC_HAVE_LOGBD 1
-#endif
-
-#if VX_HAS_BUILTIN(__builtin_ilogbf)
-    #define VX_DETAIL_MATH_GCC_HAVE_ILOGBF 1
-#endif
-
-#if VX_HAS_BUILTIN(__builtin_ilogb)
-    #define VX_DETAIL_MATH_GCC_HAVE_ILOGBD 1
 #endif
 
 //=========================================================================
@@ -347,39 +271,39 @@
 #endif
 
 //=========================================================================
-// Error and gamma
+// Rounding
 //=========================================================================
 
-#if VX_HAS_BUILTIN(__builtin_erff)
-    #define VX_DETAIL_MATH_GCC_HAVE_ERFF 1
+#if VX_HAS_BUILTIN(__builtin_ceilf)
+    #define VX_DETAIL_MATH_GCC_HAVE_CEILF 1
 #endif
 
-#if VX_HAS_BUILTIN(__builtin_erf)
-    #define VX_DETAIL_MATH_GCC_HAVE_ERFD 1
+#if VX_HAS_BUILTIN(__builtin_ceil)
+    #define VX_DETAIL_MATH_GCC_HAVE_CEILD 1
 #endif
 
-#if VX_HAS_BUILTIN(__builtin_erfcf)
-    #define VX_DETAIL_MATH_GCC_HAVE_ERFCF 1
+#if VX_HAS_BUILTIN(__builtin_floorf)
+    #define VX_DETAIL_MATH_GCC_HAVE_FLOORF 1
 #endif
 
-#if VX_HAS_BUILTIN(__builtin_erfc)
-    #define VX_DETAIL_MATH_GCC_HAVE_ERFCD 1
+#if VX_HAS_BUILTIN(__builtin_floor)
+    #define VX_DETAIL_MATH_GCC_HAVE_FLOORD 1
 #endif
 
-#if VX_HAS_BUILTIN(__builtin_tgammaf)
-    #define VX_DETAIL_MATH_GCC_HAVE_TGAMMAF 1
+#if VX_HAS_BUILTIN(__builtin_truncf)
+    #define VX_DETAIL_MATH_GCC_HAVE_TRUNCF 1
 #endif
 
-#if VX_HAS_BUILTIN(__builtin_tgamma)
-    #define VX_DETAIL_MATH_GCC_HAVE_TGAMMAD 1
+#if VX_HAS_BUILTIN(__builtin_trunc)
+    #define VX_DETAIL_MATH_GCC_HAVE_TRUNCD 1
 #endif
 
-#if VX_HAS_BUILTIN(__builtin_lgammaf)
-    #define VX_DETAIL_MATH_GCC_HAVE_LGAMMAF 1
+#if VX_HAS_BUILTIN(__builtin_roundf)
+    #define VX_DETAIL_MATH_GCC_HAVE_ROUNDF 1
 #endif
 
-#if VX_HAS_BUILTIN(__builtin_lgamma)
-    #define VX_DETAIL_MATH_GCC_HAVE_LGAMMAD 1
+#if VX_HAS_BUILTIN(__builtin_round)
+    #define VX_DETAIL_MATH_GCC_HAVE_ROUNDD 1
 #endif
 
 //=========================================================================
@@ -410,41 +334,9 @@
     #define VX_DETAIL_MATH_GCC_HAVE_MODFD 1
 #endif
 
-#if VX_HAS_BUILTIN(__builtin_scalbnf)
-    #define VX_DETAIL_MATH_GCC_HAVE_SCALBNF 1
-#endif
-
-#if VX_HAS_BUILTIN(__builtin_scalbn)
-    #define VX_DETAIL_MATH_GCC_HAVE_SCALBND 1
-#endif
-
-#if VX_HAS_BUILTIN(__builtin_scalblnf)
-    #define VX_DETAIL_MATH_GCC_HAVE_SCALBLNF 1
-#endif
-
-#if VX_HAS_BUILTIN(__builtin_scalbln)
-    #define VX_DETAIL_MATH_GCC_HAVE_SCALBLND 1
-#endif
-
 //=========================================================================
 // Classification
 //=========================================================================
-
-#if VX_HAS_BUILTIN(__builtin_fpclassify)
-    #define VX_DETAIL_MATH_GCC_HAVE_FPCLASSIFYF 1
-#endif
-
-#if VX_HAS_BUILTIN(__builtin_fpclassify)
-    #define VX_DETAIL_MATH_GCC_HAVE_FPCLASSIFYD 1
-#endif
-
-#if VX_HAS_BUILTIN(__builtin_isnan)
-    #define VX_DETAIL_MATH_GCC_HAVE_ISNANF 1
-#endif
-
-#if VX_HAS_BUILTIN(__builtin_isnan)
-    #define VX_DETAIL_MATH_GCC_HAVE_ISNAND 1
-#endif
 
 #if VX_HAS_BUILTIN(__builtin_isinf)
     #define VX_DETAIL_MATH_GCC_HAVE_ISINFF 1
@@ -462,12 +354,12 @@
     #define VX_DETAIL_MATH_GCC_HAVE_ISFINITED 1
 #endif
 
-#if VX_HAS_BUILTIN(__builtin_isnormal)
-    #define VX_DETAIL_MATH_GCC_HAVE_ISNORMALF 1
+#if VX_HAS_BUILTIN(__builtin_isnan)
+    #define VX_DETAIL_MATH_GCC_HAVE_ISNANF 1
 #endif
 
-#if VX_HAS_BUILTIN(__builtin_isnormal)
-    #define VX_DETAIL_MATH_GCC_HAVE_ISNORMALD 1
+#if VX_HAS_BUILTIN(__builtin_isnan)
+    #define VX_DETAIL_MATH_GCC_HAVE_ISNAND 1
 #endif
 
 #if VX_HAS_BUILTIN(__builtin_signbitf)
@@ -520,12 +412,4 @@
 
 #if VX_HAS_BUILTIN(__builtin_islessgreater)
     #define VX_DETAIL_MATH_GCC_HAVE_ISLESSGREATERD 1
-#endif
-
-#if VX_HAS_BUILTIN(__builtin_isunordered)
-    #define VX_DETAIL_MATH_GCC_HAVE_ISUNORDEREDF 1
-#endif
-
-#if VX_HAS_BUILTIN(__builtin_isunordered)
-    #define VX_DETAIL_MATH_GCC_HAVE_ISUNORDEREDD 1
 #endif

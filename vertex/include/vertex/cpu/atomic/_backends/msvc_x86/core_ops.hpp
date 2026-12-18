@@ -13,8 +13,8 @@
 #pragma once
 
 #include "vertex/config/attributes.hpp"
-#include "vertex/config/types.hpp"
 #include "vertex/core/type_traits.hpp"
+#include "vertex/core/types.hpp"
 #include "vertex/cpu/atomic/_common/core_arch_ops_fwd.hpp"
 #include "vertex/cpu/atomic/_common/core_ops_cas_based.hpp"
 #include "vertex/cpu/atomic/_config/capabilities.hpp"

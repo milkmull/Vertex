@@ -3,7 +3,7 @@
 #include <cmath>
 #include <algorithm>
 
-#include "vertex/config/language_config.hpp"
+#include "vertex/config/attributes.hpp"
 #include "vertex/math/core/constants.hpp"
 #include "vertex/math/core/types.hpp"
 

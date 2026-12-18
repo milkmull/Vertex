@@ -2,7 +2,7 @@
 
 #include "vertex/config/cxx_features.hpp"
 #include "vertex/config/feature_detection.hpp"
-#include "vertex/config/types.hpp"
+#include "vertex/core/types.hpp"
 
 namespace vx {
 namespace cstr {

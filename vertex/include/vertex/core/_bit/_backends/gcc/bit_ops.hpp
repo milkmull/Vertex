@@ -1,8 +1,8 @@
 #pragma once
 
-#include "vertex/config/types.hpp"
 #include "vertex/core/_bit/_backends/gcc/caps.hpp"
 #include "vertex/core/_bit/_backends/gcc/intrinsics.hpp"
+#include "vertex/core/types.hpp"
 
 namespace vx {
 namespace bit {
@@ -31,7 +31,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_BYTESWAP_16)
 
-    static inline uint16_t byteswap_16(uint16_t x) noexcept
+    static uint16_t byteswap_16(uint16_t x) noexcept
     {
         return VX_DETAIL_BIT_GCC_BYTESWAP_16(x);
     }
@@ -40,7 +40,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_BYTESWAP_32)
 
-    static inline uint32_t byteswap_32(uint32_t x) noexcept
+    static uint32_t byteswap_32(uint32_t x) noexcept
     {
         return VX_DETAIL_BIT_GCC_BYTESWAP_32(x);
     }
@@ -49,7 +49,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_BYTESWAP_64)
 
-    static inline uint64_t byteswap_64(uint64_t x) noexcept
+    static uint64_t byteswap_64(uint64_t x) noexcept
     {
         return VX_DETAIL_BIT_GCC_BYTESWAP_64(x);
     }
@@ -66,7 +66,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_ROTL_8)
 
-    static inline uint8_t rotl_8(uint8_t x, unsigned int r) noexcept
+    static uint8_t rotl_8(uint8_t x, unsigned int r) noexcept
     {
         return VX_DETAIL_BIT_GCC_ROTL_8(x, r);
     }
@@ -75,7 +75,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_ROTL_16)
 
-    static inline uint16_t rotl_16(uint16_t x, unsigned int r) noexcept
+    static uint16_t rotl_16(uint16_t x, unsigned int r) noexcept
     {
         return VX_DETAIL_BIT_GCC_ROTL_16(x, r);
     }
@@ -84,7 +84,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_ROTL_32)
 
-    static inline uint32_t rotl_32(uint32_t x, unsigned int r) noexcept
+    static uint32_t rotl_32(uint32_t x, unsigned int r) noexcept
     {
         return VX_DETAIL_BIT_GCC_ROTL_32(x, r);
     }
@@ -93,7 +93,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_ROTL_64)
 
-    static inline uint64_t rotl_64(uint64_t x, unsigned int r) noexcept
+    static uint64_t rotl_64(uint64_t x, unsigned int r) noexcept
     {
         return VX_DETAIL_BIT_GCC_ROTL_64(x, r);
     }
@@ -102,7 +102,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_ROTR_8)
 
-    static inline uint8_t rotr_8(uint8_t x, unsigned int r) noexcept
+    static uint8_t rotr_8(uint8_t x, unsigned int r) noexcept
     {
         return VX_DETAIL_BIT_GCC_ROTR_8(x, r);
     }
@@ -111,7 +111,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_ROTR_16)
 
-    static inline uint16_t rotr_16(uint16_t x, unsigned int r) noexcept
+    static uint16_t rotr_16(uint16_t x, unsigned int r) noexcept
     {
         return VX_DETAIL_BIT_GCC_ROTR_16(x, r);
     }
@@ -120,7 +120,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_ROTR_32)
 
-    static inline uint32_t rotr_32(uint32_t x, unsigned int r) noexcept
+    static uint32_t rotr_32(uint32_t x, unsigned int r) noexcept
     {
         return VX_DETAIL_BIT_GCC_ROTR_32(x, r);
     }
@@ -129,7 +129,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_ROTR_64)
 
-    static inline uint64_t rotr_64(uint64_t x, unsigned int r) noexcept
+    static uint64_t rotr_64(uint64_t x, unsigned int r) noexcept
     {
         return VX_DETAIL_BIT_GCC_ROTR_64(x, r);
     }
@@ -146,7 +146,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_POPCOUNT_8)
 
-    static inline int popcount_8(uint8_t x) noexcept
+    static int popcount_8(uint8_t x) noexcept
     {
         return VX_DETAIL_BIT_GCC_POPCOUNT_8(x);
     }
@@ -155,7 +155,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_POPCOUNT_16)
 
-    static inline int popcount_16(uint16_t x) noexcept
+    static int popcount_16(uint16_t x) noexcept
     {
         return VX_DETAIL_BIT_GCC_POPCOUNT_16(x);
     }
@@ -164,7 +164,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_POPCOUNT_32)
 
-    static inline int popcount_32(uint32_t x) noexcept
+    static int popcount_32(uint32_t x) noexcept
     {
         return VX_DETAIL_BIT_GCC_POPCOUNT_32(x);
     }
@@ -173,7 +173,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_POPCOUNT_64)
 
-    static inline int popcount_64(uint64_t x) noexcept
+    static int popcount_64(uint64_t x) noexcept
     {
         return VX_DETAIL_BIT_GCC_POPCOUNT_64(x);
     }
@@ -188,7 +188,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_LOG2_FLOOR_NZ_8)
 
-    static inline int log2_floor_nz_8(uint8_t x) noexcept
+    static int log2_floor_nz_8(uint8_t x) noexcept
     {
         return VX_DETAIL_BIT_GCC_LOG2_FLOOR_NZ_8(x);
     }
@@ -197,7 +197,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_LOG2_FLOOR_NZ_16)
 
-    static inline int log2_floor_nz_16(uint16_t x) noexcept
+    static int log2_floor_nz_16(uint16_t x) noexcept
     {
         return VX_DETAIL_BIT_GCC_LOG2_FLOOR_NZ_16(x);
     }
@@ -206,7 +206,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_LOG2_FLOOR_NZ_32)
 
-    static inline int log2_floor_nz_32(uint32_t x) noexcept
+    static int log2_floor_nz_32(uint32_t x) noexcept
     {
         return VX_DETAIL_BIT_GCC_LOG2_FLOOR_NZ_32(x);
     }
@@ -215,7 +215,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_LOG2_FLOOR_NZ_64)
 
-    static inline int log2_floor_nz_64(uint64_t x) noexcept
+    static int log2_floor_nz_64(uint64_t x) noexcept
     {
         return VX_DETAIL_BIT_GCC_LOG2_FLOOR_NZ_64(x);
     }
@@ -233,7 +233,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_COUNTL_ZERO_NZ_8)
 
-    static inline int countl_zero_nz_8(uint8_t x) noexcept
+    static int countl_zero_nz_8(uint8_t x) noexcept
     {
         return VX_DETAIL_BIT_GCC_COUNTL_ZERO_NZ_8(x);
     }
@@ -242,7 +242,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_COUNTL_ZERO_NZ_16)
 
-    static inline int countl_zero_nz_16(uint16_t x) noexcept
+    static int countl_zero_nz_16(uint16_t x) noexcept
     {
         return VX_DETAIL_BIT_GCC_COUNTL_ZERO_NZ_16(x);
     }
@@ -251,7 +251,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_COUNTL_ZERO_NZ_32)
 
-    static inline int countl_zero_nz_32(uint32_t x) noexcept
+    static int countl_zero_nz_32(uint32_t x) noexcept
     {
         return VX_DETAIL_BIT_GCC_COUNTL_ZERO_NZ_32(x);
     }
@@ -260,7 +260,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_COUNTL_ZERO_NZ_64)
 
-    static inline int countl_zero_nz_64(uint64_t x) noexcept
+    static int countl_zero_nz_64(uint64_t x) noexcept
     {
         return VX_DETAIL_BIT_GCC_COUNTL_ZERO_NZ_64(x);
     }
@@ -269,7 +269,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_COUNTL_ZERO_8)
 
-    static inline int countl_zero_8(uint8_t x) noexcept
+    static int countl_zero_8(uint8_t x) noexcept
     {
         return VX_DETAIL_BIT_GCC_COUNTL_ZERO_8(x);
     }
@@ -278,7 +278,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_COUNTL_ZERO_16)
 
-    static inline int countl_zero_16(uint16_t x) noexcept
+    static int countl_zero_16(uint16_t x) noexcept
     {
         return VX_DETAIL_BIT_GCC_COUNTL_ZERO_16(x);
     }
@@ -287,7 +287,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_COUNTL_ZERO_32)
 
-    static inline int countl_zero_32(uint32_t x) noexcept
+    static int countl_zero_32(uint32_t x) noexcept
     {
         return VX_DETAIL_BIT_GCC_COUNTL_ZERO_32(x);
     }
@@ -296,7 +296,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_COUNTL_ZERO_64)
 
-    static inline int countl_zero_64(uint64_t x) noexcept
+    static int countl_zero_64(uint64_t x) noexcept
     {
         return VX_DETAIL_BIT_GCC_COUNTL_ZERO_64(x);
     }
@@ -312,7 +312,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_COUNTR_ZERO_NZ_8)
 
-    static inline int countr_zero_nz_8(uint8_t x) noexcept
+    static int countr_zero_nz_8(uint8_t x) noexcept
     {
         return VX_DETAIL_BIT_GCC_COUNTR_ZERO_NZ_8(x);
     }
@@ -321,7 +321,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_COUNTR_ZERO_NZ_16)
 
-    static inline int countr_zero_nz_16(uint16_t x) noexcept
+    static int countr_zero_nz_16(uint16_t x) noexcept
     {
         return VX_DETAIL_BIT_GCC_COUNTR_ZERO_NZ_16(x);
     }
@@ -330,7 +330,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_COUNTR_ZERO_NZ_32)
 
-    static inline int countr_zero_nz_32(uint32_t x) noexcept
+    static int countr_zero_nz_32(uint32_t x) noexcept
     {
         return VX_DETAIL_BIT_GCC_COUNTR_ZERO_NZ_32(x);
     }
@@ -339,7 +339,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_COUNTR_ZERO_NZ_64)
 
-    static inline int countr_zero_nz_64(uint64_t x) noexcept
+    static int countr_zero_nz_64(uint64_t x) noexcept
     {
         return VX_DETAIL_BIT_GCC_COUNTR_ZERO_NZ_64(x);
     }
@@ -348,7 +348,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_COUNTR_ZERO_8)
 
-    static inline int countr_zero_8(uint8_t x) noexcept
+    static int countr_zero_8(uint8_t x) noexcept
     {
         return VX_DETAIL_BIT_GCC_COUNTR_ZERO_8(x);
     }
@@ -357,7 +357,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_COUNTR_ZERO_16)
 
-    static inline int countr_zero_16(uint16_t x) noexcept
+    static int countr_zero_16(uint16_t x) noexcept
     {
         return VX_DETAIL_BIT_GCC_COUNTR_ZERO_16(x);
     }
@@ -366,7 +366,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_COUNTR_ZERO_32)
 
-    static inline int countr_zero_32(uint32_t x) noexcept
+    static int countr_zero_32(uint32_t x) noexcept
     {
         return VX_DETAIL_BIT_GCC_COUNTR_ZERO_32(x);
     }
@@ -375,7 +375,7 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_COUNTR_ZERO_64)
 
-    static inline int countr_zero_64(uint64_t x) noexcept
+    static int countr_zero_64(uint64_t x) noexcept
     {
         return VX_DETAIL_BIT_GCC_COUNTR_ZERO_64(x);
     }
@@ -398,12 +398,12 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_LOG2_FLOOR_NZ_8)
 
-    static inline uint8_t bit_floor_nz_8(uint8_t x) noexcept
+    static uint8_t bit_floor_nz_8(uint8_t x) noexcept
     {
         return static_cast<uint8_t>(1u << Derived::log2_floor_nz_8(x));
     }
 
-    static inline uint8_t bit_ceil_nz_8(uint8_t x) noexcept
+    static uint8_t bit_ceil_nz_8(uint8_t x) noexcept
     {
         const unsigned int m = x - 1u;
         return m == 0u ? static_cast<uint8_t>(1) : static_cast<uint8_t>(2u << Derived::log2_floor_nz_8(static_cast<uint8_t>(m)));
@@ -413,12 +413,12 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_LOG2_FLOOR_NZ_16)
 
-    static inline uint16_t bit_floor_nz_16(uint16_t x) noexcept
+    static uint16_t bit_floor_nz_16(uint16_t x) noexcept
     {
         return static_cast<uint16_t>(1u << Derived::log2_floor_nz_16(x));
     }
 
-    static inline uint16_t bit_ceil_nz_16(uint16_t x) noexcept
+    static uint16_t bit_ceil_nz_16(uint16_t x) noexcept
     {
         const unsigned int m = x - 1u;
         return m == 0u ? static_cast<uint16_t>(1) : static_cast<uint16_t>(2u << Derived::log2_floor_nz_16(static_cast<uint16_t>(m)));
@@ -428,12 +428,12 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_LOG2_FLOOR_NZ_32)
 
-    static inline uint32_t bit_floor_nz_32(uint32_t x) noexcept
+    static uint32_t bit_floor_nz_32(uint32_t x) noexcept
     {
         return static_cast<uint32_t>(1u) << Derived::log2_floor_nz_32(x);
     }
 
-    static inline uint32_t bit_ceil_nz_32(uint32_t x) noexcept
+    static uint32_t bit_ceil_nz_32(uint32_t x) noexcept
     {
         const uint32_t m = x - 1u;
         return m == 0u ? static_cast<uint32_t>(1) : (static_cast<uint32_t>(2u) << Derived::log2_floor_nz_32(m));
@@ -443,12 +443,12 @@ struct bit_ops_gcc : public Base
 
 #if defined(VX_DETAIL_BIT_GCC_LOG2_FLOOR_NZ_64)
 
-    static inline uint64_t bit_floor_nz_64(uint64_t x) noexcept
+    static uint64_t bit_floor_nz_64(uint64_t x) noexcept
     {
         return static_cast<uint64_t>(1u) << Derived::log2_floor_nz_64(x);
     }
 
-    static inline uint64_t bit_ceil_nz_64(uint64_t x) noexcept
+    static uint64_t bit_ceil_nz_64(uint64_t x) noexcept
     {
         const uint64_t m = x - 1ull;
         return m == 0ull ? static_cast<uint64_t>(1) : (static_cast<uint64_t>(2u) << Derived::log2_floor_nz_64(m));

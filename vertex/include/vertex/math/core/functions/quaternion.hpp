@@ -216,53 +216,28 @@ VX_FORCE_INLINE constexpr vec<3, T> rotate(
 template <typename T, VX_MATH_REQ_FLOAT(T)>
 VX_FORCE_INLINE constexpr quat_t<T> rotate_between(
     const vec<3, T>& from,
-    const vec<3, T>& to
-) noexcept
+    const vec<3, T>& to) noexcept
 {
-    // (assume from and to are normalized)
+    // assumes from and to are normalized
+    const vec<3, T> sum = from + to;
+    const T len = length(sum);
 
-    const T cosa = dot(from, to);
-
-    if (cosa > static_cast<T>(1) - constants<T>::epsilon)
+    // opposite, to within rounding noise
+    if (len <= constants<T>::epsilon)
     {
-        // In this case, both vectors are pointing in the
-        // same direction. We can return the identity
-        // quaternion (no rotation).
-        return quat_t<T>::identity();
-    }
-
-    if (cosa < static_cast<T>(-1) + constants<T>::epsilon)
-    {
-        // The vectors are pointing in exactly opposite directions.
-        // In this case, there are infinitely many valid rotation axes — any axis orthogonal to the vector is valid.
-        // To choose a stable one, we attempt to generate an orthogonal axis by crossing with a reference vector.
-        // We try the Z axis first; if it's parallel to 'from', we fall back to the X axis.
-        // The resulting axis is guaranteed to be orthogonal and used to construct a 180-degree rotation.
-
-        constexpr vec<3, T> z(static_cast<T>(0), static_cast<T>(0), static_cast<T>(1));
-        constexpr vec<3, T> x(static_cast<T>(1), static_cast<T>(0), static_cast<T>(0));
+        const vec<3, T> z(T(0), T(0), T(1));
+        const vec<3, T> x(T(1), T(0), T(0));
 
         vec<3, T> axis = cross(z, from);
         if (length_squared(axis) < constants<T>::epsilon)
         {
-            // bad luck, they were parallel, try again!
             axis = cross(x, from);
         }
-
         return axis_angle(normalize(axis), constants<T>::pi);
     }
 
-    const vec<3, T> axis = cross(from, to);
-
-    const T s = sqrt((static_cast<T>(1) + cosa) * static_cast<T>(2));
-    const T invs = static_cast<T>(1) / s;
-
-    return quat_t<T>(
-        s * static_cast<T>(0.5),
-        axis.x * invs,
-        axis.y * invs,
-        axis.z * invs
-    );
+    const vec<3, T> half = sum / len;
+    return normalize(quat_t<T>(dot(from, half), cross(from, half)));
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -276,7 +251,7 @@ VX_FORCE_INLINE constexpr bool equivalent_rotation(
     const T epsilon = constants<T>::epsilon
 ) noexcept
 {
-    return abs(dot(a, b)) > static_cast<T>(1) - epsilon;
+    return abs(dot(a, b)) >= static_cast<T>(1) - epsilon;
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -334,25 +309,6 @@ VX_FORCE_INLINE constexpr quat_t<T> slerp(
         // to avoid dividing by 0 later since acos(1) == sin(0) == 0.
 
         const quat_t<T> qt = (xsign * x) * (static_cast<T>(1) - t) + y * t;
-        return normalize(qt);
-    }
-
-    if (cos_half_theta <= constants<T>::epsilon)
-    {
-        // If theta is 180 degrees (cos_half_theta is about 0) we can
-        // rotate about any axis normal to either quaternion.
-        // In this edge case, slerp becomes numerically unstable due to
-        // division by sin(theta), where theta ~= pi and sin(pi) ~= 0.
-        // Although a true spherical interpolation is ambiguous
-        // (infinitely many shortest arcs), linear interpolation
-        // followed by normalization provides a valid and practical
-        // midpoint rotation.
-
-        // In both cases—when the quaternions are nearly identical or
-        // exactly opposite—lerp followed by normalize offers a stable,
-        // simple, and sufficiently accurate approximation of slerp.
-
-        const quat_t<T> qt = (x + y) * 0.5f;
         return normalize(qt);
     }
 

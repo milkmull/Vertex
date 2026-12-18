@@ -9,119 +9,75 @@ namespace detail {
 struct math_ops_generic
 {
     //=========================================================================
-    // Rounding
-    //=========================================================================
-
-    static inline float ceilf(float x) noexcept
-    {
-        return std::ceil(x);
-    }
-
-    static inline double ceild(double x) noexcept
-    {
-        return std::ceil(x);
-    }
-
-    static inline float floorf(float x) noexcept
-    {
-        return std::floor(x);
-    }
-
-    static inline double floord(double x) noexcept
-    {
-        return std::floor(x);
-    }
-
-    static inline float truncf(float x) noexcept
-    {
-        return std::trunc(x);
-    }
-
-    static inline double truncd(double x) noexcept
-    {
-        return std::trunc(x);
-    }
-
-    static inline float roundf(float x) noexcept
-    {
-        return std::round(x);
-    }
-
-    static inline double roundd(double x) noexcept
-    {
-        return std::round(x);
-    }
-
-    //=========================================================================
     // Basic
     //=========================================================================
 
-    static inline float fabsf(float x) noexcept
+    static float absf(float x) noexcept
     {
         return std::fabs(x);
     }
 
-    static inline double fabsd(double x) noexcept
+    static double absd(double x) noexcept
     {
         return std::fabs(x);
     }
 
-    static inline float fmodf(float x, float y) noexcept
+    static float fmodf(float x, float y) noexcept
     {
         return std::fmod(x, y);
     }
 
-    static inline double fmodd(double x, double y) noexcept
+    static double fmodd(double x, double y) noexcept
     {
         return std::fmod(x, y);
     }
 
-    static inline float remainderf(float x, float y) noexcept
+    static float remainderf(float x, float y) noexcept
     {
         return std::remainder(x, y);
     }
 
-    static inline double remainderd(double x, double y) noexcept
+    static double remainderd(double x, double y) noexcept
     {
         return std::remainder(x, y);
     }
 
-    static inline float fmaf(float x, float y, float z) noexcept
+    static float fmaf(float x, float y, float z) noexcept
     {
         return std::fma(x, y, z);
     }
 
-    static inline double fmad(double x, double y, double z) noexcept
+    static double fmad(double x, double y, double z) noexcept
     {
         return std::fma(x, y, z);
     }
 
-    static inline float fminf(float x, float y) noexcept
-    {
-        return std::fmin(x, y);
-    }
-
-    static inline double fmind(double x, double y) noexcept
-    {
-        return std::fmin(x, y);
-    }
-
-    static inline float fmaxf(float x, float y) noexcept
+    static float maxf(float x, float y) noexcept
     {
         return std::fmax(x, y);
     }
 
-    static inline double fmaxd(double x, double y) noexcept
+    static double maxd(double x, double y) noexcept
     {
         return std::fmax(x, y);
     }
 
-    static inline float copysignf(float x, float y) noexcept
+    static float minf(float x, float y) noexcept
+    {
+        return std::fmin(x, y);
+    }
+
+    static double mind(double x, double y) noexcept
+    {
+        return std::fmin(x, y);
+    }
+
+    static float copysignf(float x, float y) noexcept
     {
         return std::copysign(x, y);
     }
 
-    static inline double copysignd(double x, double y) noexcept
+    static double copysignd(double x, double y) noexcept
     {
         return std::copysign(x, y);
     }
@@ -130,86 +86,116 @@ struct math_ops_generic
     // Exponential and logarithmic
     //=========================================================================
 
-    static inline float expf(float x) noexcept
+    static float expf(float x) noexcept
     {
         return std::exp(x);
     }
 
-    static inline double expd(double x) noexcept
+    static double expd(double x) noexcept
     {
         return std::exp(x);
     }
 
-    static inline float exp2f(float x) noexcept
+    static float exp2f(float x) noexcept
     {
         return std::exp2(x);
     }
 
-    static inline double exp2d(double x) noexcept
+    static double exp2d(double x) noexcept
     {
         return std::exp2(x);
     }
 
-    static inline float logf(float x) noexcept
+    static float expm1f(float x) noexcept
+    {
+        return std::expm1(x);
+    }
+
+    static double expm1d(double x) noexcept
+    {
+        return std::expm1(x);
+    }
+
+    static float logf(float x) noexcept
     {
         return std::log(x);
     }
 
-    static inline double logd(double x) noexcept
+    static double logd(double x) noexcept
     {
         return std::log(x);
     }
 
-    static inline float log2f(float x) noexcept
+    static float log2f(float x) noexcept
     {
         return std::log2(x);
     }
 
-    static inline double log2d(double x) noexcept
+    static double log2d(double x) noexcept
     {
         return std::log2(x);
     }
 
-    static inline float log10f(float x) noexcept
+    static float log10f(float x) noexcept
     {
         return std::log10(x);
     }
 
-    static inline double log10d(double x) noexcept
+    static double log10d(double x) noexcept
     {
         return std::log10(x);
+    }
+
+    static float log1pf(float x) noexcept
+    {
+        return std::log1p(x);
+    }
+
+    static double log1pd(double x) noexcept
+    {
+        return std::log1p(x);
     }
 
     //=========================================================================
     // Power
     //=========================================================================
 
-    static inline float powf(float x, float y) noexcept
+    static float powf(float x, float y) noexcept
     {
         return std::pow(x, y);
     }
 
-    static inline double powd(double x, double y) noexcept
+    static double powd(double x, double y) noexcept
     {
         return std::pow(x, y);
     }
 
-    static inline float sqrtf(float x) noexcept
+    static float sqrtf(float x) noexcept
     {
         return std::sqrt(x);
     }
 
-    static inline double sqrtd(double x) noexcept
+    static double sqrtd(double x) noexcept
     {
         return std::sqrt(x);
     }
 
-    static inline float hypotf(float x, float y) noexcept
+    static float cbrtf(float x) noexcept
+    {
+        return std::cbrt(x);
+    }
+
+    static double cbrtd(double x) noexcept
+    {
+        return std::cbrt(x);
+    }
+
+    static float hypotf(float x, float y) noexcept
     {
         return std::hypot(x, y);
     }
 
-    static inline double hypotd(double x, double y) noexcept
+    static double hypotd(double x, double y) noexcept
     {
         return std::hypot(x, y);
     }
@@ -218,72 +204,72 @@ struct math_ops_generic
     // Trigonometric
     //=========================================================================
 
-    static inline float sinf(float x) noexcept
+    static float sinf(float x) noexcept
     {
         return std::sin(x);
     }
 
-    static inline double sind(double x) noexcept
+    static double sind(double x) noexcept
     {
         return std::sin(x);
     }
 
-    static inline float cosf(float x) noexcept
+    static float cosf(float x) noexcept
     {
         return std::cos(x);
     }
 
-    static inline double cosd(double x) noexcept
+    static double cosd(double x) noexcept
     {
         return std::cos(x);
     }
 
-    static inline float tanf(float x) noexcept
+    static float tanf(float x) noexcept
     {
         return std::tan(x);
     }
 
-    static inline double tand(double x) noexcept
+    static double tand(double x) noexcept
     {
         return std::tan(x);
     }
 
-    static inline float asinf(float x) noexcept
+    static float asinf(float x) noexcept
     {
         return std::asin(x);
     }
 
-    static inline double asind(double x) noexcept
+    static double asind(double x) noexcept
     {
         return std::asin(x);
     }
 
-    static inline float acosf(float x) noexcept
+    static float acosf(float x) noexcept
     {
         return std::acos(x);
     }
 
-    static inline double acosd(double x) noexcept
+    static double acosd(double x) noexcept
     {
         return std::acos(x);
     }
 
-    static inline float atanf(float x) noexcept
+    static float atanf(float x) noexcept
     {
         return std::atan(x);
     }
 
-    static inline double atand(double x) noexcept
+    static double atand(double x) noexcept
     {
         return std::atan(x);
     }
 
-    static inline float atan2f(float x, float y) noexcept
+    static float atan2f(float x, float y) noexcept
     {
         return std::atan2(x, y);
     }
 
-    static inline double atan2d(double x, double y) noexcept
+    static double atan2d(double x, double y) noexcept
     {
         return std::atan2(x, y);
     }
@@ -292,96 +278,140 @@ struct math_ops_generic
     // Hyperbolic
     //=========================================================================
 
-    static inline float sinhf(float x) noexcept
+    static float sinhf(float x) noexcept
     {
         return std::sinh(x);
     }
 
-    static inline double sinhd(double x) noexcept
+    static double sinhd(double x) noexcept
     {
         return std::sinh(x);
     }
 
-    static inline float coshf(float x) noexcept
+    static float coshf(float x) noexcept
     {
         return std::cosh(x);
     }
 
-    static inline double coshd(double x) noexcept
+    static double coshd(double x) noexcept
     {
         return std::cosh(x);
     }
 
-    static inline float tanhf(float x) noexcept
+    static float tanhf(float x) noexcept
     {
         return std::tanh(x);
     }
 
-    static inline double tanhd(double x) noexcept
+    static double tanhd(double x) noexcept
     {
         return std::tanh(x);
     }
 
-    static inline float asinhf(float x) noexcept
+    static float asinhf(float x) noexcept
     {
         return std::asinh(x);
     }
 
-    static inline double asinhd(double x) noexcept
+    static double asinhd(double x) noexcept
     {
         return std::asinh(x);
     }
 
-    static inline float acoshf(float x) noexcept
+    static float acoshf(float x) noexcept
     {
         return std::acosh(x);
     }
 
-    static inline double acoshd(double x) noexcept
+    static double acoshd(double x) noexcept
     {
         return std::acosh(x);
     }
 
-    static inline float atanhf(float x) noexcept
+    static float atanhf(float x) noexcept
     {
         return std::atanh(x);
     }
 
-    static inline double atanhd(double x) noexcept
+    static double atanhd(double x) noexcept
     {
         return std::atanh(x);
+    }
+
+    //=========================================================================
+    // Rounding
+    //=========================================================================
+
+    static float ceilf(float x) noexcept
+    {
+        return std::ceil(x);
+    }
+
+    static double ceild(double x) noexcept
+    {
+        return std::ceil(x);
+    }
+
+    static float floorf(float x) noexcept
+    {
+        return std::floor(x);
+    }
+
+    static double floord(double x) noexcept
+    {
+        return std::floor(x);
+    }
+
+    static float truncf(float x) noexcept
+    {
+        return std::trunc(x);
+    }
+
+    static double truncd(double x) noexcept
+    {
+        return std::trunc(x);
+    }
+
+    static float roundf(float x) noexcept
+    {
+        return std::round(x);
+    }
+
+    static double roundd(double x) noexcept
+    {
+        return std::round(x);
     }
 
     //=========================================================================
     // Decomposition
     //=========================================================================
 
-    static inline float frexpf(float x, int* exp) noexcept
+    static float frexpf(float x, int* exp) noexcept
     {
         return std::frexp(x, exp);
     }
 
-    static inline double frexpd(double x, int* exp) noexcept
+    static double frexpd(double x, int* exp) noexcept
     {
         return std::frexp(x, exp);
     }
 
-    static inline float ldexpf(float x, int exp) noexcept
+    static float ldexpf(float x, int exp) noexcept
     {
         return std::ldexp(x, exp);
     }
 
-    static inline double ldexpd(double x, int exp) noexcept
+    static double ldexpd(double x, int exp) noexcept
     {
         return std::ldexp(x, exp);
     }
 
-    static inline float modff(float x, float* iptr) noexcept
+    static float modff(float x, float* iptr) noexcept
     {
         return std::modf(x, iptr);
     }
 
-    static inline double modfd(double x, double* iptr) noexcept
+    static double modfd(double x, double* iptr) noexcept
     {
         return std::modf(x, iptr);
     }
@@ -390,52 +420,42 @@ struct math_ops_generic
     // Classification
     //=========================================================================
 
-    static inline bool isnanf(float x) noexcept
-    {
-        return std::isnan(x);
-    }
-
-    static inline bool isnand(double x) noexcept
-    {
-        return std::isnan(x);
-    }
-
-    static inline bool isinff(float x) noexcept
+    static bool isinff(float x) noexcept
     {
         return std::isinf(x);
     }
 
-    static inline bool isinfd(double x) noexcept
+    static bool isinfd(double x) noexcept
     {
         return std::isinf(x);
     }
 
-    static inline bool isfinitef(float x) noexcept
+    static bool isfinitef(float x) noexcept
     {
         return std::isfinite(x);
     }
 
-    static inline bool isfinited(double x) noexcept
+    static bool isfinited(double x) noexcept
     {
         return std::isfinite(x);
     }
 
-    static inline bool isnormalf(float x) noexcept
+    static bool isnanf(float x) noexcept
     {
-        return std::isnormal(x);
+        return std::isnan(x);
     }
 
-    static inline bool isnormald(double x) noexcept
+    static bool isnand(double x) noexcept
     {
-        return std::isnormal(x);
+        return std::isnan(x);
     }
 
-    static inline bool signbitf(float x) noexcept
+    static bool signbitf(float x) noexcept
     {
         return std::signbit(x);
     }
 
-    static inline bool signbitd(double x) noexcept
+    static bool signbitd(double x) noexcept
     {
         return std::signbit(x);
     }
@@ -444,64 +464,54 @@ struct math_ops_generic
     // Comparison
     //=========================================================================
 
-    static inline bool isgreaterf(float x, float y) noexcept
+    static bool isgreaterf(float x, float y) noexcept
     {
         return std::isgreater(x, y);
     }
 
-    static inline bool isgreaterd(double x, double y) noexcept
+    static bool isgreaterd(double x, double y) noexcept
     {
         return std::isgreater(x, y);
     }
 
-    static inline bool isgreaterequalf(float x, float y) noexcept
+    static bool isgreaterequalf(float x, float y) noexcept
     {
         return std::isgreaterequal(x, y);
     }
 
-    static inline bool isgreaterequald(double x, double y) noexcept
+    static bool isgreaterequald(double x, double y) noexcept
     {
         return std::isgreaterequal(x, y);
     }
 
-    static inline bool islessf(float x, float y) noexcept
+    static bool islessf(float x, float y) noexcept
     {
         return std::isless(x, y);
     }
 
-    static inline bool islessd(double x, double y) noexcept
+    static bool islessd(double x, double y) noexcept
     {
         return std::isless(x, y);
     }
 
-    static inline bool islessequalf(float x, float y) noexcept
+    static bool islessequalf(float x, float y) noexcept
     {
         return std::islessequal(x, y);
     }
 
-    static inline bool islessequald(double x, double y) noexcept
+    static bool islessequald(double x, double y) noexcept
     {
         return std::islessequal(x, y);
     }
 
-    static inline bool islessgreaterf(float x, float y) noexcept
+    static bool islessgreaterf(float x, float y) noexcept
     {
         return std::islessgreater(x, y);
     }
 
-    static inline bool islessgreaterd(double x, double y) noexcept
+    static bool islessgreaterd(double x, double y) noexcept
     {
         return std::islessgreater(x, y);
-    }
-
-    static inline bool isunorderedf(float x, float y) noexcept
-    {
-        return std::isunordered(x, y);
-    }
-
-    static inline bool isunorderedd(double x, double y) noexcept
-    {
-        return std::isunordered(x, y);
     }
 };
 
