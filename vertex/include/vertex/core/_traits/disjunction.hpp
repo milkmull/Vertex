@@ -18,9 +18,5 @@ template <typename T, typename... U>
 struct disjunction<T, U...> : conditional<bool(T::value), T, disjunction<U...>>::type
 {};
 
-template <typename T, typename U>
-struct disjunction : conditional<bool(T::value), T, U>::type
-{};
-
 } // namespace traits
 } // namespace vx

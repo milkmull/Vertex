@@ -4,15 +4,10 @@
 
 #include "vertex/config/attributes.hpp"
 #include "vertex/config/build.hpp"
-#include "vertex/config/intrinsics.hpp"
 #include "vertex/config/os.hpp"
+#include "vertex/core/termination.hpp"
 #include "vertex/os/error_code.hpp"
 #include "vertex/os/stream.hpp"
-
-// for __fastfail on windows
-#if defined(_MSC_VER)
-    #include <intrin.h>
-#endif
 
 namespace vx {
 namespace err {
@@ -53,33 +48,6 @@ VX_API void fatal_print(
     const int64_t ec,
     const char* msg,
     const error_site& site) noexcept;
-
-/**
- * @brief Terminates the process immediately.
- *
- * Used when execution cannot safely continue after an unrecoverable error.
- */
-VX_NO_RETURN inline void abort() noexcept
-{
-    std::abort();
-}
-
-/**
- * @brief Immediately terminates execution using a compiler/platform trap.
- *
- * Used for internal failures and violated invariants where continuing
- * execution is not valid. When supported, this produces a hard trap that
- * can be caught by a debugger or crash handler.
- */
-VX_NO_RETURN inline void fast_fail() noexcept
-{
-    VX_GENERATE_TRAP();
-}
-
-VX_NO_RETURN inline void unreachable() noexcept
-{
-    VX_UNREACHABLE();
-}
 
 //=============================================================================
 // error macros

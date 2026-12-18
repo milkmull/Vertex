@@ -2,9 +2,9 @@
 
 #include "vertex/core/_traits/bool_constant.hpp"
 #include "vertex/core/_traits/declval.hpp"
-#include "vertex/core/_util/invoke_helpers.hpp"
 #include "vertex/core/_traits/invoke_result.hpp"
 #include "vertex/core/_traits/is_invocable.hpp"
+#include "vertex/core/_util/invoke_helpers.hpp"
 
 namespace vx {
 namespace traits {
@@ -26,7 +26,13 @@ struct is_nothrow_invocable_probe
 template <typename Ret, typename Fn, typename... Args>
 struct is_nothrow_invocable_object
 {
-    using type = bool_constant<is_invocable_object<invoke_result<Fn, Args...>, Ret>::nothrow_type::value&& decltype(is_nothrow_invocable_probe::test<Fn, Args...>(0))::value>;
+    using call_type = decltype(is_nothrow_invocable_probe::test<Fn, Args...>(0));
+
+    using type = bool_constant<
+        is_invocable_object<
+            invoke_result<Fn, Args...>,
+            Ret>::nothrow_type::value &&
+        call_type::value>;
 };
 
 template <typename Ret, typename Fn, typename... Args>

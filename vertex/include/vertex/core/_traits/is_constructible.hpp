@@ -1,13 +1,14 @@
 #pragma once
 
 #include "vertex/core/_traits/bool_constant.hpp"
-#include "vertex/core/_traits/intrinsics.hpp"
+#include "vertex/core/_traits/_detail/intrinsics.hpp"
 #include "vertex/core/_traits/is_complete_or_exempt.hpp"
 #include "vertex/core/_traits/is_reference.hpp"
 
 #if !defined(VX_DETAIL_TRAITS_IS_CONSTRUCTIBLE)
     #include "vertex/core/_traits/declval.hpp"
     #include "vertex/core/_traits/is_destructible.hpp"
+    #include "vertex/core/_traits/result_types.hpp"
 #endif
 
 namespace vx {
@@ -42,10 +43,10 @@ struct is_constructible_ref<T, Arg>
     static void ref_aux(U);
 
     template <typename U, typename = decltype(ref_aux<U>(declval<Arg>()))>
-    static true_type test(int);
+    static success_type<T> test(int);
 
     template <typename>
-    static false_type test(...);
+    static failure_type test(...);
 
     using type = decltype(test<T>(0));
 };
@@ -62,10 +63,10 @@ template <typename T, typename... Args>
 struct is_constructible_new_probe
 {
     template <typename U, typename = decltype(::new U(declval<Args>()...))>
-    static true_type test(int);
+    static success_type<T> test(int);
 
     template <typename>
-    static false_type test(...);
+    static failure_type test(...);
 
     using type = decltype(test<T>(0));
 };

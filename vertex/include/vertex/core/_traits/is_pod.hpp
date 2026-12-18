@@ -1,7 +1,7 @@
 #pragma once
 
 #include "vertex/core/_traits/bool_constant.hpp"
-#include "vertex/core/_traits/intrinsics.hpp"
+#include "vertex/core/_traits/_detail/intrinsics.hpp"
 #include "vertex/core/_traits/is_scalar.hpp"
 #include "vertex/core/_traits/is_void.hpp"
 #include "vertex/core/types.hpp"
@@ -10,10 +10,6 @@ namespace vx {
 namespace traits {
 
 #if defined(VX_DETAIL_TRAITS_IS_POD)
-
-template <typename T>
-struct is_pod : public bool_constant<VX_DETAIL_TRAITS_IS_POD(T)>
-{};
 
 template <typename T>
 struct is_pod : public bool_constant<is_scalar<T>::value || is_void<T>::value || VX_DETAIL_TRAITS_IS_POD(T)>

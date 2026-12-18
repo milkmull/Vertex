@@ -34,7 +34,7 @@ namespace vx {
 namespace traits {
 
 template <typename T>
-struct is_function : public bool_constant<!detail::is_const<const T>::value && !detail::is_reference<T>::value>
+struct is_function : public bool_constant<!is_const<const T>::value && !is_reference<T>::value>
 {};
 
 } // namespace traits

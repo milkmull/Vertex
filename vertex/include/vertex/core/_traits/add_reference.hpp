@@ -11,13 +11,13 @@ namespace detail {
 template <typename T>
 struct add_reference_impl
 {
-    typedef T& type;
+    using type = T&;
 };
 
 template <typename T>
 struct add_reference_impl<T&&>
 {
-    typedef T&& type;
+    using type = T&&;
 };
 
 } // namespace detail

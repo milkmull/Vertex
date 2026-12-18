@@ -9,22 +9,22 @@
 namespace vx {
 namespace traits {
 
-template <typename T, typename U>
+template <typename From, typename To>
 struct copy_cv
 {
 private:
 
-    using CT = typename conditional<is_const<U>::value, typename add_const<T>::type, T>::type;
+    using CT = typename conditional<is_const<From>::value, typename add_const<To>::type, To>::type;
 
 public:
 
-    using type = typename conditional<is_volatile<U>::value, typename add_volatile<CT>::type, CT>::type;
+    using type = typename conditional<is_volatile<From>::value, typename add_volatile<CT>::type, CT>::type;
 };
 
 //==============================================================================
 
-template <typename T, typename U>
-using copy_cv_t = typename copy_cv<T, U>::type;
+template <typename From, typename To>
+using copy_cv_t = typename copy_cv<From, To>::type;
 
 } // namespace traits
 } // namespace vx

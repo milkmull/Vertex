@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vertex/core/_traits/intrinsics.hpp"
+#include "vertex/core/_traits/_detail/intrinsics.hpp"
 #include "vertex/core/types.hpp"
 
 namespace vx {
@@ -8,7 +8,12 @@ namespace traits {
 
 template <typename T, T... I>
 struct integer_sequence
-{};
+{
+    static constexpr size_t size() noexcept
+    {
+        return sizeof...(I);
+    }
+};
 
 template <size_t... I>
 using index_sequence = integer_sequence<size_t, I...>;

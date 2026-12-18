@@ -1,9 +1,5 @@
 #pragma once
 
-#include "vertex/core/_traits/bool_constant.hpp"
-#include "vertex/core/_traits/is_integral.hpp"
-#include "vertex/core/_traits/is_floating_point.hpp"
-
 namespace vx {
 namespace traits {
 

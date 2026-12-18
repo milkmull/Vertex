@@ -2,6 +2,7 @@
 
 #include "vertex/core/_traits/bool_constant.hpp"
 #include "vertex/core/_traits/is_function.hpp"
+#include "vertex/core/types.hpp"
 
 namespace vx {
 namespace traits {
@@ -12,7 +13,7 @@ namespace detail {
 // failure. cv-qualifiers do not change the answer, so no cv handling is needed.
 struct is_complete_probe
 {
-    template <typename T, typename = decltype(sizeof(T))>
+    template <typename T, size_t = sizeof(T)>
     static true_type test(int);
 
     template <typename>

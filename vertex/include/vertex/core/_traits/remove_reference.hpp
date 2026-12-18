@@ -36,24 +36,6 @@ struct remove_reference<T&>
     using type = T;
 };
 
-template <typename T>
-struct remove_reference<T& const>
-{
-    using type = T;
-};
-
-template <typename T>
-struct remove_reference<T& volatile>
-{
-    using type = T;
-};
-
-template <typename T>
-struct remove_reference<T& const volatile>
-{
-    using type = T;
-};
-
 //==============================================================================
 
 template <typename T>

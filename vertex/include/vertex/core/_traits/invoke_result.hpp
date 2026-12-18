@@ -2,6 +2,7 @@
 
 #include "vertex/core/_traits/declval.hpp"
 #include "vertex/core/_util/invoke_helpers.hpp"
+#include "vertex/core/_traits/result_types.hpp"
 
 namespace vx {
 namespace traits {
@@ -20,10 +21,10 @@ struct invoke_result_check
 struct invoke_result_probe
 {
     template <typename Fn, typename... Args>
-    static ::vx::detail::invoke_detail::success_type<decltype(invoke_impl(::vx::detail::invoke_detail::invoke_tag_t<Fn, Args...>(), declval<Fn>(), declval<Args>()...))> test(int);
+    static success_type<decltype(invoke_impl(::vx::detail::invoke_detail::invoke_tag_t<Fn, Args...>(), declval<Fn>(), declval<Args>()...))> test(int);
 
     template <typename...>
-    static ::vx::detail::invoke_detail::failure_type test(...);
+    static failure_type test(...);
 };
 
 template <typename Fn, typename... Args>

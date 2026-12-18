@@ -10,6 +10,7 @@
 #include "vertex/core/_traits/is_same.hpp"
 #include "vertex/core/_traits/is_void.hpp"
 #include "vertex/core/_traits/remove_cv_ref.hpp"
+#include "vertex/core/_traits/result_types.hpp"
 
 namespace vx {
 namespace detail {
@@ -40,19 +41,6 @@ struct invoke_args_ok : traits::true_type
 
 template <typename T, typename... Ts>
 struct invoke_args_ok<T, Ts...> : traits::bool_constant<invoke_arg_ok<T>::value && invoke_args_ok<Ts...>::value>
-{};
-
-//------------------------------------------------------------------------------
-// Result carriers (no ::type on failure is what makes invoke_result SFINAE-friendly)
-//------------------------------------------------------------------------------
-
-template <typename T>
-struct success_type
-{
-    using type = T;
-};
-
-struct failure_type
 {};
 
 //------------------------------------------------------------------------------

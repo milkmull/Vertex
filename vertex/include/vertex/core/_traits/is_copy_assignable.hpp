@@ -1,26 +1,16 @@
 #pragma once
 
-#include "vertex/core/_traits/bool_constant.hpp"
-#include "vertex/core/_traits/intrinsics.hpp"
+#include "vertex/core/_traits/is_assignable.hpp"
+#include "vertex/core/_traits/add_const.hpp"
+#include "vertex/core/_traits/add_lvalue_reference.hpp"
 
 namespace vx {
 namespace traits {
 
-#if defined(VX_DETAIL_TRAITS_IS_TRIVIALLY_COPYABLE)
-
 template <typename T>
-struct is_trivially_copyable : public bool_constant<VX_DETAIL_TRAITS_IS_TRIVIALLY_COPYABLE(T)>
+struct is_copy_assignable : is_assignable<typename add_lvalue_reference<T>::type, typename add_lvalue_reference<typename add_const<T>::type>::type>
 {};
 
-#else
-
-template <typename T>
-struct is_trivially_copyable
-{
-    static_assert(always_false<T>::value, "no is_trivially_copyable available");
-};
-
-#endif
 
 } // namespace traits
 } // namespace vx

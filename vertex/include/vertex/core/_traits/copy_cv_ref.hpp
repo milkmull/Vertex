@@ -7,16 +7,16 @@
 namespace vx {
 namespace traits {
 
-template <class T, class U>
+template <typename From, typename To>
 struct copy_cv_ref
 {
-    using type = typename copy_reference<typename copy_cv<T, typename remove_reference<U>::type>::type, U>::type;
+    using type = typename copy_reference<From, typename copy_cv<typename remove_reference<From>::type, To>::type>::type;
 };
 
 //==============================================================================
 
-template <class T, class U>
-using copy_cv_ref_t = typename copy_cv_ref<T, U>::type;
+template <typename From, typename To>
+using copy_cv_ref_t = typename copy_cv_ref<From, To>::type;
 
 } // namespace traits
 } // namespace vx

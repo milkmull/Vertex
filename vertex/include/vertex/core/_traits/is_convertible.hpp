@@ -1,8 +1,8 @@
 #pragma once
 
 #include "vertex/core/_traits/bool_constant.hpp"
+#include "vertex/core/_traits/_detail/intrinsics.hpp"
 #include "vertex/core/_traits/is_complete_or_exempt.hpp"
-#include "vertex/core/_traits/intrinsics.hpp"
 // The MSVC intrinsic mapping refers to is_function and is_same.
 #include "vertex/core/_traits/is_function.hpp"
 #include "vertex/core/_traits/is_same.hpp"
@@ -11,6 +11,7 @@
     #include "vertex/core/_traits/declval.hpp"
     #include "vertex/core/_traits/is_array.hpp"
     #include "vertex/core/_traits/is_void.hpp"
+    #include "vertex/core/_traits/result_types.hpp"
 #endif
 
 namespace vx {
@@ -35,7 +36,7 @@ struct is_convertible_check
 template <typename From, typename To, bool = is_void<From>::value || is_function<To>::value || is_array<To>::value>
 struct is_convertible_impl
 {
-    typedef bool_constant<is_void<From>::value && is_void<To>::value> type;
+    using type = bool_constant<is_void<From>::value && is_void<To>::value>;
 };
 
 template <typename From, typename To>
@@ -45,12 +46,12 @@ struct is_convertible_impl<From, To, false>
     static void test_aux(To1) noexcept;
 
     template <typename From1, typename To1, typename = decltype(test_aux<To1>(declval<From1>()))>
-    static true_type test(int);
+    static success_type<T> test(int);
 
     template <typename, typename>
-    static false_type test(...);
+    static failure_type test(...);
 
-    typedef decltype(test<From, To>(0)) type;
+    using type = decltype(test<From, To>(0));
 };
 
 #endif

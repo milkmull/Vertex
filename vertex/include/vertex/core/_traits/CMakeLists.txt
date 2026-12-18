@@ -22,6 +22,7 @@ set(VX_CORE_TRAITS_HEADER_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/declval.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/nonesuch.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/is_detected.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/result_types.hpp"
 
     #----------------------------------------------------------------
     # Primary type categories
@@ -122,7 +123,6 @@ set(VX_CORE_TRAITS_HEADER_FILES
     #----------------------------------------------------------------
     "${CMAKE_CURRENT_SOURCE_DIR}/is_same.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/is_base_of.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_virtual_base_of.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/is_convertible.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/is_nothrow_convertible.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/is_invocable.hpp"
@@ -131,7 +131,7 @@ set(VX_CORE_TRAITS_HEADER_FILES
     #----------------------------------------------------------------
     # Property queries
     #----------------------------------------------------------------
-    #"${CMAKE_CURRENT_SOURCE_DIR}/alignment_of.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/alignment_of.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/rank.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/extent.hpp"
 
@@ -173,18 +173,11 @@ set(VX_CORE_TRAITS_HEADER_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/make_unsigned.hpp"
 
     #----------------------------------------------------------------
-    # Reference
-    #----------------------------------------------------------------
-    #"${CMAKE_CURRENT_SOURCE_DIR}/is_reference_wrapper.hpp"
-    #"${CMAKE_CURRENT_SOURCE_DIR}/unwrap_reference.hpp"
-
-    #----------------------------------------------------------------
     # Transformations: other
     #----------------------------------------------------------------
     "${CMAKE_CURRENT_SOURCE_DIR}/decay.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/common_type.hpp"
-    #"${CMAKE_CURRENT_SOURCE_DIR}/promote.hpp"
-    #"${CMAKE_CURRENT_SOURCE_DIR}/underlying_type.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/underlying_type.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/invoke_result.hpp"
 )
 

@@ -1,8 +1,5 @@
 #pragma once
 
-#include "vertex/core/_traits/bool_constant.hpp"
-#include "vertex/core/_traits/intrinsics.hpp"
-
 namespace vx {
 namespace traits {
 

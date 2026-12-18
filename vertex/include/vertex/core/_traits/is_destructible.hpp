@@ -2,10 +2,11 @@
 
 #include "vertex/core/_traits/bool_constant.hpp"
 #include "vertex/core/_traits/declval.hpp"
-#include "vertex/core/_traits/intrinsics.hpp"
+#include "vertex/core/_traits/_detail/intrinsics.hpp"
 #include "vertex/core/_traits/is_complete_or_exempt.hpp"
 #include "vertex/core/_traits/is_function.hpp"
 #include "vertex/core/_traits/is_void.hpp"
+#include "vertex/core/_traits/result_types.hpp"
 
 namespace vx {
 namespace traits {
@@ -26,10 +27,10 @@ struct is_destructible_check
 struct is_destructible_probe
 {
     template <typename T, typename = decltype(declval<T&>().~T())>
-    static true_type test(int);
+    static success_type<T> test(int);
 
     template <typename>
-    static false_type test(...);
+    static failure_type test(...);
 };
 
 template <typename T>

@@ -50,7 +50,5 @@ using detected_or = detail::detector<Default, void, Op, Args...>;
 template <typename Expected, template <typename...> typename Op, typename... Args>
 using is_detected_exact = is_same<Expected, detected_t<Op, Args...>>;
 
-} // namespace vx
-
 } // namespace traits
 } // namespace vx

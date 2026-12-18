@@ -11,13 +11,13 @@ namespace detail {
 template <typename T, bool b>
 struct add_rvalue_reference_impl_helper
 {
-    typedef T type;
+    using type = T;
 };
 
 template <typename T>
 struct add_rvalue_reference_impl_helper<T, true>
 {
-    typedef T&& type;
+    using type = T&&;
 };
 
 template <typename T>

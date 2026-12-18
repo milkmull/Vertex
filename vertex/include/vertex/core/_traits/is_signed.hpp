@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vertex/config/warnings.hpp"
 #include "vertex/core/_traits/bool_constant.hpp"
 #include "vertex/core/_traits/is_arithmetic.hpp"
 #include "vertex/core/_traits/is_floating_point.hpp"
@@ -15,9 +16,14 @@ template <typename T, bool = is_arithmetic<T>::value>
 struct is_signed_impl : public bool_constant<false>
 {};
 
+VX_WARNING_PUSH()
+VX_WARNING_DISABLE_MSVC(4296)
+
 template <typename T>
 struct is_signed_impl<T, true> : public bool_constant<(T(-1) < T(0))>
 {};
+
+VX_WARNING_POP()
 
 } // namespace detail
 

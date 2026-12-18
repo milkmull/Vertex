@@ -15,19 +15,5 @@ template <typename T>
 struct is_lvalue_reference<T&> : public true_type
 {};
 
-//=========================================================================
-
-template <typename T>
-struct is_lvalue_reference<T& const> : public true_type
-{};
-
-template <typename T>
-struct is_lvalue_reference<T& volatile> : public true_type
-{};
-
-template <typename T>
-struct is_lvalue_reference<T& const volatile> : public true_type
-{};
-
 } // namespace traits
 } // namespace vx

@@ -8,20 +8,20 @@
 namespace vx {
 namespace traits {
 
-template <class T, class U>
+template <typename From, typename To>
 struct copy_reference
 {
-    using type = typename conditional<is_rvalue_reference<U>::value,
-        typename add_rvalue_reference<T>::type,
-        typename conditional<is_lvalue_reference<U>::value,
-            typename add_lvalue_reference<T>::type,
-            T>::type>::type;
+    using type = typename conditional<is_rvalue_reference<From>::value,
+        typename add_rvalue_reference<To>::type,
+        typename conditional<is_lvalue_reference<From>::value,
+            typename add_lvalue_reference<To>::type,
+            To>::type>::type;
 };
 
 //==============================================================================
 
-template <class T, class U>
-using copy_reference_t = typename copy_reference<T, U>::type;
+template <typename From, typename To>
+using copy_reference_t = typename copy_reference<From, To>::type;
 
 } // namespace traits
 } // namespace vx

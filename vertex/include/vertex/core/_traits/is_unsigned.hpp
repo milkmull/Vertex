@@ -15,9 +15,14 @@ template <typename T, bool = is_arithmetic<T>::value>
 struct is_unsigned_impl : public bool_constant<false>
 {};
 
+VX_WARNING_PUSH()
+VX_WARNING_DISABLE_MSVC(4296)
+
 template <typename T>
 struct is_unsigned_impl<T, true> : public bool_constant<(T(0) < T(-1))>
 {};
+
+VX_WARNING_POP()
 
 } // namespace detail
 

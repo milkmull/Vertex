@@ -1,7 +1,7 @@
 #pragma once
 
 #include "vertex/core/_traits/bool_constant.hpp"
-#include "vertex/core/_traits/intrinsics.hpp"
+#include "vertex/core/_traits/_detail/intrinsics.hpp"
 #include "vertex/core/_traits/is_destructible.hpp"
 
 namespace vx {

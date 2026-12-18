@@ -1,11 +1,12 @@
 #pragma once
 
 #include "vertex/core/_traits/bool_constant.hpp"
-#include "vertex/core/_traits/intrinsics.hpp"
+#include "vertex/core/_traits/_detail/intrinsics.hpp"
 #include "vertex/core/_traits/is_class.hpp"
 #include "vertex/core/_traits/is_complete.hpp"
 #include "vertex/core/_traits/is_same.hpp"
 #include "vertex/core/_traits/remove_cv.hpp"
+#include "vertex/core/_traits/result_types.hpp"
 
 namespace vx {
 namespace traits {
@@ -43,9 +44,9 @@ template <typename Base, typename Derived>
 struct is_base_of_probe
 {
     template <typename T>
-    static true_type test(const volatile Derived*, T);
+    static success_type<T> test(const volatile Derived*, T);
 
-    static false_type test(const volatile Base*, int);
+    static failure_type test(const volatile Base*, int);
 };
 
 template <typename Base, typename Derived>
