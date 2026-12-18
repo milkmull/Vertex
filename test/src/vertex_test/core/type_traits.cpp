@@ -294,6 +294,72 @@ VX_TEST_CASE(traits_foundation)
         NO(is_detected, foo_t, NoFoo);
         NO(is_detected, foo_t, int);
     }
+
+    VX_SECTION("first");
+    {
+        SAME(traits::first_t<int>, int);
+        SAME(traits::first_t<int, double>, int);
+        SAME(traits::first_t<int, double, char>, int);
+        SAME(traits::first_t<const int&, double>, const int&);
+        SAME(traits::first_t<int&&, double>, int&&);
+        SAME(traits::first_t<void, int>, void);
+        SAME(traits::first_t<int[3], char>, int[3]);
+        SAME(traits::first_t<fn_t, int>, fn_t);
+        SAME(traits::first_t<Trivial, Incomplete>, Trivial); // trailing types are never inspected
+        SAME(traits::first<int, double>::type, int);
+    }
+
+    VX_SECTION("is_one_of");
+    {
+        // empty list
+        NO(is_one_of, int);
+
+        // single candidate
+        YES(is_one_of, int, int);
+        NO(is_one_of, int, double);
+
+        // position in the list
+        YES(is_one_of, int, int, double, char);  // first
+        YES(is_one_of, int, char, int, double);  // middle
+        YES(is_one_of, int, char, double, int);  // last
+        NO(is_one_of, int, char, double, float); // absent
+
+        // exact matches only: cv and references are distinct types
+        NO(is_one_of, int, const int);
+        NO(is_one_of, const int, int);
+        NO(is_one_of, int, int&, int&&, int*);
+        YES(is_one_of, const int, int, const int);
+        YES(is_one_of, int&, int, int&);
+        NO(is_one_of, int, volatile int, const volatile int);
+
+        // no implicit conversions or inheritance
+        NO(is_one_of, Derived, Base);
+        NO(is_one_of, Base, Derived);
+        YES(is_one_of, Derived, Base, Derived);
+        NO(is_one_of, int, unsigned, long, double);
+        NO(is_one_of, E, int, unsigned char);
+        YES(is_one_of, E, int, E);
+
+        // unusual types
+        YES(is_one_of, void, int, void);
+        YES(is_one_of, int[3], int*, int[3]);
+        NO(is_one_of, int[3], int[4], int*);
+        YES(is_one_of, fn_t, int, fn_t);
+        YES(is_one_of, Incomplete, int, Incomplete);
+        YES(is_one_of, decltype(nullptr), void*, decltype(nullptr));
+
+        // duplicates are fine
+        YES(is_one_of, int, int, int, int);
+
+        // long list
+        YES(is_one_of, short, bool, char, signed char, unsigned char, wchar_t, char16_t, char32_t, int, unsigned, long, unsigned long, long long, unsigned long long, float, double, short);
+        NO(is_one_of, short, bool, char, signed char, unsigned char, wchar_t, char16_t, char32_t, int, unsigned, long, unsigned long, long long, unsigned long long, float, double);
+
+        // result derives from the right bool_constant
+        YES(is_base_of, traits::true_type, traits::is_one_of<int, int>);
+        YES(is_base_of, traits::false_type, traits::is_one_of<int, double>);
+        YES(is_base_of, traits::false_type, traits::is_one_of<int>);
+    }
 }
 
 //=============================================================================

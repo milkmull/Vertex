@@ -25,13 +25,13 @@ struct uint_for<double>
 } // namespace detail
 
 template <typename F>
-struct float_traits : vx::numeric_limits<F>
+struct float_traits : std::numeric_limits<F>
 {
-    static_assert(vx::numeric_limits<F>::is_iec559,
+    static_assert(std::numeric_limits<F>::is_iec559,
         "float_traits requires IEEE 754 floating point");
 
     using uint_type = typename detail::uint_for<F>::type;
-    using base = vx::numeric_limits<F>;
+    using base = std::numeric_limits<F>;
 
     static constexpr size_t sign_bits = 1;
     static constexpr size_t total_bits = sizeof(F) * CHAR_BIT;

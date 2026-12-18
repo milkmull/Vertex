@@ -19,6 +19,8 @@
 #include "vertex/core/_traits/nonesuch.hpp"
 #include "vertex/core/_traits/result_types.hpp"
 #include "vertex/core/_traits/type_identity.hpp"
+#include "vertex/core/_traits/first.hpp"
+#include "vertex/core/_traits/is_one_of.hpp"
 
 //=============================================================================
 // Primary type categories

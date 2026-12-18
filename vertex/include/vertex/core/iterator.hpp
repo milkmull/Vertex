@@ -18,11 +18,11 @@ class reverse_iterator
 public:
 
     using iterator_type = IT;
-    using iterator_category = typename traits::iterator_traits<IT>::iterator_category;
-    using value_type = typename traits::iterator_traits<IT>::value_type;
-    using difference_type = typename traits::iterator_traits<IT>::difference_type;
-    using pointer = typename traits::iterator_traits<IT>::pointer;
-    using reference = typename traits::iterator_traits<IT>::reference;
+    using iterator_category = typename std::iterator_traits<IT>::iterator_category;
+    using value_type = typename std::iterator_traits<IT>::value_type;
+    using difference_type = typename std::iterator_traits<IT>::difference_type;
+    using pointer = typename std::iterator_traits<IT>::pointer;
+    using reference = typename std::iterator_traits<IT>::reference;
 
     reverse_iterator() = default;
 

@@ -6,9 +6,11 @@ file(GLOB_RECURSE VX_CORE_HEADER_FILES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/functional.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/initializer_list.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/limits.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/util.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/utility.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/algorithm.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/termination.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/memory.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/object_lifetime.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/cstring.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/ctype.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/bit.hpp"
@@ -21,6 +23,8 @@ file(GLOB_RECURSE VX_CORE_HEADER_FILES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/reference.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/invoke.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/requires.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/aligned_storage.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/variant_storage.hpp"
 )
 
 target_sources(Vertex PRIVATE ${VX_CORE_HEADER_FILES})

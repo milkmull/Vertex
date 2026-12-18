@@ -24,6 +24,7 @@ set(VX_CORE_TRAITS_HEADER_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/is_detected.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/result_types.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/first.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/is_one_of.hpp"
 
     #----------------------------------------------------------------
     # Primary type categories
