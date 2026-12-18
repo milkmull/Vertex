@@ -23,6 +23,7 @@ set(VX_CORE_TRAITS_HEADER_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/nonesuch.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/is_detected.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/result_types.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/first.hpp"
 
     #----------------------------------------------------------------
     # Primary type categories
@@ -179,6 +180,12 @@ set(VX_CORE_TRAITS_HEADER_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/common_type.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/underlying_type.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/invoke_result.hpp"
+
+    #----------------------------------------------------------------
+    # Macros
+    #----------------------------------------------------------------
+    "${CMAKE_CURRENT_SOURCE_DIR}/strip.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/requires.hpp"
 )
 
 target_sources(Vertex PRIVATE ${VX_CORE_TRAITS_HEADER_FILES})

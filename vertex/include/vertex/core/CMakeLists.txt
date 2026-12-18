@@ -4,7 +4,6 @@ file(GLOB_RECURSE VX_CORE_HEADER_FILES CONFIGURE_DEPENDS
     # Base utilities
     "${CMAKE_CURRENT_SOURCE_DIR}/type_traits.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/functional.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/tuple.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/initializer_list.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/limits.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/util.hpp"
@@ -21,6 +20,7 @@ file(GLOB_RECURSE VX_CORE_HEADER_FILES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/iterator.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/reference.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/invoke.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/requires.hpp"
 )
 
 target_sources(Vertex PRIVATE ${VX_CORE_HEADER_FILES})

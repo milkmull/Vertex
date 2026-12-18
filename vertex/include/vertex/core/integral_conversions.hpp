@@ -2,6 +2,7 @@
 
 #include "vertex/core/bit.hpp"
 #include "vertex/core/memory.hpp"
+#include "vertex/core/requires.hpp"
 #include "vertex/core/type_traits.hpp"
 #include "vertex/core/types.hpp"
 
@@ -12,7 +13,7 @@ namespace detail {
 template <typename T>
 struct is_extendable_integral
 {
-    static constexpr bool value = traits::is_integral<T>::value && !traits::is_same<VX_STRIP_T(T), bool>::value;
+    static constexpr bool value = traits::is_integral<T>::value && !traits::is_same<VX_TRAITS_STRIP_T(T), bool>::value;
 };
 
 template <typename Out, typename In, VX_REQUIRES(traits::is_integral<In>::value&& traits::is_integral<Out>::value)>

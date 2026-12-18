@@ -2,6 +2,7 @@
 
 #include "vertex/config/assert.hpp"
 #include "vertex/core/_bit/_common/bit_ops.hpp"
+#include "vertex/core/requires.hpp"
 #include "vertex/core/type_traits.hpp"
 
 namespace vx {
@@ -11,9 +12,8 @@ namespace detail {
 
 // clang-format off
 template <typename T>
-struct is_bit_unsigned : traits::integral_constant<bool,
-    traits::is_integral<T>::value &&
-    traits::is_unsigned<T>::value &&
+struct is_bit_unsigned : traits::bool_constant<
+    traits::is_unsigned_int<T>::value &&
     !traits::is_same<T, bool>::value>
 {};
 // clang-format on

@@ -10,6 +10,7 @@
 #include "vertex/core/_traits/declval.hpp"
 #include "vertex/core/_traits/disjunction.hpp"
 #include "vertex/core/_traits/enable_if.hpp"
+#include "vertex/core/_traits/first.hpp"
 #include "vertex/core/_traits/index_sequence.hpp"
 #include "vertex/core/_traits/integral_constant.hpp"
 #include "vertex/core/_traits/is_detected.hpp"
@@ -194,3 +195,10 @@
 #include "vertex/core/_traits/decay.hpp"
 #include "vertex/core/_traits/invoke_result.hpp"
 #include "vertex/core/_traits/underlying_type.hpp"
+
+//=============================================================================
+// Macros
+//=============================================================================
+
+#include "vertex/core/_traits/requires.hpp"
+#include "vertex/core/_traits/strip.hpp"

@@ -6,6 +6,7 @@
 #include "vertex/core/_math/constants.hpp"
 #include "vertex/core/_math/traits.hpp"
 #include "vertex/core/bit.hpp"
+#include "vertex/core/requires.hpp"
 
 namespace vx {
 namespace math {
