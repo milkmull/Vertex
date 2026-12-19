@@ -26,7 +26,9 @@ constexpr unsigned long long code(const C c) noexcept
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr int compare(const C c1, const C c2) noexcept
 {
-    return (c1 < c2) ? -1 : (c1 > c2);
+    const unsigned long long a = detail::code(c1);
+    const unsigned long long b = detail::code(c2);
+    return (a < b) ? -1 : (a > b);
 }
 
 //==============================================================================

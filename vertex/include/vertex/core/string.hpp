@@ -269,105 +269,105 @@ constexpr size_t length(const char32_t* s) noexcept
 }
 
 //=========================================================================
-// assign
+// fill
 //=========================================================================
 
-constexpr char* assign(char* s, const char c) noexcept
+constexpr char* fill(char* s, const char c) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
-        return detail::str_ops_generic::assign(s, c);
+        return detail::str_ops_generic::fill(s, c);
     }
-    return detail::str_ops::assign(s, c);
+    return detail::str_ops::fill(s, c);
 }
 
-constexpr wchar_t* assign(wchar_t* s, const wchar_t c) noexcept
+constexpr wchar_t* fill(wchar_t* s, const wchar_t c) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
-        return detail::str_ops_generic::assign_wc(s, c);
+        return detail::str_ops_generic::fill_wc(s, c);
     }
-    return detail::str_ops::assign_wc(s, c);
+    return detail::str_ops::fill_wc(s, c);
 }
 
 #if VX_HAVE_STD_CHAR8_T
-constexpr char8_t* assign(char8_t* s, const char8_t c) noexcept
+constexpr char8_t* fill(char8_t* s, const char8_t c) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
-        return detail::str_ops_generic::assign_u8(s, c);
+        return detail::str_ops_generic::fill_u8(s, c);
     }
-    return detail::str_ops::assign_u8(s, c);
+    return detail::str_ops::fill_u8(s, c);
 }
 #endif
 
-constexpr char16_t* assign(char16_t* s, const char16_t c) noexcept
+constexpr char16_t* fill(char16_t* s, const char16_t c) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
-        return detail::str_ops_generic::assign_u16(s, c);
+        return detail::str_ops_generic::fill_u16(s, c);
     }
-    return detail::str_ops::assign_u16(s, c);
+    return detail::str_ops::fill_u16(s, c);
 }
 
-constexpr char32_t* assign(char32_t* s, const char32_t c) noexcept
+constexpr char32_t* fill(char32_t* s, const char32_t c) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
-        return detail::str_ops_generic::assign_u32(s, c);
+        return detail::str_ops_generic::fill_u32(s, c);
     }
-    return detail::str_ops::assign_u32(s, c);
+    return detail::str_ops::fill_u32(s, c);
 }
 
 //=========================================================================
-// assign_n
+// fill_n
 //=========================================================================
 
-constexpr char* assign_n(char* s, const size_t n, const char c) noexcept
+constexpr char* fill_n(char* s, const size_t n, const char c) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
-        return detail::str_ops_generic::assign_n(s, n, c);
+        return detail::str_ops_generic::fill_n(s, n, c);
     }
     return static_cast<char*>(mem::set(s, static_cast<int>(c), n));
 }
 
-constexpr wchar_t* assign_n(wchar_t* s, const size_t n, const wchar_t c) noexcept
+constexpr wchar_t* fill_n(wchar_t* s, const size_t n, const wchar_t c) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
-        return detail::str_ops_generic::assign_n_wc(s, n, c);
+        return detail::str_ops_generic::fill_n_wc(s, n, c);
     }
-    return detail::str_ops::assign_n_wc(s, n, c);
+    return detail::str_ops::fill_n_wc(s, n, c);
 }
 
 #if VX_HAVE_STD_CHAR8_T
-constexpr char8_t* assign_n(char8_t* s, const size_t n, const char8_t c) noexcept
+constexpr char8_t* fill_n(char8_t* s, const size_t n, const char8_t c) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
-        return detail::str_ops_generic::assign_n_u8(s, n, c);
+        return detail::str_ops_generic::fill_n_u8(s, n, c);
     }
     return static_cast<char8_t*>(mem::set(s, static_cast<int>(c), n));
 }
 #endif
 
-constexpr char16_t* assign_n(char16_t* s, const size_t n, const char16_t c) noexcept
+constexpr char16_t* fill_n(char16_t* s, const size_t n, const char16_t c) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
-        return detail::str_ops_generic::assign_n_u16(s, n, c);
+        return detail::str_ops_generic::fill_n_u16(s, n, c);
     }
-    return detail::str_ops::assign_n_u16(s, n, c);
+    return detail::str_ops::fill_n_u16(s, n, c);
 }
 
-constexpr char32_t* assign_n(char32_t* s, const size_t n, const char32_t c) noexcept
+constexpr char32_t* fill_n(char32_t* s, const size_t n, const char32_t c) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
-        return detail::str_ops_generic::assign_n_u32(s, n, c);
+        return detail::str_ops_generic::fill_n_u32(s, n, c);
     }
-    return detail::str_ops::assign_n_u32(s, n, c);
+    return detail::str_ops::fill_n_u32(s, n, c);
 }
 
 //=========================================================================

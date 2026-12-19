@@ -104,7 +104,7 @@ struct str_ops_gcc : public Base
 #endif
 
 #if defined(VX_DETAIL_STR_GCC_WMEMSET)
-    static wchar_t* assign_n_wc(wchar_t* s, const size_t n, const wchar_t c) noexcept
+    static wchar_t* fill_n_wc(wchar_t* s, const size_t n, const wchar_t c) noexcept
     {
         return VX_DETAIL_STR_GCC_WMEMSET(s, c, n);
     }

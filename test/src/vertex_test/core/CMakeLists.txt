@@ -21,7 +21,7 @@ vx_add_test(test_core_scoped_enum "core" "${CMAKE_CURRENT_SOURCE_DIR}/scoped_enu
 
 # String & character
 vx_add_test(test_core_string "core" "${CMAKE_CURRENT_SOURCE_DIR}/string.cpp")
-vx_add_test(test_ccore_haracter "core" "${CMAKE_CURRENT_SOURCE_DIR}/character.cpp")
+vx_add_test(test_core_character "core" "${CMAKE_CURRENT_SOURCE_DIR}/character.cpp")
 
 # Memory & object lifetime
 vx_add_test(test_core_memory "core" "${CMAKE_CURRENT_SOURCE_DIR}/memory.cpp")

@@ -248,13 +248,13 @@ public:
     }
 
     //=========================================================================
-    // assign (fills up to the existing terminator)
+    // fill (fills up to the existing terminator)
     //=========================================================================
 
 private:
 
     template <typename char_t>
-    static constexpr char_t* assign_impl(char_t* s, const char_t c) noexcept
+    static constexpr char_t* fill_impl(char_t* s, const char_t c) noexcept
     {
         for (char_t* it = s; *it != char_t(); ++it)
         {
@@ -265,41 +265,41 @@ private:
 
 public:
 
-    static constexpr char* assign(char* s, const char c) noexcept
+    static constexpr char* fill(char* s, const char c) noexcept
     {
-        return assign_impl(s, c);
+        return fill_impl(s, c);
     }
 
-    static constexpr wchar_t* assign_wc(wchar_t* s, const wchar_t c) noexcept
+    static constexpr wchar_t* fill_wc(wchar_t* s, const wchar_t c) noexcept
     {
-        return assign_impl(s, c);
+        return fill_impl(s, c);
     }
 
 #if VX_HAVE_STD_CHAR8_T
-    static constexpr char8_t* assign_u8(char8_t* s, const char8_t c) noexcept
+    static constexpr char8_t* fill_u8(char8_t* s, const char8_t c) noexcept
     {
-        return assign_impl(s, c);
+        return fill_impl(s, c);
     }
 #endif
 
-    static constexpr char16_t* assign_u16(char16_t* s, const char16_t c) noexcept
+    static constexpr char16_t* fill_u16(char16_t* s, const char16_t c) noexcept
     {
-        return assign_impl(s, c);
+        return fill_impl(s, c);
     }
 
-    static constexpr char32_t* assign_u32(char32_t* s, const char32_t c) noexcept
+    static constexpr char32_t* fill_u32(char32_t* s, const char32_t c) noexcept
     {
-        return assign_impl(s, c);
+        return fill_impl(s, c);
     }
 
     //=========================================================================
-    // assign_n
+    // fill_n
     //=========================================================================
 
 private:
 
     template <typename char_t>
-    static constexpr char_t* assign_n_impl(char_t* s, size_t n, const char_t c) noexcept
+    static constexpr char_t* fill_n_impl(char_t* s, size_t n, const char_t c) noexcept
     {
         for (char_t* it = s; 0 < n; --n, ++it)
         {
@@ -310,31 +310,31 @@ private:
 
 public:
 
-    static constexpr char* assign_n(char* s, const size_t n, const char c) noexcept
+    static constexpr char* fill_n(char* s, const size_t n, const char c) noexcept
     {
-        return assign_n_impl(s, n, c);
+        return fill_n_impl(s, n, c);
     }
 
-    static constexpr wchar_t* assign_n_wc(wchar_t* s, const size_t n, const wchar_t c) noexcept
+    static constexpr wchar_t* fill_n_wc(wchar_t* s, const size_t n, const wchar_t c) noexcept
     {
-        return assign_n_impl(s, n, c);
+        return fill_n_impl(s, n, c);
     }
 
 #if VX_HAVE_STD_CHAR8_T
-    static constexpr char8_t* assign_n_u8(char8_t* s, const size_t n, const char8_t c) noexcept
+    static constexpr char8_t* fill_n_u8(char8_t* s, const size_t n, const char8_t c) noexcept
     {
-        return assign_n_impl(s, n, c);
+        return fill_n_impl(s, n, c);
     }
 #endif
 
-    static constexpr char16_t* assign_n_u16(char16_t* s, const size_t n, const char16_t c) noexcept
+    static constexpr char16_t* fill_n_u16(char16_t* s, const size_t n, const char16_t c) noexcept
     {
-        return assign_n_impl(s, n, c);
+        return fill_n_impl(s, n, c);
     }
 
-    static constexpr char32_t* assign_n_u32(char32_t* s, const size_t n, const char32_t c) noexcept
+    static constexpr char32_t* fill_n_u32(char32_t* s, const size_t n, const char32_t c) noexcept
     {
-        return assign_n_impl(s, n, c);
+        return fill_n_impl(s, n, c);
     }
 
     //=========================================================================

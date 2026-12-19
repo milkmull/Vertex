@@ -1,10 +1,9 @@
 #include <cstddef>
-#include <cstdint>
-#include <cstring>
 #include <type_traits>
 #include <utility>
 
-#include "vertex/core/expected.hpp"
+#include "vertex/config/feature_detection.hpp"
+#include "vertex/core/character.hpp"
 #include "vertex_test/test.hpp"
 
 namespace {
@@ -15,860 +14,705 @@ using namespace vx;
 // helpers
 //=========================================================================
 
-struct counters
+#define VX_TEST_CHK(id, ...) \
+    do \
+    { \
+        if (!(__VA_ARGS__)) \
+        { \
+            return id; \
+        } \
+    } while (0)
+
+template <typename C>
+constexpr C ch(const int c)
 {
-    int ctor = 0;
-    int copy = 0;
-    int move = 0;
-    int dtor = 0;
-
-    void reset()
-    {
-        *this = counters();
-    }
-};
-
-counters g_counts;
-
-// Objects alive = everything constructed minus everything destroyed.
-// Only meaningful after reset() and once every tracked object has gone out of scope.
-int live()
-{
-    return g_counts.ctor + g_counts.copy + g_counts.move - g_counts.dtor;
+    return static_cast<C>(c);
 }
 
-struct tracked
+// Unsigned code of c, computed independently of str::detail::code.
+template <typename C>
+constexpr unsigned long long uval(const C c)
 {
-    int value;
+    return static_cast<unsigned long long>(static_cast<typename std::make_unsigned<C>::type>(c));
+}
 
-    tracked() : value(-1)
-    { ++g_counts.ctor; }
-    explicit tracked(const int v) : value(v)
-    { ++g_counts.ctor; }
-    tracked(const tracked& o) : value(o.value)
-    { ++g_counts.copy; }
-    tracked(tracked&& o) noexcept : value(o.value)
+// The first 256 values are 0..255. The extras are wide values; several have
+// 'A', 'a' or '0' in the low byte, so a truncating implementation would
+// misclassify them. For narrow types they truncate, and the reference works on
+// the truncated value, so expectations stay consistent.
+constexpr unsigned long long k_extras[] = {
+    0x100,
+    0x141,
+    0x161,
+    0x17F,
+    0x1000,
+    0xFF41,
+    0xFFFF,
+    0x10041,
+    0x10061,
+    0xFFFFFFFFull,
+};
+constexpr size_t k_extra_count = sizeof(k_extras) / sizeof(k_extras[0]);
+constexpr size_t k_value_count = 256 + k_extra_count;
+
+template <typename C>
+constexpr C value_at(const size_t i)
+{
+    return static_cast<C>(i < 256 ? static_cast<unsigned long long>(i) : k_extras[i - 256]);
+}
+
+// reference model (ASCII only), over unsigned codes
+constexpr bool r_upper(const unsigned long long u)
+{ return u >= 65 && u <= 90; }
+constexpr bool r_lower(const unsigned long long u)
+{ return u >= 97 && u <= 122; }
+constexpr bool r_digit(const unsigned long long u)
+{ return u >= 48 && u <= 57; }
+constexpr bool r_alpha(const unsigned long long u)
+{ return r_upper(u) || r_lower(u); }
+constexpr bool r_alnum(const unsigned long long u)
+{ return r_alpha(u) || r_digit(u); }
+constexpr bool r_ascii(const unsigned long long u)
+{ return u < 128; }
+constexpr bool r_space(const unsigned long long u)
+{ return u == 32 || (u >= 9 && u <= 13); }
+constexpr bool r_blank(const unsigned long long u)
+{ return u == 32 || u == 9; }
+constexpr bool r_ctrl(const unsigned long long u)
+{ return u < 32 || u == 127; }
+constexpr bool r_graph(const unsigned long long u)
+{ return u >= 33 && u <= 126; }
+constexpr bool r_print(const unsigned long long u)
+{ return r_graph(u) || u == 32; }
+
+constexpr bool r_punct(const unsigned long long u)
+{
+    const char* p = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~";
+    for (; *p; ++p)
     {
-        o.value = -2;
-        ++g_counts.move;
+        if (static_cast<unsigned long long>(*p) == u)
+        {
+            return true;
+        }
     }
-    ~tracked()
-    { ++g_counts.dtor; }
-};
+    return false;
+}
 
-struct move_only
+constexpr bool r_hex(const unsigned long long u)
 {
-    int value;
-    explicit move_only(const int v) : value(v)
-    {}
-    move_only(move_only&& o) noexcept : value(o.value)
-    { o.value = -1; }
-    move_only(const move_only&) = delete;
-    move_only& operator=(const move_only&) = delete;
-};
+    return r_digit(u) || (u >= 65 && u <= 70) || (u >= 97 && u <= 102);
+}
 
-struct two_ints
+constexpr int r_hex_value(const unsigned long long u)
 {
-    int a;
-    int b;
-    two_ints(const int a_, const int b_) : a(a_), b(b_)
-    {}
-};
+    return r_digit(u)           ? static_cast<int>(u - 48)
+        : (u >= 65 && u <= 70)  ? static_cast<int>(u - 65) + 10
+        : (u >= 97 && u <= 102) ? static_cast<int>(u - 97) + 10
+                                : -1;
+}
 
-using ok_t = expected<int, short>; // trivial value and error
-using same_t = expected<int, int>; // T == E
-using val_tracked = expected<tracked, int>;
-using err_tracked = expected<int, tracked>;
-using both_tracked = expected<tracked, tracked>;
-using ref_t = expected<int&, short>;
-using mo_t = expected<move_only, int>;
+constexpr unsigned long long r_to_lower(const unsigned long long u)
+{ return r_upper(u) ? u + 32 : u; }
+constexpr unsigned long long r_to_upper(const unsigned long long u)
+{ return r_lower(u) ? u - 32 : u; }
+
+constexpr int r_cmp(const unsigned long long a, const unsigned long long b)
+{
+    return a < b ? -1 : a > b ? 1
+                              : 0;
+}
+
+const char* type_name(char)
+{ return "char"; }
+const char* type_name(wchar_t)
+{ return "wchar_t"; }
+const char* type_name(char16_t)
+{ return "char16_t"; }
+const char* type_name(char32_t)
+{ return "char32_t"; }
+#if VX_HAVE_STD_CHAR8_T
+const char* type_name(char8_t)
+{ return "char8_t"; }
+#endif
+
+// A failing id is `check + 1000 * (value_index + 1)` for the per-value loops.
+template <typename C>
+void run_scenario(const char* name, int (*fn)())
+{
+    const int r = fn();
+    if (r != 0)
+    {
+        VX_MESSAGE("  %s<%s> failed at check %d, value index %d (-1 = not per-value)",
+            name,
+            type_name(C{}),
+            r % 1000,
+            r / 1000 - 1);
+    }
+    VX_CHECK(r == 0);
+}
+
+#if VX_HAVE_STD_CHAR8_T
+    #define VX_TEST_RUN_CHAR8(fn)    run_scenario<char8_t>(#fn, fn<char8_t>);
+    #define VX_TEST_STATIC_CHAR8(fn) VX_STATIC_CHECK(fn<char8_t>() == 0);
+#else
+    #define VX_TEST_RUN_CHAR8(fn)
+    #define VX_TEST_STATIC_CHAR8(fn)
+#endif
+
+#define VX_TEST_RUN_ALL(fn) \
+    do \
+    { \
+        run_scenario<char>(#fn, fn<char>); \
+        run_scenario<wchar_t>(#fn, fn<wchar_t>); \
+        run_scenario<char16_t>(#fn, fn<char16_t>); \
+        run_scenario<char32_t>(#fn, fn<char32_t>); \
+        VX_TEST_RUN_CHAR8(fn) \
+    } while (0)
+
+#define VX_TEST_STATIC_ALL(fn) \
+    VX_TEST_STATIC_CHAR8(fn) \
+    VX_STATIC_CHECK(fn<char>() == 0); \
+    VX_STATIC_CHECK(fn<wchar_t>() == 0); \
+    VX_STATIC_CHECK(fn<char16_t>() == 0); \
+    VX_STATIC_CHECK(fn<char32_t>() == 0)
 
 //=========================================================================
-// compile-time checks
+// overload constraints (VX_REQUIRES): detection traits
 //=========================================================================
 
-// is_unexpected
-VX_STATIC_CHECK((detail::is_unexpected<vx::unexpected<int>>::value));
-VX_STATIC_CHECK((!detail::is_unexpected<int>::value));
-VX_STATIC_CHECK((!detail::is_unexpected<const vx::unexpected<int>>::value)); // exact match only
+#define VX_TEST_DETECT1(fn) \
+    template <typename T, typename = void> \
+    struct can_##fn : std::false_type \
+    {}; \
+    template <typename T> \
+    struct can_##fn<T, decltype(void(str::fn(std::declval<T>())))> : std::true_type \
+    {}
 
-// make_unexpected decays
-VX_STATIC_CHECK((std::is_same<decltype(make_unexpected(3)), vx::unexpected<int>>::value));
-VX_STATIC_CHECK((std::is_same<decltype(make_unexpected(std::declval<int&>())), vx::unexpected<int>>::value));
-VX_STATIC_CHECK((std::is_same<decltype(make_unexpected(std::declval<const int&>())), vx::unexpected<int>>::value));
+#define VX_TEST_DETECT2(fn) \
+    template <typename T, typename U, typename = void> \
+    struct can_##fn : std::false_type \
+    {}; \
+    template <typename T, typename U> \
+    struct can_##fn<T, U, decltype(void(str::fn(std::declval<T>(), std::declval<U>())))> : std::true_type \
+    {}
 
-// storage_traits: what is stored
-VX_STATIC_CHECK((std::is_same<detail::storage_traits<int>::stored_type, int>::value));
-VX_STATIC_CHECK((std::is_same<detail::storage_traits<tracked>::stored_type, tracked>::value));
-VX_STATIC_CHECK((std::is_same<detail::storage_traits<int&>::stored_type, int*>::value));
-VX_STATIC_CHECK((std::is_same<detail::storage_traits<const int&>::stored_type, const int*>::value));
+VX_TEST_DETECT1(is_upper);
+VX_TEST_DETECT1(is_lower);
+VX_TEST_DETECT1(is_alpha);
+VX_TEST_DETECT1(is_digit);
+VX_TEST_DETECT1(is_alnum);
+VX_TEST_DETECT1(is_ascii);
+VX_TEST_DETECT1(is_space);
+VX_TEST_DETECT1(is_blank);
+VX_TEST_DETECT1(is_ctrl);
+VX_TEST_DETECT1(is_print);
+VX_TEST_DETECT1(is_graph);
+VX_TEST_DETECT1(is_punct);
+VX_TEST_DETECT1(is_hex_digit);
+VX_TEST_DETECT1(hex_value);
+VX_TEST_DETECT1(to_lower);
+VX_TEST_DETECT1(to_upper);
+VX_TEST_DETECT1(to_lower_ascii_unchecked);
+VX_TEST_DETECT1(to_upper_ascii_unchecked);
+VX_TEST_DETECT2(compare);
+VX_TEST_DETECT2(case_compare);
+VX_TEST_DETECT2(case_compare_ascii_unchecked);
 
-// expected_storage: variant of the stored types
-VX_STATIC_CHECK((std::is_same<detail::expected_storage<int, short>::type, variant_storage<int, short>>::value));
-VX_STATIC_CHECK((std::is_same<detail::expected_storage<int&, short>::type, variant_storage<int*, short>>::value));
+#define VX_TEST_CONSTRAINED1(fn) \
+    VX_STATIC_CHECK((can_##fn<char>::value)); \
+    VX_STATIC_CHECK((can_##fn<wchar_t>::value)); \
+    VX_STATIC_CHECK((can_##fn<char16_t>::value)); \
+    VX_STATIC_CHECK((can_##fn<char32_t>::value)); \
+    VX_STATIC_CHECK((!can_##fn<int>::value)); \
+    VX_STATIC_CHECK((!can_##fn<double>::value)); \
+    VX_STATIC_CHECK((!can_##fn<const char*>::value))
 
-// is_trivial selects the destructor strategy
-VX_STATIC_CHECK((detail::expected_storage_traits<int, short>::is_trivial));
-VX_STATIC_CHECK((detail::expected_storage_traits<int&, short>::is_trivial));
-VX_STATIC_CHECK((!detail::expected_storage_traits<tracked, int>::is_trivial));
-VX_STATIC_CHECK((!detail::expected_storage_traits<int, tracked>::is_trivial));
+#define VX_TEST_CONSTRAINED2(fn) \
+    VX_STATIC_CHECK((can_##fn<char, char>::value)); \
+    VX_STATIC_CHECK((can_##fn<char32_t, char32_t>::value)); \
+    VX_STATIC_CHECK((!can_##fn<int, int>::value)); \
+    VX_STATIC_CHECK((!can_##fn<double, double>::value)); \
+    VX_STATIC_CHECK((!can_##fn<char, char32_t>::value)) /* C must deduce to one type */
 
-// destructor triviality propagates all the way to expected
-VX_STATIC_CHECK((std::is_trivially_destructible<ok_t>::value));
-VX_STATIC_CHECK((std::is_trivially_destructible<same_t>::value));
-VX_STATIC_CHECK((std::is_trivially_destructible<ref_t>::value));
-VX_STATIC_CHECK((!std::is_trivially_destructible<val_tracked>::value));
-VX_STATIC_CHECK((!std::is_trivially_destructible<err_tracked>::value));
-VX_STATIC_CHECK((!std::is_trivially_destructible<both_tracked>::value));
+VX_TEST_CONSTRAINED1(is_upper);
+VX_TEST_CONSTRAINED1(is_lower);
+VX_TEST_CONSTRAINED1(is_alpha);
+VX_TEST_CONSTRAINED1(is_digit);
+VX_TEST_CONSTRAINED1(is_alnum);
+VX_TEST_CONSTRAINED1(is_ascii);
+VX_TEST_CONSTRAINED1(is_space);
+VX_TEST_CONSTRAINED1(is_blank);
+VX_TEST_CONSTRAINED1(is_ctrl);
+VX_TEST_CONSTRAINED1(is_print);
+VX_TEST_CONSTRAINED1(is_graph);
+VX_TEST_CONSTRAINED1(is_punct);
+VX_TEST_CONSTRAINED1(is_hex_digit);
+VX_TEST_CONSTRAINED1(hex_value);
+VX_TEST_CONSTRAINED1(to_lower);
+VX_TEST_CONSTRAINED1(to_upper);
+VX_TEST_CONSTRAINED1(to_lower_ascii_unchecked);
+VX_TEST_CONSTRAINED1(to_upper_ascii_unchecked);
+VX_TEST_CONSTRAINED2(compare);
+VX_TEST_CONSTRAINED2(case_compare);
+VX_TEST_CONSTRAINED2(case_compare_ascii_unchecked);
 
-// special members
-VX_STATIC_CHECK((!std::is_default_constructible<ok_t>::value));
-VX_STATIC_CHECK((std::is_nothrow_copy_constructible<ok_t>::value));
-VX_STATIC_CHECK((std::is_nothrow_move_constructible<ok_t>::value));
-VX_STATIC_CHECK((std::is_nothrow_copy_assignable<ok_t>::value));
-VX_STATIC_CHECK((std::is_nothrow_move_assignable<ok_t>::value));
+#if VX_HAVE_STD_CHAR8_T
+VX_STATIC_CHECK((can_is_upper<char8_t>::value));
+VX_STATIC_CHECK((can_to_lower<char8_t>::value));
+VX_STATIC_CHECK((can_compare<char8_t, char8_t>::value));
+#endif
 
-// implicit construction from a value or an unexpected, never from a bare error
-VX_STATIC_CHECK((std::is_convertible<int, ok_t>::value));
-VX_STATIC_CHECK((std::is_convertible<vx::unexpected<short>, ok_t>::value));
-VX_STATIC_CHECK((std::is_convertible<const vx::unexpected<short>&, ok_t>::value));
-VX_STATIC_CHECK((!std::is_constructible<ok_t, const char*>::value));       // not constructible into int
-VX_STATIC_CHECK((!std::is_constructible<ok_t, vx::unexpected<char*>>::value)); // wrong error type
+//=========================================================================
+// signatures
+//=========================================================================
 
-// the value constructor must not hijack copies or unexpected
-VX_STATIC_CHECK((std::is_constructible<ok_t, ok_t&>::value));
-VX_STATIC_CHECK((std::is_constructible<ok_t, const ok_t&>::value));
+template <typename C>
+constexpr int signatures_scenario()
+{
+    using std::declval;
 
-// reference T binds only to lvalues
-VX_STATIC_CHECK((std::is_constructible<ref_t, int&>::value));
-VX_STATIC_CHECK((!std::is_constructible<ref_t, int>::value));
-VX_STATIC_CHECK((!std::is_constructible<ref_t, const int&>::value));
+    VX_TEST_CHK(1, (std::is_same<decltype(str::is_upper(declval<C>())), bool>::value));
+    VX_TEST_CHK(2, (std::is_same<decltype(str::is_lower(declval<C>())), bool>::value));
+    VX_TEST_CHK(3, (std::is_same<decltype(str::is_alpha(declval<C>())), bool>::value));
+    VX_TEST_CHK(4, (std::is_same<decltype(str::is_digit(declval<C>())), bool>::value));
+    VX_TEST_CHK(5, (std::is_same<decltype(str::is_alnum(declval<C>())), bool>::value));
+    VX_TEST_CHK(6, (std::is_same<decltype(str::is_ascii(declval<C>())), bool>::value));
+    VX_TEST_CHK(7, (std::is_same<decltype(str::is_space(declval<C>())), bool>::value));
+    VX_TEST_CHK(8, (std::is_same<decltype(str::is_blank(declval<C>())), bool>::value));
+    VX_TEST_CHK(9, (std::is_same<decltype(str::is_ctrl(declval<C>())), bool>::value));
+    VX_TEST_CHK(10, (std::is_same<decltype(str::is_print(declval<C>())), bool>::value));
+    VX_TEST_CHK(11, (std::is_same<decltype(str::is_graph(declval<C>())), bool>::value));
+    VX_TEST_CHK(12, (std::is_same<decltype(str::is_punct(declval<C>())), bool>::value));
+    VX_TEST_CHK(13, (std::is_same<decltype(str::is_hex_digit(declval<C>())), bool>::value));
+    VX_TEST_CHK(14, (std::is_same<decltype(str::hex_value(declval<C>())), int>::value));
+    VX_TEST_CHK(15, (std::is_same<decltype(str::to_lower(declval<C>())), C>::value));
+    VX_TEST_CHK(16, (std::is_same<decltype(str::to_upper(declval<C>())), C>::value));
+    VX_TEST_CHK(17, (std::is_same<decltype(str::to_lower_ascii_unchecked(declval<C>())), C>::value));
+    VX_TEST_CHK(18, (std::is_same<decltype(str::to_upper_ascii_unchecked(declval<C>())), C>::value));
+    VX_TEST_CHK(19, (std::is_same<decltype(str::compare(declval<C>(), declval<C>())), int>::value));
+    VX_TEST_CHK(20, (std::is_same<decltype(str::case_compare(declval<C>(), declval<C>())), int>::value));
+    VX_TEST_CHK(21, (std::is_same<decltype(str::case_compare_ascii_unchecked(declval<C>(), declval<C>())), int>::value));
 
-// bool conversion is explicit
-VX_STATIC_CHECK((std::is_constructible<bool, ok_t>::value));
-VX_STATIC_CHECK((!std::is_convertible<ok_t, bool>::value));
-VX_STATIC_CHECK(noexcept(static_cast<bool>(std::declval<const ok_t&>())));
-VX_STATIC_CHECK(noexcept(std::declval<const ok_t&>().has_value()));
+    VX_TEST_CHK(31, noexcept(str::is_upper(declval<C>())));
+    VX_TEST_CHK(32, noexcept(str::is_lower(declval<C>())));
+    VX_TEST_CHK(33, noexcept(str::is_alpha(declval<C>())));
+    VX_TEST_CHK(34, noexcept(str::is_digit(declval<C>())));
+    VX_TEST_CHK(35, noexcept(str::is_alnum(declval<C>())));
+    VX_TEST_CHK(36, noexcept(str::is_ascii(declval<C>())));
+    VX_TEST_CHK(37, noexcept(str::is_space(declval<C>())));
+    VX_TEST_CHK(38, noexcept(str::is_blank(declval<C>())));
+    VX_TEST_CHK(39, noexcept(str::is_ctrl(declval<C>())));
+    VX_TEST_CHK(40, noexcept(str::is_print(declval<C>())));
+    VX_TEST_CHK(41, noexcept(str::is_graph(declval<C>())));
+    VX_TEST_CHK(42, noexcept(str::is_punct(declval<C>())));
+    VX_TEST_CHK(43, noexcept(str::is_hex_digit(declval<C>())));
+    VX_TEST_CHK(44, noexcept(str::hex_value(declval<C>())));
+    VX_TEST_CHK(45, noexcept(str::to_lower(declval<C>())));
+    VX_TEST_CHK(46, noexcept(str::to_upper(declval<C>())));
+    VX_TEST_CHK(47, noexcept(str::to_lower_ascii_unchecked(declval<C>())));
+    VX_TEST_CHK(48, noexcept(str::to_upper_ascii_unchecked(declval<C>())));
+    VX_TEST_CHK(49, noexcept(str::compare(declval<C>(), declval<C>())));
+    VX_TEST_CHK(50, noexcept(str::case_compare(declval<C>(), declval<C>())));
+    VX_TEST_CHK(51, noexcept(str::case_compare_ascii_unchecked(declval<C>(), declval<C>())));
+    return 0;
+}
 
-// accessor return types
-VX_STATIC_CHECK((std::is_same<decltype(std::declval<ok_t&>().value()), int&>::value));
-VX_STATIC_CHECK((std::is_same<decltype(std::declval<const ok_t&>().value()), const int&>::value));
-VX_STATIC_CHECK((std::is_same<decltype(std::declval<ok_t&&>().value()), int&&>::value));
-VX_STATIC_CHECK((std::is_same<decltype(std::declval<ok_t&>().error()), short&>::value));
-VX_STATIC_CHECK((std::is_same<decltype(std::declval<const ok_t&>().error()), const short&>::value));
+VX_TEST_STATIC_ALL(signatures_scenario);
 
-VX_STATIC_CHECK((std::is_same<decltype(std::declval<ref_t&>().value()), int&>::value));
-VX_STATIC_CHECK((std::is_same<decltype(std::declval<const ref_t&>().value()), int&>::value)); // constness is shallow
-VX_STATIC_CHECK((std::is_same<decltype(std::declval<ref_t&&>().value()), int&>::value));
+//=========================================================================
+// classification against the reference model
+//=========================================================================
 
-VX_STATIC_CHECK((std::is_same<decltype(std::declval<const ok_t&>().value_or(1)), int>::value));
-VX_STATIC_CHECK((std::is_same<decltype(std::declval<const ok_t&>().error_or(1)), short>::value));
+template <typename C>
+constexpr int classify_scenario()
+{
+    for (size_t i = 0; i < k_value_count; ++i)
+    {
+        const C c = value_at<C>(i);
+        const unsigned long long u = uval(c);
+        const int tag = 1000 * (static_cast<int>(i) + 1);
 
-VX_STATIC_CHECK(noexcept(std::declval<ok_t&>().value()));
-VX_STATIC_CHECK(noexcept(std::declval<const ok_t&>().value()));
-VX_STATIC_CHECK(noexcept(std::declval<ok_t&&>().value()));
-VX_STATIC_CHECK(noexcept(std::declval<ok_t&>().error()));
-VX_STATIC_CHECK(noexcept(std::declval<const ok_t&>().error()));
+        VX_TEST_CHK(tag + 1, str::is_upper(c) == r_upper(u));
+        VX_TEST_CHK(tag + 2, str::is_lower(c) == r_lower(u));
+        VX_TEST_CHK(tag + 3, str::is_alpha(c) == r_alpha(u));
+        VX_TEST_CHK(tag + 4, str::is_digit(c) == r_digit(u));
+        VX_TEST_CHK(tag + 5, str::is_alnum(c) == r_alnum(u));
+        VX_TEST_CHK(tag + 6, str::is_ascii(c) == r_ascii(u));
+        VX_TEST_CHK(tag + 7, str::is_space(c) == r_space(u));
+        VX_TEST_CHK(tag + 8, str::is_blank(c) == r_blank(u));
+        VX_TEST_CHK(tag + 9, str::is_ctrl(c) == r_ctrl(u));
+        VX_TEST_CHK(tag + 10, str::is_print(c) == r_print(u));
+        VX_TEST_CHK(tag + 11, str::is_graph(c) == r_graph(u));
+        VX_TEST_CHK(tag + 12, str::is_punct(c) == r_punct(u));
+        VX_TEST_CHK(tag + 13, str::is_hex_digit(c) == r_hex(u));
+        VX_TEST_CHK(tag + 14, str::hex_value(c) == r_hex_value(u));
+    }
+    return 0;
+}
+
+// Relationships that must hold for every character, independent of the reference.
+template <typename C>
+constexpr int relations_scenario()
+{
+    for (size_t i = 0; i < k_value_count; ++i)
+    {
+        const C c = value_at<C>(i);
+        const int tag = 1000 * (static_cast<int>(i) + 1);
+
+        VX_TEST_CHK(tag + 1, !(str::is_upper(c) && str::is_lower(c)));
+        VX_TEST_CHK(tag + 2, !(str::is_alpha(c) && str::is_digit(c)));
+        VX_TEST_CHK(tag + 3, !(str::is_punct(c) && str::is_alnum(c)));
+        VX_TEST_CHK(tag + 4, !(str::is_graph(c) && str::is_space(c)));
+        VX_TEST_CHK(tag + 5, str::is_print(c) == (str::is_graph(c) || c == ch<C>(' ')));
+        VX_TEST_CHK(tag + 6, !(str::is_print(c) && str::is_ctrl(c)));
+        VX_TEST_CHK(tag + 7, !str::is_ctrl(c) || str::is_ascii(c));
+        VX_TEST_CHK(tag + 8, !str::is_print(c) || str::is_ascii(c));
+        VX_TEST_CHK(tag + 9, !str::is_space(c) || str::is_ascii(c));
+        VX_TEST_CHK(tag + 10, !str::is_blank(c) || str::is_space(c));
+        VX_TEST_CHK(tag + 11, str::is_hex_digit(c) == (str::hex_value(c) >= 0));
+        VX_TEST_CHK(tag + 12, !str::is_hex_digit(c) || str::is_alnum(c));
+        VX_TEST_CHK(tag + 13, str::hex_value(c) <= 15);
+
+        // ASCII graph characters split exactly into alnum and punct
+        VX_TEST_CHK(tag + 14, str::is_graph(c) == (str::is_alnum(c) || str::is_punct(c)));
+    }
+    return 0;
+}
+
+VX_TEST_STATIC_ALL(classify_scenario);
+VX_TEST_STATIC_ALL(relations_scenario);
+
+//=========================================================================
+// readable spot checks (boundaries), so a mistake in the reference model
+// above cannot hide a header bug
+//=========================================================================
+
+template <typename C>
+constexpr int spot_scenario()
+{
+    // letters: the characters just outside each range
+    VX_TEST_CHK(1, str::is_upper(ch<C>('A')) && str::is_upper(ch<C>('Z')));
+    VX_TEST_CHK(2, !str::is_upper(ch<C>('@')) && !str::is_upper(ch<C>('[')));
+    VX_TEST_CHK(3, str::is_lower(ch<C>('a')) && str::is_lower(ch<C>('z')));
+    VX_TEST_CHK(4, !str::is_lower(ch<C>('`')) && !str::is_lower(ch<C>('{')));
+    VX_TEST_CHK(5, !str::is_upper(ch<C>('a')) && !str::is_lower(ch<C>('A')));
+
+    // digits
+    VX_TEST_CHK(6, str::is_digit(ch<C>('0')) && str::is_digit(ch<C>('9')));
+    VX_TEST_CHK(7, !str::is_digit(ch<C>('/')) && !str::is_digit(ch<C>(':')));
+
+    // alpha / alnum
+    VX_TEST_CHK(8, str::is_alpha(ch<C>('m')) && str::is_alpha(ch<C>('M')));
+    VX_TEST_CHK(9, !str::is_alpha(ch<C>('5')) && !str::is_alpha(ch<C>('_')));
+    VX_TEST_CHK(10, str::is_alnum(ch<C>('5')) && str::is_alnum(ch<C>('q')) && !str::is_alnum(ch<C>('-')));
+
+    // ascii
+    VX_TEST_CHK(11, str::is_ascii(ch<C>(0)) && str::is_ascii(ch<C>(0x7F)));
+    VX_TEST_CHK(12, !str::is_ascii(ch<C>(0x80)) && !str::is_ascii(ch<C>(0xFF)));
+
+    // whitespace
+    VX_TEST_CHK(13, str::is_space(ch<C>(' ')) && str::is_space(ch<C>('\t')) && str::is_space(ch<C>('\n')));
+    VX_TEST_CHK(14, str::is_space(ch<C>('\v')) && str::is_space(ch<C>('\f')) && str::is_space(ch<C>('\r')));
+    VX_TEST_CHK(15, !str::is_space(ch<C>('a')) && !str::is_space(ch<C>(0)) && !str::is_space(ch<C>(0xA0)));
+    VX_TEST_CHK(16, str::is_blank(ch<C>(' ')) && str::is_blank(ch<C>('\t')));
+    VX_TEST_CHK(17, !str::is_blank(ch<C>('\n')) && !str::is_blank(ch<C>('\r')) && !str::is_blank(ch<C>('\v')));
+
+    // control / print / graph
+    VX_TEST_CHK(18, str::is_ctrl(ch<C>(0)) && str::is_ctrl(ch<C>(0x1F)) && str::is_ctrl(ch<C>(0x7F)));
+    VX_TEST_CHK(19, !str::is_ctrl(ch<C>(' ')) && !str::is_ctrl(ch<C>('~')) && !str::is_ctrl(ch<C>(0x80)));
+    VX_TEST_CHK(20, str::is_print(ch<C>(' ')) && str::is_print(ch<C>('~')));
+    VX_TEST_CHK(21, !str::is_print(ch<C>(0x1F)) && !str::is_print(ch<C>(0x7F)));
+    VX_TEST_CHK(22, !str::is_graph(ch<C>(' ')) && str::is_graph(ch<C>('!')) && str::is_graph(ch<C>('~')));
+    VX_TEST_CHK(23, !str::is_graph(ch<C>(0x7F)));
+
+    // punct
+    VX_TEST_CHK(24, str::is_punct(ch<C>('!')) && str::is_punct(ch<C>('/')) && str::is_punct(ch<C>(':')));
+    VX_TEST_CHK(25, str::is_punct(ch<C>('@')) && str::is_punct(ch<C>('[')) && str::is_punct(ch<C>('`')));
+    VX_TEST_CHK(26, str::is_punct(ch<C>('{')) && str::is_punct(ch<C>('~')));
+    VX_TEST_CHK(27, !str::is_punct(ch<C>(' ')) && !str::is_punct(ch<C>('a')) && !str::is_punct(ch<C>('0')));
+
+    // hex
+    VX_TEST_CHK(28, str::is_hex_digit(ch<C>('0')) && str::is_hex_digit(ch<C>('9')));
+    VX_TEST_CHK(29, str::is_hex_digit(ch<C>('a')) && str::is_hex_digit(ch<C>('f')));
+    VX_TEST_CHK(30, str::is_hex_digit(ch<C>('A')) && str::is_hex_digit(ch<C>('F')));
+    VX_TEST_CHK(31, !str::is_hex_digit(ch<C>('g')) && !str::is_hex_digit(ch<C>('G')));
+    VX_TEST_CHK(32, !str::is_hex_digit(ch<C>('/')) && !str::is_hex_digit(ch<C>(':')));
+    VX_TEST_CHK(33, !str::is_hex_digit(ch<C>('@')) && !str::is_hex_digit(ch<C>('`')));
+
+    VX_TEST_CHK(34, str::hex_value(ch<C>('0')) == 0);
+    VX_TEST_CHK(35, str::hex_value(ch<C>('9')) == 9);
+    VX_TEST_CHK(36, str::hex_value(ch<C>('a')) == 10);
+    VX_TEST_CHK(37, str::hex_value(ch<C>('f')) == 15);
+    VX_TEST_CHK(38, str::hex_value(ch<C>('A')) == 10);
+    VX_TEST_CHK(39, str::hex_value(ch<C>('F')) == 15);
+    VX_TEST_CHK(40, str::hex_value(ch<C>('g')) == -1);
+    VX_TEST_CHK(41, str::hex_value(ch<C>('G')) == -1);
+    VX_TEST_CHK(42, str::hex_value(ch<C>('/')) == -1);
+    VX_TEST_CHK(43, str::hex_value(ch<C>(':')) == -1);
+    VX_TEST_CHK(44, str::hex_value(ch<C>('@')) == -1);
+    VX_TEST_CHK(45, str::hex_value(ch<C>('`')) == -1);
+    VX_TEST_CHK(46, str::hex_value(ch<C>(0)) == -1);
+    return 0;
+}
+
+VX_TEST_STATIC_ALL(spot_scenario);
+
+//=========================================================================
+// to_lower / to_upper
+//=========================================================================
+
+template <typename C>
+constexpr int convert_scenario()
+{
+    for (size_t i = 0; i < k_value_count; ++i)
+    {
+        const C c = value_at<C>(i);
+        const unsigned long long u = uval(c);
+        const int tag = 1000 * (static_cast<int>(i) + 1);
+
+        VX_TEST_CHK(tag + 1, str::to_lower(c) == static_cast<C>(r_to_lower(u)));
+        VX_TEST_CHK(tag + 2, str::to_upper(c) == static_cast<C>(r_to_upper(u)));
+
+        // idempotent
+        VX_TEST_CHK(tag + 3, str::to_lower(str::to_lower(c)) == str::to_lower(c));
+        VX_TEST_CHK(tag + 4, str::to_upper(str::to_upper(c)) == str::to_upper(c));
+
+        // letters round-trip through the other case; everything else is untouched
+        if (r_alpha(u))
+        {
+            VX_TEST_CHK(tag + 5, str::is_lower(str::to_lower(c)));
+            VX_TEST_CHK(tag + 6, str::is_upper(str::to_upper(c)));
+        }
+        else
+        {
+            VX_TEST_CHK(tag + 7, str::to_lower(c) == c);
+            VX_TEST_CHK(tag + 8, str::to_upper(c) == c);
+        }
+    }
+
+    VX_TEST_CHK(1, str::to_lower(ch<C>('A')) == ch<C>('a'));
+    VX_TEST_CHK(2, str::to_lower(ch<C>('Z')) == ch<C>('z'));
+    VX_TEST_CHK(3, str::to_lower(ch<C>('a')) == ch<C>('a'));
+    VX_TEST_CHK(4, str::to_lower(ch<C>('@')) == ch<C>('@'));
+    VX_TEST_CHK(5, str::to_lower(ch<C>('[')) == ch<C>('['));
+    VX_TEST_CHK(6, str::to_upper(ch<C>('a')) == ch<C>('A'));
+    VX_TEST_CHK(7, str::to_upper(ch<C>('z')) == ch<C>('Z'));
+    VX_TEST_CHK(8, str::to_upper(ch<C>('A')) == ch<C>('A'));
+    VX_TEST_CHK(9, str::to_upper(ch<C>('`')) == ch<C>('`'));
+    VX_TEST_CHK(10, str::to_upper(ch<C>('{')) == ch<C>('{'));
+    VX_TEST_CHK(11, str::to_lower(ch<C>('5')) == ch<C>('5'));
+    VX_TEST_CHK(12, str::to_upper(ch<C>(0)) == C{});
+    return 0;
+}
+
+VX_TEST_STATIC_ALL(convert_scenario);
+
+//=========================================================================
+// *_ascii_unchecked (valid for letters; documented behavior otherwise)
+//=========================================================================
+
+template <typename C>
+constexpr int unchecked_scenario()
+{
+    for (int l = 'a'; l <= 'z'; ++l)
+    {
+        const int up = l - ('a' - 'A');
+
+        VX_TEST_CHK(1, str::to_lower_ascii_unchecked(ch<C>(l)) == ch<C>(l));
+        VX_TEST_CHK(2, str::to_lower_ascii_unchecked(ch<C>(up)) == ch<C>(l));
+        VX_TEST_CHK(3, str::to_upper_ascii_unchecked(ch<C>(l)) == ch<C>(up));
+        VX_TEST_CHK(4, str::to_upper_ascii_unchecked(ch<C>(up)) == ch<C>(up));
+        VX_TEST_CHK(5, str::case_compare_ascii_unchecked(ch<C>(l), ch<C>(up)) == 0);
+    }
+
+    // agrees with the checked versions on every pair of letters
+    for (int a = 'A'; a <= 'z'; ++a)
+    {
+        if (a > 'Z' && a < 'a')
+        {
+            continue;
+        }
+        VX_TEST_CHK(6, str::to_lower_ascii_unchecked(ch<C>(a)) == str::to_lower(ch<C>(a)));
+        VX_TEST_CHK(7, str::to_upper_ascii_unchecked(ch<C>(a)) == str::to_upper(ch<C>(a)));
+
+        for (int b = 'A'; b <= 'z'; ++b)
+        {
+            if (b > 'Z' && b < 'a')
+            {
+                continue;
+            }
+            VX_TEST_CHK(8, str::case_compare_ascii_unchecked(ch<C>(a), ch<C>(b)) == str::case_compare(ch<C>(a), ch<C>(b)));
+        }
+    }
+
+    // the documented non-letter behavior: these pin the contract so a change is noticed
+    VX_TEST_CHK(10, str::to_lower_ascii_unchecked(ch<C>('@')) == ch<C>('`'));
+    VX_TEST_CHK(11, str::to_upper_ascii_unchecked(ch<C>('`')) == ch<C>('@'));
+    VX_TEST_CHK(12, str::to_upper_ascii_unchecked(ch<C>(' ')) == C{});
+    VX_TEST_CHK(13, str::case_compare_ascii_unchecked(ch<C>('@'), ch<C>('`')) == 0);
+    VX_TEST_CHK(14, str::case_compare(ch<C>('@'), ch<C>('`')) < 0); // the checked one gets it right
+    return 0;
+}
+
+static_assert((unchecked_scenario<char>() == 0),
+    "Static check failed: "
+    "unchecked_scenario<char>() == 0");
+static_assert((unchecked_scenario<wchar_t>() == 0),
+    "Static check failed: "
+    "unchecked_scenario<wchar_t>() == 0");
+static_assert((unchecked_scenario<char16_t>() == 0),
+    "Static check failed: "
+    "unchecked_scenario<char16_t>() == 0");
+static_assert((unchecked_scenario<char32_t>() == 0),
+    "Static check failed: "
+    "unchecked_scenario<char32_t>() == 0");
+
+//=========================================================================
+// compare / case_compare
+//=========================================================================
+
+template <typename C>
+constexpr int compare_scenario()
+{
+    VX_TEST_CHK(1, str::compare(ch<C>('a'), ch<C>('b')) == -1);
+    VX_TEST_CHK(2, str::compare(ch<C>('b'), ch<C>('a')) == 1);
+    VX_TEST_CHK(3, str::compare(ch<C>('a'), ch<C>('a')) == 0);
+    VX_TEST_CHK(4, str::compare(C{}, C{}) == 0);
+    VX_TEST_CHK(5, str::compare(C{}, ch<C>('a')) == -1);
+
+    // exactly -1, 0, 1 (not just the sign), across the ASCII range
+    for (int i = 0; i < 127; ++i)
+    {
+        VX_TEST_CHK(6, str::compare(ch<C>(i), ch<C>(i + 1)) == -1);
+        VX_TEST_CHK(7, str::compare(ch<C>(i + 1), ch<C>(i)) == 1);
+        VX_TEST_CHK(8, str::compare(ch<C>(i), ch<C>(i)) == 0);
+    }
+
+    // the largest positive value of the type vs 1
+    const C high = static_cast<C>(sizeof(C) >= 4 ? 0x7FFFFFFF : sizeof(C) == 2 ? 0x7FFF
+                                                                               : 0x7F);
+    VX_TEST_CHK(9, str::compare(high, ch<C>(1)) == 1);
+    VX_TEST_CHK(10, str::compare(ch<C>(1), high) == -1);
+    VX_TEST_CHK(11, str::compare(high, high) == 0);
+
+    // values that differ only above the low byte (wide types)
+    if (sizeof(C) >= 2)
+    {
+        VX_TEST_CHK(12, str::compare(ch<C>(0x0141), ch<C>(0x0041)) == 1);
+        VX_TEST_CHK(13, str::compare(ch<C>(0x0100), C{}) == 1);
+    }
+    return 0;
+}
+
+template <typename C>
+constexpr int case_compare_scenario()
+{
+    VX_TEST_CHK(1, str::case_compare(ch<C>('a'), ch<C>('A')) == 0);
+    VX_TEST_CHK(2, str::case_compare(ch<C>('A'), ch<C>('a')) == 0);
+    VX_TEST_CHK(3, str::case_compare(ch<C>('a'), ch<C>('b')) == -1);
+    VX_TEST_CHK(4, str::case_compare(ch<C>('B'), ch<C>('a')) == 1);
+    VX_TEST_CHK(5, str::case_compare(ch<C>('A'), ch<C>('b')) == -1);
+    VX_TEST_CHK(6, str::case_compare(ch<C>('Z'), ch<C>('a')) == 1);
+    VX_TEST_CHK(7, str::case_compare(ch<C>('z'), ch<C>('Z')) == 0);
+
+    // folding happens before comparing: '_' (0x5F) sorts before 'a' after folding,
+    // but between 'Z' and 'a' unfolded
+    VX_TEST_CHK(8, str::case_compare(ch<C>('_'), ch<C>('A')) == -1);
+    VX_TEST_CHK(9, str::compare(ch<C>('_'), ch<C>('A')) == 1);
+
+    // against the reference over a set of pivots
+    const int pivots[] = { 0, 1, '0', '9', '@', 'A', 'M', 'Z', '[', '`', 'a', 'm', 'z', '{', 126, 127 };
+    for (const int a : pivots)
+    {
+        for (const int b : pivots)
+        {
+            const int expected = r_cmp(r_to_lower(static_cast<unsigned long long>(a)), r_to_lower(static_cast<unsigned long long>(b)));
+            VX_TEST_CHK(10, str::case_compare(ch<C>(a), ch<C>(b)) == expected);
+        }
+    }
+
+    // every value (including wide ones) vs 'a' and 'A'
+    for (size_t i = 0; i < k_value_count; ++i)
+    {
+        const C c = value_at<C>(i);
+        const int tag = 1000 * (static_cast<int>(i) + 1);
+        const int expected = r_cmp(r_to_lower(uval(c)), 97);
+
+        VX_TEST_CHK(tag + 11, str::case_compare(c, ch<C>('a')) == expected);
+        VX_TEST_CHK(tag + 12, str::case_compare(c, ch<C>('A')) == expected);
+        VX_TEST_CHK(tag + 13, str::case_compare(ch<C>('a'), c) == -expected);
+        VX_TEST_CHK(tag + 14, str::case_compare(c, c) == 0);
+    }
+    return 0;
+}
+
+VX_TEST_STATIC_ALL(compare_scenario);
+VX_TEST_STATIC_ALL(case_compare_scenario);
+
+// Full 128 x 128 grid. Runtime only: too many steps for a constexpr evaluation.
+template <typename C>
+int full_case_compare_grid()
+{
+    for (int a = 0; a < 128; ++a)
+    {
+        for (int b = 0; b < 128; ++b)
+        {
+            const int expected = r_cmp(r_to_lower(static_cast<unsigned long long>(a)), r_to_lower(static_cast<unsigned long long>(b)));
+            if (str::case_compare(ch<C>(a), ch<C>(b)) != expected)
+            {
+                VX_MESSAGE("  case_compare mismatch for a=%d b=%d", a, b);
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
 
 } // namespace
 
 //=========================================================================
-// unexpected
+// tests
 //=========================================================================
 
-VX_TEST_CASE(expected_unexpected)
+VX_TEST_CASE(str_char_signatures)
 {
-    VX_SECTION("aggregate");
-    {
-        const vx::unexpected<int> u{ 5 };
-        VX_CHECK(u.error == 5);
-    }
-
-    VX_SECTION("make_unexpected from rvalue, lvalue and const lvalue");
-    {
-        int x = 3;
-        const int c = 4;
-
-        VX_CHECK(make_unexpected(1).error == 1);
-        VX_CHECK(make_unexpected(x).error == 3);
-        VX_CHECK(make_unexpected(c).error == 4);
-    }
-
-    VX_SECTION("make_unexpected moves an rvalue");
-    {
-        g_counts.reset();
-        {
-            const vx::unexpected<tracked> u = make_unexpected(tracked(9));
-            VX_CHECK(u.error.value == 9);
-            VX_CHECK(g_counts.copy == 0);
-        }
-        VX_CHECK(live() == 0);
-    }
-
-    VX_SECTION("make_unexpected copies an lvalue");
-    {
-        g_counts.reset();
-        {
-            tracked t(2);
-            const vx::unexpected<tracked> u = make_unexpected(t);
-            VX_CHECK(g_counts.copy == 1);
-            VX_CHECK(t.value == 2);
-            VX_CHECK(u.error.value == 2);
-        }
-        VX_CHECK(live() == 0);
-    }
+    VX_TEST_RUN_ALL(signatures_scenario);
 }
 
-//=========================================================================
-// construction
-//=========================================================================
-
-VX_TEST_CASE(expected_construct_value)
+VX_TEST_CASE(str_char_classify)
 {
-    VX_SECTION("from a value");
-    {
-        const ok_t e(5);
-        VX_CHECK(e.has_value());
-        VX_CHECK(e);
-        VX_CHECK(e.value() == 5);
-    }
+    VX_SECTION("against the reference model");
+    VX_TEST_RUN_ALL(classify_scenario);
 
-    VX_SECTION("implicit from a value");
-    {
-        const ok_t e = 7;
-        VX_CHECK(e.has_value());
-        VX_CHECK(e.value() == 7);
-    }
+    VX_SECTION("relations between predicates");
+    VX_TEST_RUN_ALL(relations_scenario);
 
-    VX_SECTION("from a convertible type");
-    {
-        const expected<double, int> e(3); // int -> double
-        VX_CHECK(e.has_value());
-        VX_CHECK(e.value() == 3.0);
-    }
-
-    VX_SECTION("an error type convertible to T is taken as a value");
-    {
-        // short converts to int, so the value constructor wins. Wrap it in
-        // unexpected to make an error.
-        const ok_t e(static_cast<short>(3));
-        VX_CHECK(e.has_value());
-        VX_CHECK(e.value() == 3);
-    }
-
-    VX_SECTION("non-trivial, from a T rvalue");
-    {
-        g_counts.reset();
-        {
-            val_tracked e(tracked(5));
-            VX_CHECK(e.has_value());
-            VX_CHECK(e.value().value == 5);
-            VX_CHECK(g_counts.copy == 0);
-        }
-        VX_CHECK(live() == 0);
-    }
-
-    VX_SECTION("non-trivial, from a T lvalue is copied");
-    {
-        tracked src(4);
-
-        g_counts.reset();
-        {
-            val_tracked e(src);
-            VX_CHECK(g_counts.copy == 1);
-            VX_CHECK(g_counts.move == 0);
-            VX_CHECK(e.value().value == 4);
-            VX_CHECK(src.value == 4);
-        }
-        VX_CHECK(g_counts.dtor == 1);
-    }
-
-    VX_SECTION("constructed in place from arguments T is constructible from");
-    {
-        g_counts.reset();
-        {
-            val_tracked e(5); // int -> tracked(int), no temporary
-            VX_CHECK(e.value().value == 5);
-            VX_CHECK(g_counts.ctor == 1);
-            VX_CHECK(g_counts.copy == 0);
-            VX_CHECK(g_counts.move == 0);
-        }
-        VX_CHECK(g_counts.dtor == 1);
-    }
-
-    VX_SECTION("move-only value");
-    {
-        mo_t e(move_only(8));
-        VX_CHECK(e.has_value());
-        VX_CHECK(e.value().value == 8);
-    }
+    VX_SECTION("boundary spot checks");
+    VX_TEST_RUN_ALL(spot_scenario);
 }
 
-VX_TEST_CASE(expected_construct_error)
+VX_TEST_CASE(str_char_convert)
 {
-    VX_SECTION("from unexpected rvalue");
-    {
-        const ok_t e(vx::unexpected<short>{ 4 });
-        VX_CHECK(!e.has_value());
-        VX_CHECK(!e);
-        VX_CHECK(e.error() == 4);
-    }
+    VX_SECTION("to_lower / to_upper");
+    VX_TEST_RUN_ALL(convert_scenario);
 
-    VX_SECTION("from unexpected lvalue");
-    {
-        const vx::unexpected<short> u{ 6 };
-        const ok_t e(u);
-        VX_CHECK(!e.has_value());
-        VX_CHECK(e.error() == 6);
-        VX_CHECK(u.error == 6);
-    }
-
-    VX_SECTION("implicit from make_unexpected");
-    {
-        const ok_t e = make_unexpected(static_cast<short>(2));
-        VX_CHECK(!e.has_value());
-        VX_CHECK(e.error() == 2);
-    }
-
-    VX_SECTION("T == E: value and error stay distinct");
-    {
-        const same_t v(1);
-        const same_t e(vx::unexpected<int>{ 2 });
-
-        VX_CHECK(v.has_value());
-        VX_CHECK(v.value() == 1);
-        VX_CHECK(!e.has_value());
-        VX_CHECK(e.error() == 2);
-    }
-
-    VX_SECTION("non-trivial error, from rvalue is moved");
-    {
-        g_counts.reset();
-        {
-            err_tracked e(make_unexpected(tracked(7)));
-            VX_CHECK(!e.has_value());
-            VX_CHECK(e.error().value == 7);
-            VX_CHECK(g_counts.copy == 0);
-        }
-        VX_CHECK(live() == 0);
-    }
-
-    VX_SECTION("non-trivial error, from lvalue unexpected is copied");
-    {
-        const vx::unexpected<tracked> u{ tracked(3) };
-
-        g_counts.reset();
-        {
-            err_tracked e(u);
-            VX_CHECK(g_counts.copy == 1);
-            VX_CHECK(e.error().value == 3);
-            VX_CHECK(u.error.value == 3);
-        }
-        VX_CHECK(g_counts.dtor == 1);
-    }
-
-    VX_SECTION("both alternatives non-trivial");
-    {
-        g_counts.reset();
-        {
-            both_tracked v(tracked(1));
-            both_tracked e(make_unexpected(tracked(2)));
-            VX_CHECK(v.has_value());
-            VX_CHECK(v.value().value == 1);
-            VX_CHECK(!e.has_value());
-            VX_CHECK(e.error().value == 2);
-        }
-        VX_CHECK(live() == 0);
-    }
+    VX_SECTION("ascii_unchecked variants");
+    VX_TEST_RUN_ALL(unchecked_scenario);
 }
 
-//=========================================================================
-// copy / move construction
-//=========================================================================
-
-VX_TEST_CASE(expected_copy_move_construct)
+VX_TEST_CASE(str_char_compare)
 {
-    VX_SECTION("copy, trivial value");
-    {
-        const ok_t a(5);
-        const ok_t b(a);
-        VX_CHECK(b.has_value());
-        VX_CHECK(b.value() == 5);
-        VX_CHECK(a.value() == 5);
-    }
+    VX_SECTION("compare");
+    VX_TEST_RUN_ALL(compare_scenario);
 
-    VX_SECTION("copy, trivial error");
-    {
-        const ok_t a(vx::unexpected<short>{ 9 });
-        const ok_t b(a);
-        VX_CHECK(!b.has_value());
-        VX_CHECK(b.error() == 9);
-    }
+    VX_SECTION("case_compare");
+    VX_TEST_RUN_ALL(case_compare_scenario);
 
-    VX_SECTION("copy of a non-const lvalue is a copy, not a value construction");
-    {
-        ok_t a(5);
-        ok_t b(a);
-        VX_CHECK(b.has_value());
-        VX_CHECK(b.value() == 5);
-    }
-
-    VX_SECTION("copy, non-trivial value");
-    {
-        g_counts.reset();
-        {
-            const val_tracked a(5);
-            const val_tracked b(a);
-            VX_CHECK(g_counts.copy == 1);
-            VX_CHECK(b.value().value == 5);
-            VX_CHECK(a.value().value == 5);
-        }
-        VX_CHECK(live() == 0);
-    }
-
-    VX_SECTION("copy, non-trivial error");
-    {
-        g_counts.reset();
-        {
-            const err_tracked a(make_unexpected(tracked(6)));
-            const err_tracked b(a);
-            VX_CHECK(!b.has_value());
-            VX_CHECK(b.error().value == 6);
-            VX_CHECK(a.error().value == 6);
-        }
-        VX_CHECK(live() == 0);
-    }
-
-    VX_SECTION("move, non-trivial value");
-    {
-        g_counts.reset();
-        {
-            val_tracked a(5);
-            val_tracked b(std::move(a));
-            VX_CHECK(g_counts.move == 1);
-            VX_CHECK(g_counts.copy == 0);
-            VX_CHECK(b.value().value == 5);
-
-            // moved-from still holds a (moved-from) value
-            VX_CHECK(a.has_value());
-            VX_CHECK(a.value().value == -2);
-        }
-        VX_CHECK(live() == 0);
-    }
-
-    VX_SECTION("move, non-trivial error");
-    {
-        g_counts.reset();
-        {
-            err_tracked a(make_unexpected(tracked(8)));
-            const int moves_before = g_counts.move;
-            err_tracked b(std::move(a));
-            VX_CHECK(g_counts.move == moves_before + 1);
-            VX_CHECK(g_counts.copy == 0);
-            VX_CHECK(!b.has_value());
-            VX_CHECK(b.error().value == 8);
-            VX_CHECK(!a.has_value());
-            VX_CHECK(a.error().value == -2);
-        }
-        VX_CHECK(live() == 0);
-    }
-
-    VX_SECTION("move-only value");
-    {
-        mo_t a(move_only(3));
-        mo_t b(std::move(a));
-        VX_CHECK(b.has_value());
-        VX_CHECK(b.value().value == 3);
-        VX_CHECK(a.value().value == -1);
-    }
-}
-
-//=========================================================================
-// assignment
-//=========================================================================
-
-VX_TEST_CASE(expected_assignment)
-{
-    VX_SECTION("copy assign, value to value");
-    {
-        ok_t a(1);
-        const ok_t b(2);
-        a = b;
-        VX_CHECK(a.has_value());
-        VX_CHECK(a.value() == 2);
-        VX_CHECK(b.value() == 2);
-    }
-
-    VX_SECTION("copy assign, value to error");
-    {
-        ok_t a(1);
-        const ok_t b(vx::unexpected<short>{ 7 });
-        a = b;
-        VX_CHECK(!a.has_value());
-        VX_CHECK(a.error() == 7);
-    }
-
-    VX_SECTION("copy assign, error to value");
-    {
-        ok_t a(vx::unexpected<short>{ 7 });
-        const ok_t b(3);
-        a = b;
-        VX_CHECK(a.has_value());
-        VX_CHECK(a.value() == 3);
-    }
-
-    VX_SECTION("move assign, all four transitions");
-    {
-        ok_t v1(1), v2(2);
-        ok_t e1(vx::unexpected<short>{ 1 }), e2(vx::unexpected<short>{ 2 });
-
-        ok_t a(10);
-        a = std::move(v1); // value -> value
-        VX_CHECK(a.has_value() && a.value() == 1);
-        a = std::move(e1); // value -> error
-        VX_CHECK(!a.has_value() && a.error() == 1);
-        a = std::move(e2); // error -> error
-        VX_CHECK(!a.has_value() && a.error() == 2);
-        a = std::move(v2); // error -> value
-        VX_CHECK(a.has_value() && a.value() == 2);
-    }
-
-    VX_SECTION("assign from a value or an unexpected (via implicit conversion)");
-    {
-        ok_t a(1);
-        a = 5;
-        VX_CHECK(a.has_value());
-        VX_CHECK(a.value() == 5);
-
-        a = vx::unexpected<short>{ 3 };
-        VX_CHECK(!a.has_value());
-        VX_CHECK(a.error() == 3);
-
-        a = 9;
-        VX_CHECK(a.has_value());
-        VX_CHECK(a.value() == 9);
-    }
-
-    VX_SECTION("self copy assign");
-    {
-        ok_t a(4);
-        ok_t& ref = a;
-        a = ref;
-        VX_CHECK(a.has_value());
-        VX_CHECK(a.value() == 4);
-    }
-
-    VX_SECTION("self move assign");
-    {
-        g_counts.reset();
-        {
-            val_tracked a(4);
-            val_tracked& ref = a;
-            a = std::move(ref);
-            VX_CHECK(a.has_value());
-            VX_CHECK(a.value().value == 4);
-            VX_CHECK(g_counts.dtor == 0); // nothing was torn down
-        }
-        VX_CHECK(live() == 0);
-    }
-
-    VX_SECTION("non-trivial: old alternative is destroyed, counts balance");
-    {
-        g_counts.reset();
-        {
-            both_tracked a(tracked(1));
-            const both_tracked b(make_unexpected(tracked(2)));
-
-            a = b; // value -> error
-            VX_CHECK(!a.has_value());
-            VX_CHECK(a.error().value == 2);
-
-            both_tracked c(tracked(3));
-            a = c; // error -> value
-            VX_CHECK(a.has_value());
-            VX_CHECK(a.value().value == 3);
-        }
-        VX_CHECK(live() == 0);
-    }
-
-    VX_SECTION("non-trivial move assign");
-    {
-        g_counts.reset();
-        {
-            val_tracked a(1);
-            val_tracked b(2);
-            a = std::move(b);
-            VX_CHECK(a.value().value == 2);
-            VX_CHECK(b.value().value == -2);
-            VX_CHECK(g_counts.copy == 0);
-        }
-        VX_CHECK(live() == 0);
-    }
-
-    VX_SECTION("non-trivial value to error across types");
-    {
-        g_counts.reset();
-        {
-            val_tracked a(1);
-            const val_tracked b(vx::unexpected<int>{ 42 });
-            a = b;
-            VX_CHECK(!a.has_value());
-            VX_CHECK(a.error() == 42);
-            VX_CHECK(g_counts.dtor == 1); // a's old tracked value
-        }
-        VX_CHECK(live() == 0);
-    }
-}
-
-//=========================================================================
-// accessors
-//=========================================================================
-
-VX_TEST_CASE(expected_accessors)
-{
-    VX_SECTION("value is mutable through a non-const expected");
-    {
-        ok_t e(1);
-        e.value() = 99;
-        VX_CHECK(e.value() == 99);
-    }
-
-    VX_SECTION("error is mutable through a non-const expected");
-    {
-        ok_t e(vx::unexpected<short>{ 1 });
-        e.error() = 55;
-        VX_CHECK(e.error() == 55);
-    }
-
-    VX_SECTION("const accessors");
-    {
-        const ok_t v(3);
-        const ok_t e(vx::unexpected<short>{ 4 });
-        VX_CHECK(v.value() == 3);
-        VX_CHECK(e.error() == 4);
-    }
-
-    VX_SECTION("rvalue value() allows moving out");
-    {
-        mo_t e(move_only(6));
-        move_only m = std::move(e).value();
-        VX_CHECK(m.value == 6);
-        VX_CHECK(e.value().value == -1); // moved-from, still holds a value
-    }
-
-    VX_SECTION("value_or");
-    {
-        const ok_t v(1);
-        const ok_t e(vx::unexpected<short>{ 2 });
-        VX_CHECK(v.value_or(10) == 1);
-        VX_CHECK(e.value_or(10) == 10);
-    }
-
-    VX_SECTION("value_or converts the default to T");
-    {
-        const expected<double, int> e(vx::unexpected<int>{ 1 });
-        VX_CHECK(e.value_or(3) == 3.0);
-    }
-
-    VX_SECTION("value_or copies the value");
-    {
-        const val_tracked v(5);
-
-        g_counts.reset();
-        {
-            const tracked r = v.value_or(tracked(0));
-            VX_CHECK(r.value == 5);
-        }
-        VX_CHECK(g_counts.copy >= 1); // value_or copies the stored value out
-    }
-
-    VX_SECTION("error_or");
-    {
-        const ok_t v(1);
-        const ok_t e(vx::unexpected<short>{ 2 });
-        VX_CHECK(v.error_or(10) == 10);
-        VX_CHECK(e.error_or(10) == 2);
-    }
-
-    VX_SECTION("has_value agrees with bool");
-    {
-        const ok_t v(1);
-        const ok_t e(vx::unexpected<short>{ 1 });
-        VX_CHECK(v.has_value() == static_cast<bool>(v));
-        VX_CHECK(e.has_value() == static_cast<bool>(e));
-        VX_CHECK(v.has_value() != e.has_value());
-    }
-
-    VX_SECTION("aggregate-like value type");
-    {
-        const expected<two_ints, int> e(two_ints(1, 2));
-        VX_CHECK(e.value().a == 1);
-        VX_CHECK(e.value().b == 2);
-    }
-}
-
-//=========================================================================
-// reference values
-//=========================================================================
-
-VX_TEST_CASE(expected_reference)
-{
-    VX_SECTION("binds to the referent");
-    {
-        int x = 5;
-        ref_t e(x);
-        VX_CHECK(e.has_value());
-        VX_CHECK(&e.value() == &x);
-        VX_CHECK(e.value() == 5);
-    }
-
-    VX_SECTION("writes go through to the referent");
-    {
-        int x = 1;
-        ref_t e(x);
-        e.value() = 42;
-        VX_CHECK(x == 42);
-
-        x = 7;
-        VX_CHECK(e.value() == 7);
-    }
-
-    VX_SECTION("const expected still yields a mutable reference");
-    {
-        int x = 1;
-        const ref_t e(x);
-        e.value() = 3;
-        VX_CHECK(x == 3);
-        VX_CHECK(&e.value() == &x);
-    }
-
-    VX_SECTION("copy keeps aliasing the same object");
-    {
-        int x = 2;
-        const ref_t a(x);
-        const ref_t b(a);
-        VX_CHECK(&b.value() == &x);
-    }
-
-    VX_SECTION("move keeps aliasing the same object");
-    {
-        int x = 2;
-        ref_t a(x);
-        ref_t b(std::move(a));
-        VX_CHECK(&b.value() == &x);
-        VX_CHECK(&std::move(b).value() == &x);
-    }
-
-    VX_SECTION("assignment rebinds, it does not assign through");
-    {
-        int x = 1;
-        int y = 2;
-        ref_t a(x);
-        const ref_t b(y);
-
-        a = b;
-        VX_CHECK(&a.value() == &y);
-        VX_CHECK(x == 1);
-        VX_CHECK(y == 2);
-    }
-
-    VX_SECTION("reference to error and back");
-    {
-        int x = 1;
-        ref_t a(x);
-        a = vx::unexpected<short>{ 6 };
-        VX_CHECK(!a.has_value());
-        VX_CHECK(a.error() == 6);
-
-        a = ref_t(x);
-        VX_CHECK(a.has_value());
-        VX_CHECK(&a.value() == &x);
-    }
-
-    VX_SECTION("reference to const");
-    {
-        const int x = 9;
-        expected<const int&, short> e(x);
-        VX_CHECK(&e.value() == &x);
-        VX_CHECK(e.value() == 9);
-    }
-
-    VX_SECTION("reference error type, copy path");
-    {
-        int code = 3;
-        const vx::unexpected<int&> u{ code };
-        expected<int, int&> e(u);
-
-        VX_CHECK(!e.has_value());
-        VX_CHECK(&e.error() == &code);
-
-        expected<int, int&> copy(e);
-        VX_CHECK(&copy.error() == &code);
-    }
-
-    VX_SECTION("value_or with a reference");
-    {
-        int x = 1;
-        int fallback = 2;
-        const ref_t v(x);
-        const ref_t e(vx::unexpected<short>{ 1 });
-
-        VX_CHECK(&v.value_or(fallback) == &x);
-        VX_CHECK(&e.value_or(fallback) == &fallback);
-    }
-}
-
-//=========================================================================
-// lifetime
-//=========================================================================
-
-VX_TEST_CASE(expected_lifetime)
-{
-    VX_SECTION("value destructor runs once");
-    {
-        g_counts.reset();
-        {
-            val_tracked e(1);
-            VX_CHECK(g_counts.dtor == 0);
-        }
-        VX_CHECK(g_counts.dtor == 1);
-    }
-
-    VX_SECTION("error destructor runs once");
-    {
-        g_counts.reset();
-        {
-            err_tracked e(make_unexpected(tracked(1)));
-            const int dtors_before = g_counts.dtor; // the temporary may already be gone
-            (void)dtors_before;
-        }
-        VX_CHECK(live() == 0);
-    }
-
-    VX_SECTION("the inactive alternative is never destroyed");
-    {
-        // err_tracked holding a value (int) must not run ~tracked
-        g_counts.reset();
-        {
-            err_tracked e(5);
-            VX_CHECK(e.has_value());
-        }
-        VX_CHECK(g_counts.dtor == 0);
-        VX_CHECK(g_counts.ctor == 0);
-    }
-
-    VX_SECTION("array of expected");
-    {
-        g_counts.reset();
-        {
-            val_tracked arr[3] = { val_tracked(1), val_tracked(2), val_tracked(3) };
-            for (int i = 0; i < 3; ++i)
-            {
-                VX_SOFT_CHECK(arr[i].value().value == i + 1);
-            }
-        }
-        VX_CHECK(live() == 0);
-    }
+    VX_SECTION("case_compare, every ASCII pair");
+    VX_CHECK(full_case_compare_grid<char>() == 0);
+    VX_CHECK(full_case_compare_grid<wchar_t>() == 0);
+    VX_CHECK(full_case_compare_grid<char16_t>() == 0);
+    VX_CHECK(full_case_compare_grid<char32_t>() == 0);
 }
 
 int main(int argc, char** argv)

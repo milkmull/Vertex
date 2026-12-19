@@ -173,8 +173,8 @@ constexpr int signatures_scenario()
     VX_TEST_CHK(3, (std::is_same<decltype(str::copy(std::declval<p>(), std::declval<cp>())), C*>::value));
     VX_TEST_CHK(4, (std::is_same<decltype(str::copy_n(std::declval<p>(), std::declval<cp>(), size_t{})), C*>::value));
     VX_TEST_CHK(5, (std::is_same<decltype(str::length(std::declval<cp>())), size_t>::value));
-    VX_TEST_CHK(6, (std::is_same<decltype(str::assign(std::declval<p>(), C{})), C*>::value));
-    VX_TEST_CHK(7, (std::is_same<decltype(str::assign_n(std::declval<p>(), size_t{}, C{})), C*>::value));
+    VX_TEST_CHK(6, (std::is_same<decltype(str::fill(std::declval<p>(), C{})), C*>::value));
+    VX_TEST_CHK(7, (std::is_same<decltype(str::fill_n(std::declval<p>(), size_t{}, C{})), C*>::value));
     VX_TEST_CHK(8, (std::is_same<decltype(str::find(std::declval<cp>(), C{})), cp>::value));
     VX_TEST_CHK(9, (std::is_same<decltype(str::find_n(std::declval<cp>(), size_t{}, C{})), cp>::value));
 
@@ -183,8 +183,8 @@ constexpr int signatures_scenario()
     VX_TEST_CHK(13, noexcept(str::copy(std::declval<p>(), std::declval<cp>())));
     VX_TEST_CHK(14, noexcept(str::copy_n(std::declval<p>(), std::declval<cp>(), size_t{})));
     VX_TEST_CHK(15, noexcept(str::length(std::declval<cp>())));
-    VX_TEST_CHK(16, noexcept(str::assign(std::declval<p>(), C{})));
-    VX_TEST_CHK(17, noexcept(str::assign_n(std::declval<p>(), size_t{}, C{})));
+    VX_TEST_CHK(16, noexcept(str::fill(std::declval<p>(), C{})));
+    VX_TEST_CHK(17, noexcept(str::fill_n(std::declval<p>(), size_t{}, C{})));
     VX_TEST_CHK(18, noexcept(str::find(std::declval<cp>(), C{})));
     VX_TEST_CHK(19, noexcept(str::find_n(std::declval<cp>(), size_t{}, C{})));
     return 0;
@@ -453,33 +453,71 @@ constexpr int length_scenario()
 VX_TEST_STATIC_ALL(length_scenario);
 
 //=========================================================================
-// assign / assign_n
+// fill / fill_n
 //=========================================================================
 
 template <typename C>
-constexpr int assign_scenario()
+constexpr int fill_scenario()
 {
-    C x = ch<C>('z');
-    VX_TEST_CHK(1, str::assign(&x, ch<C>('q')) == &x);
-    VX_TEST_CHK(2, x == ch<C>('q'));
+    const C z = ch<C>('z');
 
-    str::assign(&x, wide_char<C>());
-    VX_TEST_CHK(3, x == wide_char<C>());
+    // fills every element before the terminator, returns s
+    C buf[8] = {};
+    fill(buf, z);
+    buf[0] = ch<C>('a');
+    buf[1] = ch<C>('b');
+    buf[2] = ch<C>('c');
+    buf[3] = C{};
 
-    str::assign(&x, C{});
-    VX_TEST_CHK(4, x == C{});
+    VX_TEST_CHK(1, str::fill(buf, wide_char<C>()) == buf);
+    VX_TEST_CHK(2, buf[0] == wide_char<C>());
+    VX_TEST_CHK(3, buf[1] == wide_char<C>());
+    VX_TEST_CHK(4, buf[2] == wide_char<C>());
+    VX_TEST_CHK(5, buf[3] == C{}); // terminator kept
+    VX_TEST_CHK(6, buf[4] == z);   // nothing written past it
 
-    // only the addressed element is written
-    C arr[3] = { ch<C>('a'), ch<C>('b'), ch<C>('c') };
-    VX_TEST_CHK(5, str::assign(arr + 1, wide_char<C>()) == arr + 1);
-    VX_TEST_CHK(6, arr[0] == ch<C>('a'));
-    VX_TEST_CHK(7, arr[1] == wide_char<C>());
-    VX_TEST_CHK(8, arr[2] == ch<C>('c'));
+    // a value with a zero low byte is a real fill value, not a terminator
+    str::fill(buf, low_zero<C>());
+    VX_TEST_CHK(7, buf[0] == low_zero<C>());
+    VX_TEST_CHK(8, buf[2] == low_zero<C>());
+    VX_TEST_CHK(9, buf[3] == C{});
+
+    // empty string: nothing to fill
+    C empty[3] = { C{}, z, z };
+    VX_TEST_CHK(10, str::fill(empty, ch<C>('q')) == empty);
+    VX_TEST_CHK(11, empty[0] == C{});
+    VX_TEST_CHK(12, empty[1] == z);
+
+    // starts at s, not at the beginning of the buffer
+    C mid[6] = { ch<C>('a'), ch<C>('b'), ch<C>('c'), ch<C>('d'), C{}, z };
+    VX_TEST_CHK(13, str::fill(mid + 2, ch<C>('q')) == mid + 2);
+    VX_TEST_CHK(14, mid[0] == ch<C>('a'));
+    VX_TEST_CHK(15, mid[1] == ch<C>('b'));
+    VX_TEST_CHK(16, mid[2] == ch<C>('q'));
+    VX_TEST_CHK(17, mid[3] == ch<C>('q'));
+    VX_TEST_CHK(18, mid[4] == C{});
+    VX_TEST_CHK(19, mid[5] == z);
+
+    // every length across vector boundaries
+    C big[40] = {};
+    for (size_t len = 0; len < 34; ++len)
+    {
+        fill(big, ch<C>('a'));
+        big[len] = C{};
+        big[len + 1] = z;
+        VX_TEST_CHK(20, str::fill(big, wide_char<C>()) == big);
+        for (size_t i = 0; i < len; ++i)
+        {
+            VX_TEST_CHK(21, big[i] == wide_char<C>());
+        }
+        VX_TEST_CHK(22, big[len] == C{});
+        VX_TEST_CHK(23, big[len + 1] == z);
+    }
     return 0;
 }
 
 template <typename C>
-constexpr int assign_n_loop(const C v)
+constexpr int fill_n_loop(const C v)
 {
     const C z = ch<C>('z');
     C dst[40] = {};
@@ -487,7 +525,7 @@ constexpr int assign_n_loop(const C v)
     for (size_t n = 0; n < 34; ++n)
     {
         fill(dst, z);
-        VX_TEST_CHK(1, str::assign_n(dst, n, v) == dst);
+        VX_TEST_CHK(1, str::fill_n(dst, n, v) == dst);
         for (size_t i = 0; i < 40; ++i)
         {
             if (i < n)
@@ -504,17 +542,17 @@ constexpr int assign_n_loop(const C v)
 }
 
 template <typename C>
-constexpr int assign_n_scenario()
+constexpr int fill_n_scenario()
 {
-    VX_TEST_CHK(1, assign_n_loop<C>(wide_char<C>()) == 0);
-    VX_TEST_CHK(2, assign_n_loop<C>(ch<C>(0xE9)) == 0); // negative for signed char
-    VX_TEST_CHK(3, assign_n_loop<C>(C{}) == 0);
-    VX_TEST_CHK(4, assign_n_loop<C>(low_zero<C>()) == 0);
+    VX_TEST_CHK(1, fill_n_loop<C>(wide_char<C>()) == 0);
+    VX_TEST_CHK(2, fill_n_loop<C>(ch<C>(0xE9)) == 0); // negative for signed char
+    VX_TEST_CHK(3, fill_n_loop<C>(C{}) == 0);
+    VX_TEST_CHK(4, fill_n_loop<C>(low_zero<C>()) == 0);
     return 0;
 }
 
-//VX_TEST_STATIC_ALL(assign_scenario);
-//VX_TEST_STATIC_ALL(assign_n_scenario);
+//VX_TEST_STATIC_ALL(fill_scenario);
+//VX_TEST_STATIC_ALL(fill_n_scenario);
 
 //=========================================================================
 // find / find_n
@@ -655,7 +693,7 @@ VX_TEST_STATIC_ALL(semantics_scenario);
 // tests (each scenario runs the runtime backend for every character type)
 //=========================================================================
 
-VX_TEST_CASE(cstr_compare)
+VX_TEST_CASE(str_compare)
 {
     VX_SECTION("compare");
     VX_TEST_RUN_ALL(compare_scenario);
@@ -667,7 +705,7 @@ VX_TEST_CASE(cstr_compare)
     run_scenario<char>("compare_high_char_scenario", compare_high_char_scenario);
 }
 
-VX_TEST_CASE(cstr_copy)
+VX_TEST_CASE(str_copy)
 {
     VX_SECTION("copy");
     VX_TEST_RUN_ALL(copy_scenario);
@@ -676,21 +714,21 @@ VX_TEST_CASE(cstr_copy)
     VX_TEST_RUN_ALL(copy_n_scenario);
 }
 
-VX_TEST_CASE(cstr_length)
+VX_TEST_CASE(str_length)
 {
     VX_TEST_RUN_ALL(length_scenario);
 }
 
-VX_TEST_CASE(cstr_assign)
+VX_TEST_CASE(str_fill)
 {
-    VX_SECTION("assign");
-    VX_TEST_RUN_ALL(assign_scenario);
+    VX_SECTION("fill");
+    VX_TEST_RUN_ALL(fill_scenario);
 
-    VX_SECTION("assign_n");
-    VX_TEST_RUN_ALL(assign_n_scenario);
+    VX_SECTION("fill_n");
+    VX_TEST_RUN_ALL(fill_n_scenario);
 }
 
-VX_TEST_CASE(cstr_find)
+VX_TEST_CASE(str_find)
 {
     VX_SECTION("find");
     VX_TEST_RUN_ALL(find_scenario);
@@ -699,7 +737,7 @@ VX_TEST_CASE(cstr_find)
     VX_TEST_RUN_ALL(find_n_scenario);
 }
 
-VX_TEST_CASE(cstr_semantics)
+VX_TEST_CASE(str_semantics)
 {
     VX_TEST_RUN_ALL(semantics_scenario);
 }
