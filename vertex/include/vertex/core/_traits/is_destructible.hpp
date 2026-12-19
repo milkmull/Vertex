@@ -27,10 +27,10 @@ struct is_destructible_check
 struct is_destructible_probe
 {
     template <typename T, typename = decltype(declval<T&>().~T())>
-    static success_type<T> test(int);
+    static true_type test(int);
 
     template <typename>
-    static failure_type test(...);
+    static false_type test(...);
 };
 
 template <typename T>

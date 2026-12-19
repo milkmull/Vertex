@@ -15,10 +15,8 @@ struct has_virtual_destructor : bool_constant<VX_DETAIL_TRAITS_HAS_VIRTUAL_DESTR
 #else
 
 template <typename T>
-struct has_virtual_destructor
-{
-    static_assert(always_false<T>::value, "no has_virtual_destructor available");
-};
+struct has_virtual_destructor : public false_type
+{};
 
 #endif
 

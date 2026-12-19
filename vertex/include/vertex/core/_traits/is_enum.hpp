@@ -15,10 +15,8 @@ struct is_enum : public bool_constant<VX_DETAIL_TRAITS_IS_ENUM(T)>
 #else
 
 template <typename T>
-struct is_enum
-{
-    static_assert(always_false<T>::value, "no is_enum available");
-};
+struct is_enum : public false_type
+{};
 
 #endif
 

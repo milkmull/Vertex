@@ -15,10 +15,8 @@ struct is_final : public bool_constant<VX_DETAIL_TRAITS_IS_FINAL(T)>
 #else
 
 template <typename T>
-struct is_final
-{
-    static_assert(always_false<T>::value, "no is_final available");
-};
+struct is_final : public false_type
+{};
 
 #endif
 

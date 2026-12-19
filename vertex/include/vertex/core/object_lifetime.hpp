@@ -1,7 +1,9 @@
 #pragma once
 
-#include "vertex/config/assert.hpp"
+#include <new>
+
 #include "vertex/config/attributes.hpp"
+#include "vertex/core/assert.hpp"
 #include "vertex/core/memory.hpp"
 #include "vertex/core/type_traits.hpp"
 #include "vertex/core/utility.hpp"
@@ -96,7 +98,7 @@ struct storage_allocator
 
     static void deallocate(T* ptr)
     {
-        mem::deallocate(ptr, sizeof(T));
+        mem::deallocate(voidify(ptr), sizeof(T));
     }
 };
 
@@ -110,7 +112,7 @@ struct storage_allocator<T, false>
 
     static void deallocate(T* ptr)
     {
-        mem::deallocate_aligned<alignof(T)>(ptr, sizeof(T));
+        mem::deallocate_aligned<alignof(T)>(voidify(ptr), sizeof(T));
     }
 };
 
@@ -127,11 +129,11 @@ void construct_in_place(T* ptr, Args&&... args)
 }
 
 template <typename T, typename... Args>
-VX_ALLOCATOR VX_NO_DISCARD T* construct(Args&&... args)
+VX_NO_DISCARD VX_ALLOCATOR T* construct(Args&&... args)
 {
     void* raw_ptr = detail::storage_allocator<T>::allocate();
 
-    if (!raw_ptr)
+    if VX_UNLIKELY (!raw_ptr)
     {
         return nullptr;
     }

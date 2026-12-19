@@ -2,9 +2,19 @@
 
 #include <iterator>
 
-#include "vertex/config/assert.hpp"
-#include "vertex/std/iterator/_priv/pointer_iterator.hpp"
-#include "vertex/std/util.hpp"
+#include "vertex/config/attributes.hpp"
+#include "vertex/core/_traits/bool_constant.hpp"
+#include "vertex/core/_traits/declval.hpp"
+#include "vertex/core/_traits/is_base_of.hpp"
+#include "vertex/core/_traits/is_pointer.hpp"
+#include "vertex/core/_traits/make_void.hpp"
+#include "vertex/core/_traits/remove_cv.hpp"
+#include "vertex/core/_traits/remove_cv_ref.hpp"
+#include "vertex/core/addressof.hpp"
+#include "vertex/core/requires.hpp"
+#include "vertex/core/type_traits.hpp"
+#include "vertex/core/types.hpp"
+#include "vertex/core/utility.hpp"
 
 namespace vx {
 
@@ -30,12 +40,12 @@ public:
         : m_it(it)
     {}
 
-    template <typename IT2>
+    template <typename IT2, VX_REQUIRES(traits::is_convertible<const IT2&, IT>::value)>
     reverse_iterator(const reverse_iterator<IT2>& other) noexcept
         : m_it(other.base())
     {}
 
-    template <typename IT2>
+    template <typename IT2, VX_REQUIRES(traits::is_assignable<IT&, const IT2&>::value)>
     reverse_iterator& operator=(const reverse_iterator<IT2>& other) noexcept
     {
         m_it = other.base();
@@ -55,7 +65,7 @@ public:
 
     pointer operator->() const
     {
-        return vx::addressof(operator*());
+        return mem::addressof(operator*());
     }
 
     reference operator[](difference_type n) const
@@ -196,7 +206,7 @@ public:
     using difference_type = ptrdiff_t;
 
     constexpr explicit back_insert_iterator(T& c) noexcept
-        : m_container(vx::addressof(c))
+        : m_container(mem::addressof(c))
     {}
 
     constexpr back_insert_iterator& operator=(const typename T::value_type& v)
@@ -211,7 +221,7 @@ public:
         return *this;
     }
 
-    _NODISCARD constexpr back_insert_iterator& operator*() noexcept
+    VX_NO_DISCARD constexpr back_insert_iterator& operator*() noexcept
     {
         return *this;
     }
@@ -244,14 +254,21 @@ VX_NO_DISCARD constexpr back_insert_iterator<T> back_inserter(T& c) noexcept
 template <typename IT>
 class move_iterator
 {
+private:
+
+    using underlying_reference = typename std::iterator_traits<IT>::reference;
+
 public:
 
     using iterator_type = IT;
-    using iterator_category = typename traits::iterator_traits<IT>::iterator_category;
-    using value_type = typename traits::iterator_traits<IT>::value_type;
-    using difference_type = typename traits::iterator_traits<IT>::difference_type;
+    using iterator_category = typename std::iterator_traits<IT>::iterator_category;
+    using value_type = typename std::iterator_traits<IT>::value_type;
+    using difference_type = typename std::iterator_traits<IT>::difference_type;
     using pointer = IT;
-    using reference = value_type&&;
+    using reference = typename traits::conditional<
+        traits::is_reference<underlying_reference>::value,
+        typename traits::remove_reference<underlying_reference>::type&&,
+        underlying_reference>::type;
 
     move_iterator() = default;
 
@@ -259,7 +276,7 @@ public:
         : m_it(it)
     {}
 
-    template <typename IT2>
+    template <typename IT2, VX_REQUIRES(traits::is_convertible<const IT2&, IT>::value)>
     move_iterator(const move_iterator<IT2>& other) noexcept
         : m_it(other.base())
     {}
@@ -399,33 +416,20 @@ constexpr move_iterator<IT> make_move_iterator(IT it) noexcept
 }
 
 //==============================================================================
-// helpers
+// begin/end
 //==============================================================================
 
-namespace _priv {
+using std::begin;
+using std::cbegin;
 
-template <typename IT1, typename IT2>
-constexpr bool assert_valid_iterator_range(const IT1& first, const IT2& last)
-{
-    VX_IF_CONSTEXPR (
-        (traits::is_pointer<IT1>::value && traits::is_pointer<IT2>::value) ||
-        (is_pointer_iterator<IT1>::value && is_pointer_iterator<IT2>::value))
-    {
-        // transposed pointer range
-        return (first <= last);
-    }
-    else
-    {
-        return true;
-    }
-}
+using std::cend;
+using std::end;
 
-//==============================================================================
+using std::crbegin;
+using std::rbegin;
 
-#define VX_PRIV_ASSERT_VALID_ITER_RANGE(first, last) \
-    VX_ASSERT(::vx::_priv::assert_valid_iterator_range((first), (last)))
-
-} // namespace _priv
+using std::crend;
+using std::rend;
 
 //==============================================================================
 // distance
@@ -444,9 +448,344 @@ using std::next;
 //==============================================================================
 
 template <typename IT1, typename IT2>
-constexpr void iter_swap(IT1 a, IT2 b)
+inline void iter_swap(IT1 a, IT2 b)
 {
-    vx::swap(*a, *b);
+    swap(*a, *b);
 }
+
+//==============================================================================
+// traits
+//==============================================================================
+
+namespace traits {
+
+template <typename T, typename = void>
+struct iter_category
+{};
+
+template <typename T>
+struct iter_category<T, void_t<typename std::iterator_traits<T>::iterator_category>>
+{
+    using type = typename std::iterator_traits<T>::iterator_category;
+};
+
+template <typename T>
+using iter_category_t = typename iter_category<T>::type;
+
+//==============================================================================
+
+template <typename T, typename = void>
+struct iter_value
+{};
+
+template <typename T>
+struct iter_value<T, void_t<typename std::iterator_traits<T>::value_type>>
+{
+    using type = typename std::iterator_traits<T>::value_type;
+};
+
+template <typename T>
+using iter_value_t = typename iter_value<T>::type;
+
+//==============================================================================
+
+template <typename T, typename = void>
+struct iter_reference
+{};
+
+template <typename T>
+struct iter_reference<T, void_t<typename std::iterator_traits<T>::reference>>
+{
+    using type = typename std::iterator_traits<T>::reference;
+};
+
+template <typename T>
+using iter_reference_t = typename iter_reference<T>::type;
+
+template <typename T, typename = void>
+struct iter_difference
+{};
+
+//==============================================================================
+
+template <typename T>
+struct iter_difference<T, void_t<typename std::iterator_traits<T>::difference_type>>
+{
+    using type = typename std::iterator_traits<T>::difference_type;
+};
+
+template <typename T>
+using iter_difference_t = typename iter_difference<T>::type;
+
+//==============================================================================
+
+template <typename T, typename = void>
+struct iter_pointer
+{};
+
+template <typename T>
+struct iter_pointer<T, void_t<typename std::iterator_traits<T>::pointer>>
+{
+    using type = typename std::iterator_traits<T>::pointer;
+};
+
+template <typename T>
+using iter_pointer_t = typename iter_pointer<T>::type;
+
+//==============================================================================
+// is iterator
+//==============================================================================
+
+template <typename T, typename = void>
+struct is_iterator : false_type
+{};
+
+template <typename T>
+struct is_iterator<T, void_t<typename iter_category<T>::type>> : true_type
+{};
+
+//==============================================================================
+// iterator categories
+//==============================================================================
+
+namespace detail {
+
+// True if T is an iterator whose category is Tag or derives from it.
+// SFINAE-friendly: false for non-iterators.
+template <typename T, typename Tag, typename = void>
+struct iterator_category_at_least : false_type
+{};
+
+template <typename T, typename Tag>
+struct iterator_category_at_least<T, Tag, void_t<typename iter_category<T>::type>> : bool_constant<is_base_of<Tag, typename iter_category<T>::type>::value>
+{};
+
+} // namespace detail
+
+template <typename T>
+struct is_input_iterator : detail::iterator_category_at_least<T, std::input_iterator_tag>
+{};
+
+template <typename T>
+struct is_forward_iterator : detail::iterator_category_at_least<T, std::forward_iterator_tag>
+{};
+
+template <typename T>
+struct is_bidirectional_iterator : detail::iterator_category_at_least<T, std::bidirectional_iterator_tag>
+{};
+
+template <typename T>
+struct is_random_access_iterator : detail::iterator_category_at_least<T, std::random_access_iterator_tag>
+{};
+
+//==============================================================================
+
+// Iterator that is a class type (not a raw pointer). Useful for overloads
+// where pointers get a memcpy/memmove fast path.
+template <typename T>
+struct is_non_pointer_iterator : bool_constant<is_iterator<T>::value && !is_pointer<typename remove_cv<T>::type>::value>
+{};
+
+//==============================================================================
+
+// Input iterator whose value_type is exactly V. Useful for constraining
+// overloads such as assign(It first, It last).
+template <typename It, typename V, typename = void>
+struct is_iterator_of : false_type
+{};
+
+template <typename It, typename V>
+struct is_iterator_of<It, V, void_t<typename iter_value<It>::type>> : bool_constant<is_input_iterator<It>::value && is_same<typename iter_value<It>::type, V>::value>
+{};
+
+//==============================================================================
+// is contiguous iterator
+//==============================================================================
+
+// True for pointers to object types. Opt in your own iterators by specializing:
+// template <> struct vx::traits::is_contiguous_iterator<my_iter> : true_type {};
+
+namespace detail {
+
+#if defined(__cpp_lib_concepts)
+template <typename T>
+struct is_contiguous_iterator_impl : bool_constant<std::contiguous_iterator<T>>
+{};
+#else
+template <typename T>
+struct is_contiguous_iterator_impl : false_type
+{};
+#endif
+
+template <typename T>
+struct is_contiguous_iterator_impl<T*> : bool_constant<is_object<T>::value>
+{};
+
+} // namespace detail
+
+template <typename T>
+struct is_contiguous_iterator : detail::is_contiguous_iterator_impl<typename remove_cv<T>::type>
+{};
+
+//==============================================================================
+// ranges (begin/end)
+//==============================================================================
+
+namespace detail {
+
+template <typename R, typename = void>
+struct begin_result
+{};
+
+template <typename R>
+struct begin_result<R, void_t<decltype(begin(declval<R&>()))>>
+{
+    using type = decltype(begin(declval<R&>()));
+};
+
+template <typename R, typename = void>
+struct end_result
+{};
+
+template <typename R>
+struct end_result<R, void_t<decltype(end(declval<R&>()))>>
+{
+    using type = decltype(end(declval<R&>()));
+};
+
+template <typename R, typename = void>
+struct is_iterable_impl : false_type
+{};
+
+// clang-format off
+
+template <typename R>
+struct is_iterable_impl<R, void_t<
+    typename begin_result<R>::type,
+    typename end_result<R>::type,
+    decltype(*declval<typename begin_result<R>::type&>()),
+    decltype(++declval<typename begin_result<R>::type&>()),
+    decltype(declval<typename begin_result<R>::type&>() != declval<typename end_result<R>::type&>())>> : true_type
+{};
+
+// clang-format on
+
+} // namespace detail
+
+// Only references are stripped, so constness is respected:
+// is_iterable<const T> requires begin() const.
+template <typename R>
+struct is_iterable : detail::is_iterable_impl<typename remove_reference<R>::type>
+{};
+
+//==============================================================================
+
+template <typename R>
+struct range_iterator : detail::begin_result<typename remove_reference<R>::type>
+{};
+
+template <typename R>
+using range_iterator_t = typename range_iterator<R>::type;
+
+//==============================================================================
+
+template <typename R>
+struct range_sentinel : detail::end_result<typename remove_reference<R>::type>
+{};
+
+template <typename R>
+using range_sentinel_t = typename range_sentinel<R>::type;
+
+//==============================================================================
+
+template <typename R, typename = void>
+struct range_value
+{};
+
+template <typename R>
+struct range_value<R, void_t<typename range_iterator<R>::type>> : iter_value<typename range_iterator<R>::type>
+{};
+
+template <typename R>
+using range_value_t = typename range_value<R>::type;
+
+//==============================================================================
+
+template <typename R, typename = void>
+struct range_reference
+{};
+
+template <typename R>
+struct range_reference<R, void_t<typename range_iterator<R>::type>> : iter_reference<typename range_iterator<R>::type>
+{};
+
+template <typename R>
+using range_reference_t = typename range_reference<R>::type;
+
+//==============================================================================
+
+namespace detail {
+
+template <typename R, typename = void>
+struct is_random_access_iterable_impl : false_type
+{};
+
+template <typename R>
+struct is_random_access_iterable_impl<R, void_t<typename range_iterator<R>::type>> : bool_constant<is_iterable<R>::value && is_random_access_iterator<typename range_iterator<R>::type>::value>
+{};
+
+} // namespace detail
+
+template <typename R>
+struct is_random_access_iterable : detail::is_random_access_iterable_impl<R>
+{};
+
+//==============================================================================
+// size / data
+//==============================================================================
+
+namespace detail {
+
+template <typename T, typename = void>
+struct has_size_impl : false_type
+{};
+
+template <typename T>
+struct has_size_impl<T, void_t<decltype(declval<T&>().size())>> : true_type
+{};
+
+template <typename T, std::size_t N>
+struct has_size_impl<T[N], void> : true_type
+{};
+
+template <typename T, typename = void>
+struct has_data_impl : false_type
+{};
+
+template <typename T>
+struct has_data_impl<T, void_t<decltype(declval<T&>().data())>> : is_pointer<decltype(declval<T&>().data())>
+{};
+
+template <typename T, std::size_t N>
+struct has_data_impl<T[N], void> : true_type
+{};
+
+} // namespace detail
+
+// Member size(), or a bounded array.
+template <typename T>
+struct has_size : detail::has_size_impl<typename remove_reference<T>::type>
+{};
+
+// Member data() returning a pointer, or a bounded array.
+template <typename T>
+struct has_data : detail::has_data_impl<typename remove_reference<T>::type>
+{};
+
+template <typename T>
+struct has_data_and_size : bool_constant<has_data<T>::value && has_size<T>::value>
+{};
+
+} // namespace traits
 
 } // namespace vx

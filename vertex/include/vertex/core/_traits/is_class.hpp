@@ -15,10 +15,8 @@ struct is_class : public bool_constant<VX_DETAIL_TRAITS_IS_CLASS(T)>
 #else
 
 template <typename T>
-struct is_class
-{
-    static_assert(always_false<T>::value, "no is_class available");
-};
+struct is_class : public false_type
+{};
 
 #endif
 

@@ -1,10 +1,10 @@
 #pragma once
 
-#include "vertex/os/native_error.hpp"
+#include "vertex/core/types.hpp"
 
 namespace vx {
 
-using error_type = os::native_error;
+using error_type = uint32_t;
 
 namespace err {
 

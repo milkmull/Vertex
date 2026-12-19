@@ -20,9 +20,6 @@ file(GLOB VX_SYSTEM_HEADER_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/source_location.hpp"
 
     "${CMAKE_CURRENT_SOURCE_DIR}/type_sizes.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/scoped_enum.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/flags.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/assert.hpp"
 
     "${CMAKE_CURRENT_SOURCE_DIR}/version.hpp"
 )

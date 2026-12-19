@@ -46,10 +46,10 @@ struct is_convertible_impl<From, To, false>
     static void test_aux(To1) noexcept;
 
     template <typename From1, typename To1, typename = decltype(test_aux<To1>(declval<From1>()))>
-    static success_type<T> test(int);
+    static true_type test(int);
 
     template <typename, typename>
-    static failure_type test(...);
+    static false_type test(...);
 
     using type = decltype(test<From, To>(0));
 };

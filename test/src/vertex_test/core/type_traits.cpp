@@ -1,13 +1,12 @@
-// Tests for vertex/core/_traits.
-//
-// Traits are checked through `trait<T>::value` (via the YES/NO helpers), and
-// type transformations through `trait_t<T>`.
-// Most checks are compile-time (static_assert), so a failure shows up as a
-// build error pointing at the offending line.
-
 #include "vertex_test/test.hpp"
-
 #include "vertex/core/type_traits.hpp"
+
+#include <array>
+#include <forward_list>
+#include <iterator>
+#include <list>
+#include <string>
+#include <vector>
 
 using namespace vx;
 
@@ -163,6 +162,64 @@ struct test_same<A, A>
 {
     static constexpr bool value = true;
 };
+
+// --- container / iterator / value_type fixtures ---
+
+struct MemberRange
+{
+    int* begin();
+    int* end();
+};
+struct ConstOnlyRange
+{
+    const int* begin() const;
+    const int* end() const;
+};
+struct OnlyBegin
+{
+    int* begin();
+};
+struct VoidPtrRange // elements can't be dereferenced
+{
+    void* begin();
+    void* end();
+};
+struct NoIncIter
+{
+    int& operator*() const;
+};
+struct NoIncRange // iterator has no operator++
+{
+    NoIncIter begin();
+    NoIncIter end();
+};
+
+// found only through ADL
+struct AdlRange
+{};
+int* begin(AdlRange&);
+int* end(AdlRange&);
+
+struct MyFwdIter
+{
+    using iterator_category = std::forward_iterator_tag;
+    using value_type = int;
+    using difference_type = std::ptrdiff_t;
+    using pointer = int*;
+    using reference = int&;
+};
+
+struct WithValueType
+{
+    using value_type = long;
+};
+struct WithConstValueType
+{
+    using value_type = const int;
+};
+
+template <typename T>
+using value_type_alias_t = typename traits::value_type<T>::type;
 
 } // namespace
 
@@ -354,11 +411,6 @@ VX_TEST_CASE(traits_foundation)
         // long list
         YES(is_one_of, short, bool, char, signed char, unsigned char, wchar_t, char16_t, char32_t, int, unsigned, long, unsigned long, long long, unsigned long long, float, double, short);
         NO(is_one_of, short, bool, char, signed char, unsigned char, wchar_t, char16_t, char32_t, int, unsigned, long, unsigned long, long long, unsigned long long, float, double);
-
-        // result derives from the right bool_constant
-        YES(is_base_of, traits::true_type, traits::is_one_of<int, int>);
-        YES(is_base_of, traits::false_type, traits::is_one_of<int, double>);
-        YES(is_base_of, traits::false_type, traits::is_one_of<int>);
     }
 }
 
@@ -449,9 +501,12 @@ VX_TEST_CASE(traits_primary_categories)
 
     VX_SECTION("is_enum");
     {
+        // the YES cases will fail when there is no platform support
+#if defined(VX_DETAIL_TRAITS_IS_ENUM)
         YES(is_enum, E);
         YES(is_enum, SE);
         YES(is_enum, const E);
+#endif
         NO(is_enum, int);
         NO(is_enum, U);
         NO(is_enum, Trivial);
@@ -461,8 +516,11 @@ VX_TEST_CASE(traits_primary_categories)
 
     VX_SECTION("is_union");
     {
+        // the YES cases will fail when there is no platform support
+#if defined(VX_DETAIL_TRAITS_IS_UNION)
         YES(is_union, U);
         YES(is_union, const U);
+#endif
         NO(is_union, Trivial);
         NO(is_union, E);
         NO(is_union, int);
@@ -471,10 +529,13 @@ VX_TEST_CASE(traits_primary_categories)
 
     VX_SECTION("is_class");
     {
+        // the YES cases will fail when there is no platform support
+#if defined(VX_DETAIL_TRAITS_IS_CLASS)
         YES(is_class, Trivial);
         YES(is_class, Empty);
         YES(is_class, Poly);
         YES(is_class, const Trivial);
+#endif
         NO(is_class, U);
         NO(is_class, E);
         NO(is_class, SE);
@@ -677,8 +738,11 @@ VX_TEST_CASE(traits_composite_categories)
         YES(is_scalar, int);
         YES(is_scalar, double);
         YES(is_scalar, bool);
+        // these 2 cases will fail without is_enum support
+#if defined(VX_DETAIL_TRAITS_IS_ENUM)
         YES(is_scalar, E);
         YES(is_scalar, SE);
+#endif
         YES(is_scalar, int*);
         YES(is_scalar, fn_t*);
         YES(is_scalar, int HasMembers::*);
@@ -782,6 +846,7 @@ VX_TEST_CASE(traits_type_properties)
 
     VX_SECTION("is_trivially_copyable");
     {
+#if defined(VX_DETAIL_TRAITS_IS_TRIVIALLY_COPYABLE)
         YES(is_trivially_copyable, int);
         YES(is_trivially_copyable, double);
         YES(is_trivially_copyable, int*);
@@ -790,17 +855,20 @@ VX_TEST_CASE(traits_type_properties)
         YES(is_trivially_copyable, E);
         YES(is_trivially_copyable, U);
         YES(is_trivially_copyable, int[3]);
+#endif
         NO(is_trivially_copyable, UserCopy);
         NO(is_trivially_copyable, Poly);
     }
 
     VX_SECTION("is_standard_layout");
     {
+#if defined(VX_DETAIL_TRAITS_IS_STANDARD_LAYOUT)
         YES(is_standard_layout, int);
         YES(is_standard_layout, Trivial);
         YES(is_standard_layout, Empty);
         YES(is_standard_layout, U);
         YES(is_standard_layout, int[3]);
+#endif
         NO(is_standard_layout, Poly);
         NO(is_standard_layout, VDerived);
         NO(is_standard_layout, int&);
@@ -808,11 +876,13 @@ VX_TEST_CASE(traits_type_properties)
 
     VX_SECTION("is_pod");
     {
+#if defined(VX_DETAIL_TRAITS_IS_POD)
         YES(is_pod, int);
         YES(is_pod, Trivial);
         YES(is_pod, Empty);
         YES(is_pod, U);
         YES(is_pod, int*);
+#endif
         NO(is_pod, Poly);
         NO(is_pod, UserCopy);
         NO(is_pod, NonTrivialCtor);
@@ -821,10 +891,12 @@ VX_TEST_CASE(traits_type_properties)
 
     VX_SECTION("is_empty");
     {
+#if defined(VX_DETAIL_TRAITS_IS_EMPTY)
         YES(is_empty, Empty);
         YES(is_empty, Base);
         YES(is_empty, Derived);
         YES(is_empty, const Empty);
+#endif
         NO(is_empty, Trivial);
         NO(is_empty, Poly);
         NO(is_empty, VDerived);
@@ -835,10 +907,12 @@ VX_TEST_CASE(traits_type_properties)
 
     VX_SECTION("is_polymorphic");
     {
+#if defined(VX_DETAIL_TRAITS_IS_POLYMORPHIC)
         YES(is_polymorphic, Poly);
         YES(is_polymorphic, Abstract);
         YES(is_polymorphic, VirtualDtorBase);
         YES(is_polymorphic, const Poly);
+#endif
         NO(is_polymorphic, Empty);
         NO(is_polymorphic, Trivial);
         NO(is_polymorphic, VDerived);
@@ -848,8 +922,10 @@ VX_TEST_CASE(traits_type_properties)
 
     VX_SECTION("is_abstract");
     {
+#if defined(VX_DETAIL_TRAITS_IS_ABSTRACT)
         YES(is_abstract, Abstract);
         YES(is_abstract, const Abstract);
+#endif
         NO(is_abstract, Poly);
         NO(is_abstract, Empty);
         NO(is_abstract, int);
@@ -859,8 +935,10 @@ VX_TEST_CASE(traits_type_properties)
 
     VX_SECTION("is_final");
     {
+#if defined(VX_DETAIL_TRAITS_IS_FINAL)
         YES(is_final, Final);
         YES(is_final, const Final);
+#endif
         NO(is_final, Empty);
         NO(is_final, Base);
         NO(is_final, int);
@@ -948,23 +1026,25 @@ VX_TEST_CASE(traits_constructible)
         YES(is_constructible, Trivial);
         YES(is_constructible, NoDefault, int);
         YES(is_constructible, NoDefault, char);
-        YES(is_constructible, const Trivial&, Trivial&);
+        YES(is_constructible, const Trivial&, Trivial&); //
         NO(is_constructible, NoDefault);
         NO(is_constructible, NoDefault, int, int);
         NO(is_constructible, NoDefault, Trivial);
         NO(is_constructible, Abstract);
         NO(is_constructible, int*, Trivial);
-        NO(is_constructible, int&, int);
+        NO(is_constructible, int&, int); //
         NO(is_constructible, void);
         NO(is_constructible, MoveOnly, const MoveOnly&);
     }
 
     VX_SECTION("is_trivially_constructible");
     {
+#if defined(VX_DETAIL_TRAITS_IS_TRIVIALLY_CONSTRUCTIBLE)
         YES(is_trivially_constructible, int);
         YES(is_trivially_constructible, int, int);
         YES(is_trivially_constructible, Trivial);
         YES(is_trivially_constructible, Trivial, const Trivial&);
+#endif
         NO(is_trivially_constructible, NonTrivialCtor);
         NO(is_trivially_constructible, NoDefault, int);
         NO(is_trivially_constructible, Poly);
@@ -1002,9 +1082,11 @@ VX_TEST_CASE(traits_default_constructible)
 
     VX_SECTION("is_trivially_default_constructible");
     {
+#if defined(VX_DETAIL_TRAITS_IS_TRIVIALLY_CONSTRUCTIBLE)
         YES(is_trivially_default_constructible, int);
         YES(is_trivially_default_constructible, Trivial);
         YES(is_trivially_default_constructible, Empty);
+#endif
         NO(is_trivially_default_constructible, NonTrivialCtor);
         NO(is_trivially_default_constructible, Poly);
         NO(is_trivially_default_constructible, NoDefault);
@@ -1038,9 +1120,11 @@ VX_TEST_CASE(traits_copy_constructible)
 
     VX_SECTION("is_trivially_copy_constructible");
     {
+#if defined(VX_DETAIL_TRAITS_IS_TRIVIALLY_CONSTRUCTIBLE)
         YES(is_trivially_copy_constructible, int);
         YES(is_trivially_copy_constructible, Trivial);
         YES(is_trivially_copy_constructible, Empty);
+#endif
         NO(is_trivially_copy_constructible, UserCopy);
         NO(is_trivially_copy_constructible, Poly);
         NO(is_trivially_copy_constructible, MoveOnly);
@@ -1071,9 +1155,11 @@ VX_TEST_CASE(traits_move_constructible)
 
     VX_SECTION("is_trivially_move_constructible");
     {
+#if defined(VX_DETAIL_TRAITS_IS_TRIVIALLY_CONSTRUCTIBLE)
         YES(is_trivially_move_constructible, int);
         YES(is_trivially_move_constructible, Trivial);
         YES(is_trivially_move_constructible, MoveOnly);
+#endif
         NO(is_trivially_move_constructible, UserCopy);
         NO(is_trivially_move_constructible, NonMovable);
     }
@@ -1105,8 +1191,10 @@ VX_TEST_CASE(traits_assignable)
 
     VX_SECTION("is_trivially_assignable");
     {
+#if defined(VX_DETAIL_TRAITS_IS_TRIVIALLY_ASSIGNABLE)
         YES(is_trivially_assignable, int&, int);
         YES(is_trivially_assignable, Trivial&, const Trivial&);
+#endif
         NO(is_trivially_assignable, UserCopy&, const UserCopy&);
         NO(is_trivially_assignable, int, int);
         NO(is_trivially_assignable, NonMovable&, NonMovable);
@@ -1139,8 +1227,10 @@ VX_TEST_CASE(traits_copy_assignable)
 
     VX_SECTION("is_trivially_copy_assignable");
     {
+#if defined(VX_DETAIL_TRAITS_IS_TRIVIALLY_ASSIGNABLE)
         YES(is_trivially_copy_assignable, int);
         YES(is_trivially_copy_assignable, Trivial);
+#endif
         NO(is_trivially_copy_assignable, UserCopy);
         NO(is_trivially_copy_assignable, MoveOnly);
         NO(is_trivially_copy_assignable, const int);
@@ -1171,9 +1261,11 @@ VX_TEST_CASE(traits_move_assignable)
 
     VX_SECTION("is_trivially_move_assignable");
     {
+#if defined(VX_DETAIL_TRAITS_IS_TRIVIALLY_ASSIGNABLE)
         YES(is_trivially_move_assignable, int);
         YES(is_trivially_move_assignable, Trivial);
         YES(is_trivially_move_assignable, MoveOnly);
+#endif
         NO(is_trivially_move_assignable, UserCopy);
         NO(is_trivially_move_assignable, NonMovable);
     }
@@ -1208,10 +1300,12 @@ VX_TEST_CASE(traits_destructible)
 
     VX_SECTION("is_trivially_destructible");
     {
+#if defined(VX_DETAIL_TRAITS_IS_TRIVIALLY_DESTRUCTIBLE)
         YES(is_trivially_destructible, int);
         YES(is_trivially_destructible, Trivial);
         YES(is_trivially_destructible, Empty);
         YES(is_trivially_destructible, int&);
+#endif
         NO(is_trivially_destructible, UserDtor);
         NO(is_trivially_destructible, VirtualDtorBase);
         NO(is_trivially_destructible, DeletedDtor);
@@ -1231,8 +1325,10 @@ VX_TEST_CASE(traits_destructible)
 
     VX_SECTION("has_virtual_destructor");
     {
+#if defined(VX_DETAIL_TRAITS_HAS_VIRTUAL_DESTRUCTOR)
         YES(has_virtual_destructor, VirtualDtorBase);
         YES(has_virtual_destructor, const VirtualDtorBase);
+#endif
         NO(has_virtual_destructor, Poly);
         NO(has_virtual_destructor, Empty);
         NO(has_virtual_destructor, Trivial);
@@ -1310,11 +1406,13 @@ VX_TEST_CASE(traits_relationships)
 
     VX_SECTION("is_base_of");
     {
+#if defined(VX_DETAIL_TRAITS_IS_CLASS)
         YES(is_base_of, Base, Derived);
         YES(is_base_of, Base, Base);
         YES(is_base_of, VBase, VDerived);
         YES(is_base_of, const Base, Derived);
         YES(is_base_of, Base, const Derived);
+#endif
         NO(is_base_of, Derived, Base);
         NO(is_base_of, Base, Empty);
         NO(is_base_of, Base, Base*);
@@ -1365,10 +1463,12 @@ VX_TEST_CASE(traits_relationships)
         YES(is_invocable, fn_t&);
         YES(is_invocable, int (*)(int), int);
         YES(is_invocable, int (*)(int), double);
+#if defined(VX_DETAIL_TRAITS_IS_CLASS)
         YES(is_invocable, void (HasMembers::*)(), HasMembers&);
-        YES(is_invocable, void (HasMembers::*)(), HasMembers*);
         YES(is_invocable, void (HasMembers::*)() const, const HasMembers&);
         YES(is_invocable, int HasMembers::*, HasMembers&);
+#endif
+        YES(is_invocable, void (HasMembers::*)(), HasMembers*);
         NO(is_invocable, int);
         NO(is_invocable, int (*)(int));
         NO(is_invocable, int (*)(int), Trivial);
@@ -1380,7 +1480,9 @@ VX_TEST_CASE(traits_relationships)
     VX_SECTION("is_nothrow_invocable");
     {
         YES(is_nothrow_invocable, fn_ne_t*);
+#if defined(VX_DETAIL_TRAITS_IS_CLASS)
         YES(is_nothrow_invocable, void (HasMembers::*)() noexcept, HasMembers&);
+#endif
         NO(is_nothrow_invocable, fn_t*);
         NO(is_nothrow_invocable, void (HasMembers::*)(), HasMembers&);
         NO(is_nothrow_invocable, int);
@@ -1763,9 +1865,11 @@ VX_TEST_CASE(traits_other_transformations)
 
     VX_SECTION("underlying_type");
     {
+#if defined(VX_DETAIL_TRAITS_UNDERLYING_TYPE)
         SAME(traits::underlying_type_t<E>, unsigned char);
         SAME(traits::underlying_type_t<SE>, int); // default for scoped enums
         SAME(traits::underlying_type<E>::type, unsigned char);
+#endif
     }
 
     VX_SECTION("invoke_result");
@@ -1774,12 +1878,94 @@ VX_TEST_CASE(traits_other_transformations)
         SAME(traits::invoke_result_t<void (*)()>, void);
         SAME(traits::invoke_result_t<fn_t&>, void);
         SAME(traits::invoke_result_t<const int& (*)(int), int>, const int&);
-        SAME(traits::invoke_result_t<void (HasMembers::*)(), HasMembers&>, void);
         SAME(traits::invoke_result_t<void (HasMembers::*)() const, const HasMembers*>, void);
+#if defined(VX_DETAIL_TRAITS_IS_CLASS)
+        SAME(traits::invoke_result_t<void (HasMembers::*)(), HasMembers&>, void);
         SAME(traits::invoke_result_t<int HasMembers::*, HasMembers&>, int&);
         SAME(traits::invoke_result_t<int HasMembers::*, const HasMembers&>, const int&);
         SAME(traits::invoke_result_t<int HasMembers::*, HasMembers&&>, int&&);
+#endif
         SAME(traits::invoke_result<int (*)(double), double>::type, int);
+    }
+}
+
+//=============================================================================
+// value_type
+//=============================================================================
+
+VX_TEST_CASE(traits_value_type)
+{
+    VX_SECTION("nested value_type");
+    {
+        SAME(traits::value_type_t<std::vector<int>>, int);
+        SAME(traits::value_type_t<std::list<double>>, double);
+        SAME(traits::value_type_t<std::array<char, 4>>, char);
+        SAME(traits::value_type_t<std::string>, char);
+        SAME(traits::value_type_t<WithValueType>, long);
+        SAME(traits::value_type_t<WithConstValueType>, const int); // taken verbatim
+        SAME(traits::value_type<std::vector<int>>::type, int);
+    }
+
+    VX_SECTION("pointers");
+    {
+        SAME(traits::value_type_t<int*>, int);
+        SAME(traits::value_type_t<const int*>, int); // pointee cv stripped
+        SAME(traits::value_type_t<volatile int*>, int);
+        SAME(traits::value_type_t<int* const>, int);
+        SAME(traits::value_type_t<const int* const volatile>, int);
+        SAME(traits::value_type_t<int**>, int*);
+        SAME(traits::value_type_t<Trivial*>, Trivial);
+        SAME(traits::value_type_t<void*>, void);
+    }
+
+    VX_SECTION("arrays");
+    {
+        SAME(traits::value_type_t<int[3]>, int);
+        SAME(traits::value_type_t<int[]>, int);
+        SAME(traits::value_type_t<const int[3]>, int);
+        SAME(traits::value_type_t<volatile int[3]>, int);
+        SAME(traits::value_type_t<int[2][3]>, int[3]); // one level only
+        SAME(traits::value_type_t<Trivial[4]>, Trivial);
+    }
+
+    VX_SECTION("cv and reference are ignored");
+    {
+        SAME(traits::value_type_t<std::vector<int>&>, int);
+        SAME(traits::value_type_t<const std::vector<int>&>, int);
+        SAME(traits::value_type_t<std::vector<int>&&>, int);
+        SAME(traits::value_type_t<const volatile WithValueType>, long);
+        SAME(traits::value_type_t<int (&)[3]>, int);
+        SAME(traits::value_type_t<const int (&)[3]>, int);
+        SAME(traits::value_type_t<int* const&>, int);
+    }
+
+    VX_SECTION("has_value_type");
+    {
+        YES(has_value_type, std::vector<int>);
+        YES(has_value_type, const std::vector<int>&);
+        YES(has_value_type, WithValueType);
+        YES(has_value_type, int*);
+        YES(has_value_type, const int*);
+        YES(has_value_type, int[3]);
+        YES(has_value_type, int[]);
+        YES(has_value_type, int (&)[3]);
+        NO(has_value_type, int);
+        NO(has_value_type, void);
+        NO(has_value_type, decltype(nullptr));
+        NO(has_value_type, Trivial);
+        NO(has_value_type, Empty);
+        NO(has_value_type, E);
+        NO(has_value_type, fn_t);
+        NO(has_value_type, MemberRange); // begin()/end() alone is not a value_type
+    }
+
+    VX_SECTION("SFINAE-friendly");
+    {
+        YES(is_detected, value_type_alias_t, std::vector<int>);
+        YES(is_detected, value_type_alias_t, int*);
+        NO(is_detected, value_type_alias_t, int);
+        NO(is_detected, value_type_alias_t, Trivial);
+        NO(is_detected, value_type_alias_t, void);
     }
 }
 

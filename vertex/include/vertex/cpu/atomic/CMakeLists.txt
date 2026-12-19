@@ -11,6 +11,7 @@ file(GLOB VX_CPU_ATOMIC_HEADER_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/_config/thread_sanitizer.hpp"
 
     # Common building blocks
+    "${CMAKE_CURRENT_SOURCE_DIR}/_common/integral_conversions.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/_common/core_ops_cas_based.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/_common/extending_cas_based_arithmetic.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/_common/core_ops_fwd.hpp"

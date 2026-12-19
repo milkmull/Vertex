@@ -1,12 +1,9 @@
 #pragma once
 
-#include <chrono>
+#include <cstdarg>
 #include <cstddef>
-#include <exception>
-#include <functional>
-#include <iostream>
-#include <string>
-#include <vector>
+#include <cstdio>
+#include <cstring>
 
 #include "vertex/config/attributes.hpp"
 #include "vertex/config/platform.hpp"
@@ -15,185 +12,168 @@
 namespace vx {
 namespace test {
 
-// Thrown by a fatal check after the failure has already been recorded.
-struct test_failure
-{};
-
-// Thrown by VX_SKIP to abort a test without failing it.
-struct test_skipped
+// Intrusive list node; lives inside the static registrar, so registration
+// never allocates and has no capacity limit.
+struct test_case
 {
-    std::string reason;
+    const char* name;
+    void (*func)();
+    test_case* next;
+    bool failed;
 };
 
-// Central test runner
 class test_runner
 {
 public:
 
-    struct TestCase
-    {
-        std::string name;
-        std::function<void()> func;
-    };
-
     static test_runner& instance()
     {
-        static test_runner runner;
+        static test_runner runner; // constant-initialized, no guard needed
         return runner;
     }
 
-    void add_test(const std::string& name, std::function<void()> func)
+    // Appends so tests run in registration order.
+    void add_test(test_case& t)
     {
-        m_tests.push_back({ name, std::move(func) });
+        t.next = nullptr;
+        if (m_tail)
+        {
+            m_tail->next = &t;
+        }
+        else
+        {
+            m_head = &t;
+        }
+        m_tail = &t;
     }
 
-    void record_failure(const char* file, int line, const std::string& msg)
+    void record_failure(const char* file, int line, const char* msg)
     {
         ++m_failures;
-        std::cerr << file << ':' << line << ": error: " << msg;
-        if (!m_section.empty())
+        std::fprintf(stderr, "%s:%d: error: %s", file, line, msg);
+        if (m_section)
         {
-            std::cerr << "  (section: " << m_section << ')';
+            std::fprintf(stderr, "  (section: %s)", m_section);
         }
-        std::cerr << std::endl;
+        std::fputc('\n', stderr);
     }
 
+    // `s` must outlive the test (string literals are fine).
     void set_section(const char* s)
     {
         m_section = s;
     }
 
+    void skip(const char* reason)
+    {
+        m_skipped = true;
+        std::printf("  [SKIP] %s\n", reason);
+    }
+
     // Usage: run(argc, argv) -- supports `--filter <substring>`.
     int run(int argc = 0, char** argv = nullptr)
     {
-        std::string filter;
+        const char* filter = nullptr;
         for (int i = 1; i + 1 < argc; ++i)
         {
-            if (std::string(argv[i]) == "--filter")
+            if (std::strcmp(argv[i], "--filter") == 0)
             {
                 filter = argv[i + 1];
             }
         }
 
-        std::vector<std::string> failed;
-        std::size_t ran = 0, skipped = 0;
+        std::size_t ran = 0, skipped = 0, failed = 0;
 
-        for (const auto& t : m_tests)
+        for (test_case* t = m_head; t; t = t->next)
         {
-            if (!filter.empty() && t.name.find(filter) == std::string::npos)
+            t->failed = false;
+            if (filter && !std::strstr(t->name, filter))
             {
                 continue;
             }
 
             ++ran;
             m_failures = 0;
-            m_section.clear();
-            bool was_skipped = false;
-            const auto start = std::chrono::steady_clock::now();
-            std::cout << "Running test: " << t.name << "..." << std::endl;
+            m_section = nullptr;
+            m_skipped = false;
 
-            try
-            {
-                t.func();
-            }
-            catch (const test_failure&)
-            {} // already recorded
-            catch (const test_skipped& s)
-            {
-                was_skipped = true;
-                std::cout << "  [SKIP] " << s.reason << '\n';
-            }
-            catch (const std::exception& e)
-            {
-                record_failure("<unknown>", 0, std::string("unexpected exception: ") + e.what());
-            }
-            catch (...)
-            {
-                record_failure("<unknown>", 0, "unexpected non-standard exception");
-            }
+            std::printf("Running test: %s...\n", t->name);
+            std::fflush(stdout);
 
-            const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
-                std::chrono::steady_clock::now() - start)
-                                .count();
+            t->func();
 
             const char* status = "[PASS]";
-            if (was_skipped)
+            if (m_skipped)
             {
                 ++skipped;
                 status = "[SKIP]";
             }
             else if (m_failures)
             {
-                failed.push_back(t.name);
+                ++failed;
+                t->failed = true;
                 status = "[FAIL]";
             }
 
-            std::cout << "  " << status << ' ' << t.name << " (" << ms << " ms)\n\n";
+            std::printf("  %s %s\n\n", status, t->name);
         }
 
-        if (ran == 0 && !filter.empty())
+        if (ran == 0 && filter)
         {
-            std::cout << "No tests matched filter \"" << filter << "\"\n";
+            std::printf("No tests matched filter \"%s\"\n", filter);
         }
 
-        std::cout << "Summary: " << ran - failed.size() - skipped << " passed, "
-                  << failed.size() << " failed, " << skipped << " skipped\n";
-        for (const auto& n : failed)
+        std::printf("Summary: %zu passed, %zu failed, %zu skipped\n", ran - failed - skipped, failed, skipped);
+
+        for (const test_case* t = m_head; t; t = t->next)
         {
-            std::cout << "  failed: " << n << '\n'; // recap at the bottom
+            if (t->failed)
+            {
+                std::printf("  failed: %s\n", t->name); // recap at the bottom
+            }
         }
 
-        return failed.empty() ? 0 : 1;
+        return failed == 0 ? 0 : 1;
     }
 
 private:
 
     test_runner() = default;
 
-    std::vector<TestCase> m_tests;
-    std::string m_section;
+    test_case* m_head = nullptr;
+    test_case* m_tail = nullptr;
+    const char* m_section = nullptr;
     int m_failures = 0;
+    bool m_skipped = false;
 };
 
 namespace detail {
 
-inline void check_failed(bool fatal, const char* file, int line, const std::string& msg)
-{
-    test_runner::instance().record_failure(file, line, msg);
-
-    if (fatal)
-    {
-        throw test_failure{};
-    }
-}
-
-// Non-fatal: records and returns.
-inline void check_failed_soft(const char* file, int line, const std::string& msg)
+inline void check_failed(const char* file, int line, const char* msg)
 {
     test_runner::instance().record_failure(file, line, msg);
 }
 
-// Fatal: records and always throws. The analyzer knows control never returns.
-VX_NO_RETURN inline void check_failed_fatal(const char* file, int line, const std::string& msg)
+inline void message(const char* fmt, ...)
 {
-    test_runner::instance().record_failure(file, line, msg);
-    throw test_failure{};
-}
-
-template <typename... Args>
-void message(Args&&... args)
-{
-    (std::cout << ... << args) << std::endl;
+    std::va_list args;
+    va_start(args, fmt);
+    std::vprintf(fmt, args);
+    va_end(args);
+    std::putchar('\n');
+    std::fflush(stdout);
 }
 
 } // namespace detail
 
 struct registrar
 {
-    registrar(const char* n, void (*f)())
+    registrar(const char* n, void (*f)()) : node{ n, f, nullptr, false }
     {
-        test_runner::instance().add_test(n, f);
+        test_runner::instance().add_test(node);
     }
+
+    test_case node;
 };
 
 //=============================================================================
@@ -204,7 +184,7 @@ struct registrar
 #define VX_TEST_CASE(name) \
     static void name(); \
     namespace { \
-    VX_MAYBE_UNUSED const ::vx::test::registrar name##_registrar_(#name, name); \
+    VX_MAYBE_UNUSED ::vx::test::registrar name##_registrar_(#name, name); \
     } \
     static void name()
 
@@ -212,57 +192,48 @@ struct registrar
     do \
     { \
         ::vx::test::test_runner::instance().set_section(name); \
-        std::cout << "  [SECTION] " << name << std::endl; \
+        ::vx::test::detail::message("  [SECTION] %s", name); \
     } while (0)
 
 // e.g. VX_SKIP("platform without char8_t");
+// Returns from the enclosing function, so use it directly in the test body.
 #define VX_SKIP(msg) \
-    throw ::vx::test::test_skipped \
+    do \
     { \
-        msg \
-    }
+        ::vx::test::test_runner::instance().skip(msg); \
+        return; \
+    } while (0)
 
 //=============================================================================
 // checks
 //=============================================================================
 
-#define VX_DETAIL_CHECK(fatal, ...) \
-    do \
-    { \
-        if (!(__VA_ARGS__)) \
-            ::vx::test::detail::check_failed(fatal, __FILE__, __LINE__, "Check failed: " #__VA_ARGS__); \
-    } while (0)
-
+// Fatal: records the failure and returns from the enclosing (void) function.
 #define VX_CHECK(...) \
     do \
     { \
         if (!(__VA_ARGS__)) \
-            ::vx::test::detail::check_failed_fatal(__FILE__, __LINE__, "Check failed: " #__VA_ARGS__); \
+        { \
+            ::vx::test::detail::check_failed(__FILE__, __LINE__, "Check failed: " #__VA_ARGS__); \
+            return; \
+        } \
     } while (0)
 
+// Non-fatal: records and continues.
 #define VX_SOFT_CHECK(...) \
     do \
     { \
         if (!(__VA_ARGS__)) \
-            ::vx::test::detail::check_failed_soft(__FILE__, __LINE__, "Check failed: " #__VA_ARGS__); \
+            ::vx::test::detail::check_failed(__FILE__, __LINE__, "Check failed: " #__VA_ARGS__); \
     } while (0)
 
 #define VX_STATIC_CHECK(...) static_assert((__VA_ARGS__), "Static check failed: " #__VA_ARGS__)
 
-#define VX_CHECK_ERROR(cond, e) \
-    do \
-    { \
-        VX_CHECK((cond) == (e)); \
-    } while (0)
+#define VX_CHECK_ERROR(cond, e) VX_CHECK((cond) == (e))
 
-#define VX_CHECK_EXPECTED_ERROR(cond, e) \
-    do \
-    { \
-        VX_CHECK((cond).error() == (e)); \
-    } while (0)
+#define VX_CHECK_EXPECTED_ERROR(cond, e) VX_CHECK((cond).error() == (e))
 
-// The expression arguments are variadic so commas in template arguments don't
-// split them into separate macro parameters.
+// Variadic so commas in template arguments don't split macro parameters.
 #define VX_EXPECT_ERROR(...) \
     do \
     { \
@@ -300,8 +271,9 @@ struct registrar
 // VX_RUN_TESTS(argc, argv) -> supports --filter <substring>
 #define VX_RUN_TESTS(...) ::vx::test::test_runner::instance().run(__VA_ARGS__)
 
+// printf-style; the format must be a string literal for VX_WARNING.
 #define VX_MESSAGE(...)      ::vx::test::detail::message(__VA_ARGS__)
-#define VX_WARNING(...)      VX_MESSAGE("  [WARNING]: ", __VA_ARGS__)
+#define VX_WARNING(...)      VX_MESSAGE("  [WARNING]: " __VA_ARGS__)
 #define VX_PRINT_ERRORS(...) ::vx::err::set_hook(::vx::err::print_error_hook)
 
 #define VX_DISABLE_USE_AFTER_MOVE_WARNING() \

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <cmath>
+#include <math>
 
 namespace vx {
 namespace math {

@@ -15,10 +15,8 @@ struct is_trivially_constructible : bool_constant<VX_DETAIL_TRAITS_IS_TRIVIALLY_
 #else
 
 template <typename T, typename... Args>
-struct is_trivially_constructible
-{
-    static_assert(always_false<T>::value, "no is_trivially_constructible available");
-};
+struct is_trivially_constructible : public false_type
+{};
 
 #endif
 

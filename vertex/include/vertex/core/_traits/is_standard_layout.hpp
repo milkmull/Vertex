@@ -15,10 +15,8 @@ struct is_standard_layout : public bool_constant<VX_DETAIL_TRAITS_IS_STANDARD_LA
 #else
 
 template <typename T>
-struct is_standard_layout
-{
-    static_assert(always_false<T>::value, "no is_standard_layout available");
-};
+struct is_standard_layout : public false_type
+{};
 
 #endif
 

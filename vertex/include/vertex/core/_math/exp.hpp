@@ -1,0 +1,27 @@
+#pragma once
+
+#include "vertex/core/_math/_common/math_ops.hpp"
+#include "vertex/core/_math/traits.hpp"
+#include "vertex/core/requires.hpp"
+
+namespace vx {
+namespace math {
+
+inline float exp(float x) noexcept
+{
+    return detail::math_ops::expf(x);
+}
+
+inline double exp(double x) noexcept
+{
+    return detail::math_ops::expd(x);
+}
+
+template <typename I, VX_REQUIRES(traits::is_integral<I>::value)>
+inline double exp(I x) noexcept
+{
+    return detail::math_ops::expd(static_cast<double>(x));
+}
+
+} // namespace math
+} // namespace vx

@@ -1,7 +1,6 @@
 #pragma once
 
-#include "vertex/core/bit.hpp"
-#include "vertex/core/lifetime.hpp"
+#include "vertex/core/object_lifetime.hpp"
 #include "vertex/core/utility.hpp"
 
 namespace vx {
@@ -14,8 +13,7 @@ template <size_t Size, size_t Alignment>
 class aligned_storage
 {
     static_assert(Size > 0, "size too small");
-    static_assert(bit::is_pow2(Alignment), "alignment must be power of 2");
-    static_assert(Alignment > 0, "alignment size too small");
+    static_assert(mem::is_valid_alignment(Alignment), "alignment must be power of 2");
 
 public:
 

@@ -1,4 +1,4 @@
-#include "vertex/config/assert.hpp"
+#include "vertex/core/assert.hpp"
 #include "vertex/os/error_code.hpp"
 #include "vertex/os/stream.hpp"
 #include "vertex_impl/os/_platform/windows/windows_header.hpp"

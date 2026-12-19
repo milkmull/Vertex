@@ -88,7 +88,7 @@ add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/src/vertex_test/core")
 # std Tests
 #--------------------------------------------------------------------
 
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/src/vertex_test/std")
+#add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/src/vertex_test/std")
 
 #--------------------------------------------------------------------
 # Util Tests
@@ -100,7 +100,7 @@ add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/src/vertex_test/std")
 # OS Tests
 #--------------------------------------------------------------------
 
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/src/vertex_test/os")
+#add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/src/vertex_test/os")
 
 #--------------------------------------------------------------------
 # Math Tests

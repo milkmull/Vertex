@@ -1,8 +1,8 @@
 #pragma once
 
 #include "vertex/core/_traits/declval.hpp"
-#include "vertex/core/_util/invoke_helpers.hpp"
 #include "vertex/core/_traits/result_types.hpp"
+#include "vertex/core/_utility/invoke_helpers.hpp"
 
 namespace vx {
 namespace traits {

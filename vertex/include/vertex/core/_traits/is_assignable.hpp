@@ -26,10 +26,10 @@ struct is_assignable_check
 struct is_assignable_probe
 {
     template <typename T, typename U, typename = decltype(declval<T>() = declval<U>())>
-    static success_type<T> test(int);
+    static true_type test(int);
 
     template <typename, typename>
-    static failure_type test(...);
+    static false_type test(...);
 };
 
 template <typename T, typename U>

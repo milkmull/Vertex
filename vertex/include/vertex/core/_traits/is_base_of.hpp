@@ -44,9 +44,9 @@ template <typename Base, typename Derived>
 struct is_base_of_probe
 {
     template <typename T>
-    static success_type<T> test(const volatile Derived*, T);
+    static true_type test(const volatile Derived*, T);
 
-    static failure_type test(const volatile Base*, int);
+    static false_type test(const volatile Base*, int);
 };
 
 template <typename Base, typename Derived>

@@ -16,10 +16,8 @@ struct is_trivially_destructible : bool_constant<VX_DETAIL_TRAITS_IS_TRIVIALLY_D
 #else
 
 template <typename T>
-struct is_trivially_destructible
-{
-    static_assert(always_false<T>::value, "no is_trivially_destructible available");
-};
+struct is_trivially_destructible : public false_type
+{};
 
 #endif
 

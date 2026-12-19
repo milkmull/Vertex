@@ -15,8 +15,8 @@
 //     https://github.com/microsoft/STL/issues/1234
 //   STL adoption commit (#1336):
 //     https://github.com/microsoft/STL/commit/26bbe2ad50cd7003b8220cfec2bff16dbc032ca8
-//   Current <cmath> and its _HAS_CMATH_INTRINSICS gate:
-//     https://github.com/microsoft/STL/blob/main/stl/inc/cmath
+//   Current <math> and its _HAS_MATH_INTRINSICS gate:
+//     https://github.com/microsoft/STL/blob/main/stl/inc/math
 //   nvcc breakage from the new intrinsics:
 //     https://github.com/microsoft/STL/issues/1885
 //   __copysignf broken in nvcc device code:

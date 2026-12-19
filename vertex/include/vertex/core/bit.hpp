@@ -1,7 +1,7 @@
 #pragma once
 
-#include "vertex/config/assert.hpp"
 #include "vertex/core/_bit/_common/bit_ops.hpp"
+#include "vertex/core/assert.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/type_traits.hpp"
 

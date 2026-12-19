@@ -1,10 +1,10 @@
 #pragma once
 
-#include <cstddef>
-#include <cstdlib>
-#include <version> // defines __cpp_lib_char8_t; must precede the #if checks below
+#include <cstdlib> // malloc, free
 
+#include "vertex/config/cxx_features.hpp"
 #include "vertex/config/warnings.hpp"
+#include "vertex/core/types.hpp"
 
 namespace vx {
 namespace test {
@@ -102,10 +102,10 @@ constexpr const char32_t* get_string_literal<char32_t>(
 
 struct allocator_stats
 {
-    std::size_t allocate_calls = 0;
-    std::size_t deallocate_calls = 0;
-    std::size_t reallocate_calls = 0;
-    std::size_t live_allocations = 0; // allocate() calls not yet matched by deallocate()
+    size_t allocate_calls = 0;
+    size_t deallocate_calls = 0;
+    size_t reallocate_calls = 0;
+    size_t live_allocations = 0; // allocate() calls not yet matched by deallocate()
 };
 
 template <typename T>
@@ -164,20 +164,6 @@ public:
         }
 
         std::free(p);
-    }
-
-    // Only exercised on the try_reallocate path in vector::reallocate (large,
-    // trivially-copyable/destructible buffers). realloc() preserves bytes,
-    // which is required there since no move-construct/destroy happens on
-    // that path.
-    T* reallocate(T* p, std::size_t n)
-    {
-        if (m_stats)
-        {
-            ++m_stats->reallocate_calls;
-        }
-
-        return static_cast<T*>(std::realloc(p, n * sizeof(T)));
     }
 
     friend bool operator==(const tracking_allocator& a, const tracking_allocator& b) noexcept

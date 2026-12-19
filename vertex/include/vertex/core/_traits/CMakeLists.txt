@@ -183,6 +183,11 @@ set(VX_CORE_TRAITS_HEADER_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/invoke_result.hpp"
 
     #----------------------------------------------------------------
+    # Container
+    #----------------------------------------------------------------
+    "${CMAKE_CURRENT_SOURCE_DIR}/value_type.hpp"
+
+    #----------------------------------------------------------------
     # Macros
     #----------------------------------------------------------------
     "${CMAKE_CURRENT_SOURCE_DIR}/strip.hpp"

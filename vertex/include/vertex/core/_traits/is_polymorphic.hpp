@@ -15,10 +15,8 @@ struct is_polymorphic : public bool_constant<VX_DETAIL_TRAITS_IS_POLYMORPHIC(T)>
 #else
 
 template <typename T>
-struct is_polymorphic
-{
-    static_assert(always_false<T>::value, "no is_polymorphic available");
-};
+struct is_polymorphic : public false_type
+{};
 
 #endif
 

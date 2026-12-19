@@ -17,7 +17,7 @@ using variant_storage_base = aligned_storage<
 } // namespace detail
 
 #define VX_DETAIL_VARIANT_STORAGE_TYPE_CHECK() \
-    static_assert((traits::is_one_of<T, Types...>::value), "T is not one of variant_storage's Types...")
+    static_assert(supports<T>::value, "T is not one of variant_storage's Types...")
 
 //=====================================
 // variant_storage: an aligned_storage sized to fit any of Types...,
@@ -34,6 +34,10 @@ public:
 
     using base::alignment;
     using base::size;
+
+    template <typename T>
+    struct supports : traits::is_one_of<T, Types...>
+    {};
 
     variant_storage() noexcept = default;
     ~variant_storage() noexcept = default;

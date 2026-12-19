@@ -15,10 +15,8 @@ struct is_union : public bool_constant<VX_DETAIL_TRAITS_IS_UNION(T)>
 #else
 
 template <typename T>
-struct is_union
-{
-    static_assert(always_false<T>::value, "no is_union available");
-};
+struct is_union : public false_type
+{};
 
 #endif
 

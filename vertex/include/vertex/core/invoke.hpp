@@ -6,7 +6,7 @@
 #include "vertex/core/_traits/is_invocable.hpp"
 #include "vertex/core/_traits/is_nothrow_invocable.hpp"
 #include "vertex/core/_traits/is_void.hpp"
-#include "vertex/core/_util/invoke_helpers.hpp"
+#include "vertex/core/_utility/invoke_helpers.hpp"
 
 namespace vx {
 

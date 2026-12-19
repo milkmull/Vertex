@@ -4,7 +4,7 @@
 #include "vertex/core/_traits/declval.hpp"
 #include "vertex/core/_traits/invoke_result.hpp"
 #include "vertex/core/_traits/is_invocable.hpp"
-#include "vertex/core/_util/invoke_helpers.hpp"
+#include "vertex/core/_utility/invoke_helpers.hpp"
 
 namespace vx {
 namespace traits {

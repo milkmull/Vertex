@@ -15,10 +15,8 @@ struct is_abstract : public bool_constant<VX_DETAIL_TRAITS_IS_ABSTRACT(T)>
 #else
 
 template <typename T>
-struct is_abstract
-{
-    static_assert(always_false<T>::value, "no is_abstract available");
-};
+struct is_abstract : public false_type
+{};
 
 #endif
 

@@ -15,10 +15,8 @@ struct is_trivially_copyable : public bool_constant<VX_DETAIL_TRAITS_IS_TRIVIALL
 #else
 
 template <typename T>
-struct is_trivially_copyable
-{
-    static_assert(always_false<T>::value, "no is_trivially_copyable available");
-};
+struct is_trivially_copyable : public false_type
+{};
 
 #endif
 

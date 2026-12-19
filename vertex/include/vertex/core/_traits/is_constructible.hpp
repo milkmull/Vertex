@@ -37,19 +37,25 @@ struct is_constructible_ref : false_type
 // initialization, so calling a function taking T tests it. Only 0 is passed
 // through the ellipsis, never the argument itself.
 template <typename T, typename Arg>
-struct is_constructible_ref<T, Arg>
+struct is_constructible_ref_probe
 {
     template <typename U>
     static void ref_aux(U);
 
     template <typename U, typename = decltype(ref_aux<U>(declval<Arg>()))>
-    static success_type<T> test(int);
+    static true_type test(int);
 
     template <typename>
-    static failure_type test(...);
+    static false_type test(...);
 
     using type = decltype(test<T>(0));
 };
+
+// One argument: binding a reference is the same for direct and copy
+// initialization, so calling a function taking T tests it.
+template <typename T, typename Arg>
+struct is_constructible_ref<T, Arg> : is_constructible_ref_probe<T, Arg>::type
+{};
 
 //------------------------------------------------------------------------------
 // Non-reference types (any number of arguments, including zero and one)
@@ -63,10 +69,10 @@ template <typename T, typename... Args>
 struct is_constructible_new_probe
 {
     template <typename U, typename = decltype(::new U(declval<Args>()...))>
-    static success_type<T> test(int);
+    static true_type test(int);
 
     template <typename>
-    static failure_type test(...);
+    static false_type test(...);
 
     using type = decltype(test<T>(0));
 };

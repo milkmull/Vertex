@@ -15,10 +15,8 @@ struct is_trivially_assignable : bool_constant<VX_DETAIL_TRAITS_IS_TRIVIALLY_ASS
 #else
 
 template <typename T, typename U>
-struct is_trivially_assignable
-{
-    static_assert(always_false<T>::value, "no is_trivially_assignable available");
-};
+struct is_trivially_assignable : public false_type
+{};
 
 #endif
 

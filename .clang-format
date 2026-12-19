@@ -158,4 +158,21 @@ QualifierOrder: ['static', 'inline', 'constexpr', 'const', 'volatile', 'type']
 # Macros
 IfMacros: [VX_IF_CONSTEXPR] #(13)
 
+StatementMacros:
+  - VX_SCOPED_ENUM
+  - VX_SCOPED_ENUM_DECLARE_BEGIN
+  - VX_SCOPED_ENUM_DECLARE_END
+
+  - VX_SCOPED_ENUM_UT
+  - VX_SCOPED_ENUM_UT_DECLARE_BEGIN
+  - VX_SCOPED_ENUM_UT_DECLARE_END
+
+  - VX_FLAGS
+  - VX_FLAGS_DECLARE_BEGIN
+  - VX_FLAGS_DECLARE_END
+
+  - VX_FLAGS_UT
+  - VX_FLAGS_UT_DECLARE_BEGIN
+  - VX_FLAGS_UT_DECLARE_END
+
 ---

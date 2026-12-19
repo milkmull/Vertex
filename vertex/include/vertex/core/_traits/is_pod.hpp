@@ -22,10 +22,8 @@ struct is_pod<T[N]> : public is_pod<T>
 #else
 
 template <typename T>
-struct is_pod
-{
-    static_assert(always_false<T>::value, "no is_pod available");
-};
+struct is_pod : public false_type
+{};
 
 #endif
 

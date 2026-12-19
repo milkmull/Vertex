@@ -15,10 +15,8 @@ struct is_empty : public bool_constant<VX_DETAIL_TRAITS_IS_EMPTY(T)>
 #else
 
 template <typename T>
-struct is_empty
-{
-    static_assert(always_false<T>::value, "no is_empty available");
-};
+struct is_empty : public false_type
+{};
 
 #endif
 

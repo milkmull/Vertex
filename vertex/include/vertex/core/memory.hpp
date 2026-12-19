@@ -2,10 +2,10 @@
 
 #include <cstdlib>
 
-#include "vertex/config/assert.hpp"
 #include "vertex/config/attributes.hpp"
 #include "vertex/config/build.hpp"
 #include "vertex/core/_mem/_common/mem_ops.hpp"
+#include "vertex/core/assert.hpp"
 #include "vertex/core/types.hpp"
 #include "vertex/core/verify.hpp"
 
@@ -54,7 +54,13 @@ static_assert(max_align % alignof(max_align_t) == 0,
     "hardcoded max_align must be a multiple of alignof(max_align_t)");
 #endif
 
-static_assert((max_align & (max_align - 1)) == 0, "max_align must be a power of two");
+template <typename T>
+constexpr bool is_valid_alignment(const T alignment) noexcept
+{
+    return alignment > 0 && (alignment & (alignment - 1)) == 0;
+}
+
+static_assert(is_valid_alignment(max_align), "max_align must be a power of two");
 
 //=========================================================================
 // array
@@ -76,14 +82,14 @@ constexpr size_t literal_size(const T (&)[N]) noexcept
 template <typename T>
 constexpr size_t max_array_size() noexcept
 {
-    return SIZE_MAX / sizeof(T);
+    return ~0 / sizeof(T);
 }
 
 //=========================================================================
 // memory management
 //=========================================================================
 
-VX_ALLOCATOR VX_NO_DISCARD inline void* allocate(const size_t bytes) noexcept
+VX_NO_DISCARD VX_ALLOCATOR inline void* allocate(const size_t bytes) noexcept
 {
     return VX_MEM_ALLOCATE(bytes);
 }
@@ -153,13 +159,13 @@ inline void adjust_aligned_pointer(void*& out_ptr, size_t& bytes, const size_t p
 
 } // namespace detail
 
-VX_ALLOCATOR inline VX_NO_DISCARD void* allocate_aligned(const size_t bytes, const size_t alignment) noexcept
+VX_NO_DISCARD VX_ALLOCATOR inline void* allocate_aligned(const size_t bytes, const size_t alignment) noexcept
 {
     VX_ASSERT(detail::is_pow_2(alignment));
 
     const size_t padding = detail::alignment_padding_size(alignment);
     const size_t block_size = bytes + padding;
-    VX_VERIFY(block_size <= bytes);
+    VX_VERIFY(block_size > bytes);
 
     const uintptr_t block_ptr = reinterpret_cast<uintptr_t>(allocate(block_size));
     VX_VERIFY(block_ptr != 0);
@@ -175,7 +181,7 @@ VX_ALLOCATOR inline VX_NO_DISCARD void* allocate_aligned(const size_t bytes, con
 }
 
 template <size_t alignment>
-VX_ALLOCATOR VX_NO_DISCARD inline void* allocate_aligned(const size_t bytes) noexcept
+VX_NO_DISCARD VX_ALLOCATOR inline void* allocate_aligned(const size_t bytes) noexcept
 {
     return allocate_aligned(bytes, alignment);
 }
