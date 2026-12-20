@@ -65,12 +65,12 @@ if(VX_CMAKE_PLATFORM_WINDOWS)
     # Source files for windows
     file(GLOB VX_OS_PLATFORM_SOURCE_FILES
         "${CMAKE_CURRENT_SOURCE_DIR}/_platform/windows/windows_header.hpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/_platform/windows/windows_tools.hpp"
+        #"${CMAKE_CURRENT_SOURCE_DIR}/_platform/windows/windows_tools.hpp"
         #"${CMAKE_CURRENT_SOURCE_DIR}/_platform/windows/windows_tools.cpp"
 
         "${CMAKE_CURRENT_SOURCE_DIR}/_platform/windows/windows_stream.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/_platform/windows/windows_error_code.cpp"
-        #"${CMAKE_CURRENT_SOURCE_DIR}/_platform/windows/windows_error_format.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/_platform/windows/windows_error_format.cpp"
         #"${CMAKE_CURRENT_SOURCE_DIR}/_platform/windows/windows_time_helpers.hpp"
 
         #"${CMAKE_CURRENT_SOURCE_DIR}/_platform/windows/windows_error.cpp"
@@ -82,7 +82,7 @@ if(VX_CMAKE_PLATFORM_WINDOWS)
         #"${CMAKE_CURRENT_SOURCE_DIR}/_platform/windows/windows_locale.hpp"
         #"${CMAKE_CURRENT_SOURCE_DIR}/_platform/windows/windows_locale.cpp"
         #"${CMAKE_CURRENT_SOURCE_DIR}/_platform/windows/windows_mutex.hpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/_platform/windows/windows_mutex.cpp"
+        #"${CMAKE_CURRENT_SOURCE_DIR}/_platform/windows/windows_mutex.cpp"
         #"${CMAKE_CURRENT_SOURCE_DIR}/_platform/windows/windows_process.hpp"
         #"${CMAKE_CURRENT_SOURCE_DIR}/_platform/windows/windows_process.cpp"
         #"${CMAKE_CURRENT_SOURCE_DIR}/_platform/windows/windows_random.hpp"

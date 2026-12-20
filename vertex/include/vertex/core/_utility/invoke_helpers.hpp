@@ -1,15 +1,16 @@
 #pragma once
 
-#include "vertex/core/_traits/bool_constant.hpp"
-#include "vertex/core/_traits/conditional.hpp"
-#include "vertex/core/_traits/decay.hpp"
-#include "vertex/core/_traits/declval.hpp"
-#include "vertex/core/_traits/is_base_of.hpp"
-#include "vertex/core/_traits/is_complete.hpp"
-#include "vertex/core/_traits/is_function.hpp"
-#include "vertex/core/_traits/is_same.hpp"
-#include "vertex/core/_traits/is_void.hpp"
-#include "vertex/core/_traits/remove_cv_ref.hpp"
+#include "vertex/core/traits/bool_constant.hpp"
+#include "vertex/core/traits/conditional.hpp"
+#include "vertex/core/traits/decay.hpp"
+#include "vertex/core/traits/declval.hpp"
+#include "vertex/core/traits/is_base_of.hpp"
+#include "vertex/core/traits/is_complete.hpp"
+#include "vertex/core/traits/is_function.hpp"
+#include "vertex/core/traits/is_same.hpp"
+#include "vertex/core/traits/is_void.hpp"
+#include "vertex/core/traits/remove_cv_ref.hpp"
+#include "vertex/core/traits/is_unbounded_array.hpp"
 
 namespace vx {
 namespace detail {
@@ -22,16 +23,9 @@ namespace invoke_detail {
 // Standard precondition for invoke_result and the is_*invocable* traits: every
 // type must be complete, cv void, or an array of unknown bound. Function types
 // are accepted too, since they are not object types but are valid callables.
-template <typename T>
-struct invoke_unbounded_array : traits::false_type
-{};
 
 template <typename T>
-struct invoke_unbounded_array<T[]> : traits::true_type
-{};
-
-template <typename T>
-struct invoke_arg_ok : traits::bool_constant<traits::is_complete<T>::value || traits::is_void<T>::value || traits::is_function<T>::value || invoke_unbounded_array<T>::value>
+struct invoke_arg_ok : traits::bool_constant<traits::is_complete<T>::value || traits::is_void<T>::value || traits::is_function<T>::value || traits::is_unbounded_array<T>::value>
 {};
 
 template <typename... Ts>

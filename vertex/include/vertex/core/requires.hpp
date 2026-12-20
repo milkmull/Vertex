@@ -1,7 +1,7 @@
 
 #pragma once
 
-#include "vertex/core/_traits/requires.hpp"
+#include "vertex/core/traits/requires.hpp"
 
 namespace vx {
 

@@ -1,5 +1,5 @@
 #include "vertex/os/error_format.hpp"
-#include "vertex/std/memory/_priv/memory_base.hpp"
+#include "vertex/core/memory.hpp"
 #include "vertex/std/utf/utf.hpp"
 #include "vertex_impl/os/_platform/windows/windows_header.hpp"
 

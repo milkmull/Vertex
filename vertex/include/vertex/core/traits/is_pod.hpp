@@ -1,0 +1,49 @@
+#pragma once
+
+#include "vertex/core/traits/_config/intrinsics.hpp"
+#include "vertex/core/traits/bool_constant.hpp"
+#include "vertex/core/traits/is_scalar.hpp"
+#include "vertex/core/traits/is_void.hpp"
+#include "vertex/core/types.hpp"
+
+namespace vx {
+namespace traits {
+
+#if defined(VX_DETAIL_TRAITS_IS_POD)
+
+template <typename T>
+struct is_pod : public bool_constant<is_scalar<T>::value || is_void<T>::value || VX_DETAIL_TRAITS_IS_POD(T)>
+{};
+
+template <typename T, size_t N>
+struct is_pod<T[N]> : public is_pod<T>
+{};
+
+#else
+
+template <typename T>
+struct is_pod : public false_type
+{};
+
+#endif
+
+//==============================================================================
+
+template <>
+struct is_pod<void> : public true_type
+{};
+
+template <>
+struct is_pod<const void> : public true_type
+{};
+
+template <>
+struct is_pod<const volatile void> : public true_type
+{};
+
+template <>
+struct is_pod<volatile void> : public true_type
+{};
+
+} // namespace traits
+} // namespace vx

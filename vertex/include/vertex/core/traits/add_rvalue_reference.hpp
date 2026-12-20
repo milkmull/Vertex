@@ -1,0 +1,45 @@
+#pragma once
+
+#include "vertex/core/traits/is_reference.hpp"
+#include "vertex/core/traits/is_void.hpp"
+
+namespace vx {
+namespace traits {
+
+namespace detail {
+
+template <typename T, bool b>
+struct add_rvalue_reference_impl_helper
+{
+    using type = T;
+};
+
+template <typename T>
+struct add_rvalue_reference_impl_helper<T, true>
+{
+    using type = T&&;
+};
+
+template <typename T>
+struct add_rvalue_reference_impl
+{
+    using type = typename add_rvalue_reference_impl_helper<T, (is_void<T>::value == false && is_reference<T>::value == false)>::type;
+};
+
+} // namespace detail
+
+//==============================================================================
+
+template <class T>
+struct add_rvalue_reference
+{
+    using type = typename detail::add_rvalue_reference_impl<T>::type;
+};
+
+//==============================================================================
+
+template <class T>
+using add_rvalue_reference_t = typename add_rvalue_reference<T>::type;
+
+} // namespace traits
+} // namespace vx

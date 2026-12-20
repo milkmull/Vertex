@@ -14,6 +14,7 @@ file(GLOB_RECURSE VX_CORE_HEADER_FILES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/initializer_list.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/iterator.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/utility.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/defer.hpp"
 
     # Enums & flags
     "${CMAKE_CURRENT_SOURCE_DIR}/flags.hpp"
@@ -28,6 +29,9 @@ file(GLOB_RECURSE VX_CORE_HEADER_FILES CONFIGURE_DEPENDS
     # String & character
     "${CMAKE_CURRENT_SOURCE_DIR}/string.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/character.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/utf.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/transcode.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/string_cast.hpp"
 
     # Memory & object lifetime
     "${CMAKE_CURRENT_SOURCE_DIR}/aligned_storage.hpp"
@@ -50,15 +54,16 @@ file(GLOB_RECURSE VX_CORE_HEADER_FILES CONFIGURE_DEPENDS
 target_sources(Vertex PRIVATE ${VX_CORE_HEADER_FILES})
 
 # Type support
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/_traits")
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/traits")
 
 # Core utilities
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/_utility")
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/time")
 
 # Numerics
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/_bit")
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/_math")
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/_float")
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/math")
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/float")
 
 # C library wrappers
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/_str")

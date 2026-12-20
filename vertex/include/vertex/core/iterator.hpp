@@ -3,16 +3,15 @@
 #include <iterator>
 
 #include "vertex/config/attributes.hpp"
-#include "vertex/core/_traits/bool_constant.hpp"
-#include "vertex/core/_traits/declval.hpp"
-#include "vertex/core/_traits/is_base_of.hpp"
-#include "vertex/core/_traits/is_pointer.hpp"
-#include "vertex/core/_traits/make_void.hpp"
-#include "vertex/core/_traits/remove_cv.hpp"
-#include "vertex/core/_traits/remove_cv_ref.hpp"
 #include "vertex/core/addressof.hpp"
 #include "vertex/core/requires.hpp"
-#include "vertex/core/type_traits.hpp"
+#include "vertex/core/traits/bool_constant.hpp"
+#include "vertex/core/traits/declval.hpp"
+#include "vertex/core/traits/is_base_of.hpp"
+#include "vertex/core/traits/is_pointer.hpp"
+#include "vertex/core/traits/make_void.hpp"
+#include "vertex/core/traits/remove_cv.hpp"
+#include "vertex/core/traits/remove_cv_ref.hpp"
 #include "vertex/core/types.hpp"
 #include "vertex/core/utility.hpp"
 
@@ -787,5 +786,47 @@ struct has_data_and_size : bool_constant<has_data<T>::value && has_size<T>::valu
 {};
 
 } // namespace traits
+
+//==============================================================================
+// helpers
+//==============================================================================
+
+namespace detail {
+
+// clang-format off
+template <typename IT1, typename IT2, bool IsPointerRange =
+    (traits::is_pointer<IT1>::value && traits::is_pointer<IT2>::value) ||
+    (traits::is_random_access_iterator<IT1>::value && traits::is_random_access_iterator<IT2>::value)>
+// clang-format on
+struct assert_valid_iterator_range_impl
+{
+    static constexpr bool apply(const IT1&, const IT2&)
+    {
+        return true;
+    }
+};
+
+template <typename IT1, typename IT2>
+struct assert_valid_iterator_range_impl<IT1, IT2, true>
+{
+    static constexpr bool apply(const IT1& first, const IT2& last)
+    {
+        // transposed pointer range
+        return first <= last;
+    }
+};
+
+template <typename IT1, typename IT2>
+constexpr bool assert_valid_iterator_range(const IT1& first, const IT2& last)
+{
+    return assert_valid_iterator_range_impl<IT1, IT2>::apply(first, last);
+}
+
+//==============================================================================
+
+#define VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last) \
+    VX_ASSERT(::vx::detail::assert_valid_iterator_range((first), (last)))
+
+} // namespace detail
 
 } // namespace vx

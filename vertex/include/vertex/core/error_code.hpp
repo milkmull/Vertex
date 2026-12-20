@@ -101,7 +101,7 @@ constexpr const char* code_to_string(code c) noexcept
 class error;
 class success;
 
-namespace _error_priv {
+namespace detail {
 
 template <typename Derived, typename Other>
 class error_code_base
@@ -165,15 +165,15 @@ private:
     error_type m_code;
 };
 
-} // namespace _error_priv
+} // namespace detail
 
 //=============================================================================
 // error wrapper
 //=============================================================================
 
-class error : public _error_priv::error_code_base<error, success>
+class error : public detail::error_code_base<error, success>
 {
-    using base = _error_priv::error_code_base<error, success>;
+    using base = detail::error_code_base<error, success>;
 
 public:
 
@@ -190,9 +190,9 @@ public:
 // success wrapper
 //=============================================================================
 
-class success : public _error_priv::error_code_base<success, error>
+class success : public detail::error_code_base<success, error>
 {
-    using base = _error_priv::error_code_base<success, error>;
+    using base = detail::error_code_base<success, error>;
 
 public:
 
