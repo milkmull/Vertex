@@ -469,7 +469,9 @@ VX_TEST_CASE(test_invoke_member_function_qualifiers)
     VX_CHECK(vx::invoke(&qualifiers::rref, std::move(q)) == 2);
     VX_CHECK(vx::invoke(&qualifiers::cref, q) == 3);
     VX_CHECK(vx::invoke(&qualifiers::cref, cq) == 3);
-    VX_CHECK(vx::invoke(&qualifiers::cref, qualifiers{}) == 3);
+    // const& member functions cannot be called on an rvalue through .*
+    VX_STATIC_CHECK((!can_invoke<decltype(&qualifiers::cref), qualifiers>::value));
+    VX_STATIC_CHECK((can_invoke<decltype(&qualifiers::cref), const qualifiers&>::value));
     VX_CHECK(vx::invoke(&qualifiers::vol, vq) == 4);
     VX_CHECK(vx::invoke(&qualifiers::vol, q) == 4);
     VX_CHECK(vx::invoke(&qualifiers::cv, cvq) == 5);

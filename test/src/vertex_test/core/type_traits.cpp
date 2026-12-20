@@ -106,6 +106,8 @@ struct VirtualDtorBase
     virtual ~VirtualDtorBase()
     {}
 };
+VX_WARNING_PUSH()
+VX_WARNING_DISABLE_GCC("-Wnon-virtual-dtor")
 struct Poly
 {
     virtual void f()
@@ -115,6 +117,7 @@ struct Abstract
 {
     virtual void f() = 0;
 };
+VX_WARNING_POP()
 struct Final final
 {};
 
@@ -197,8 +200,11 @@ struct NoIncRange // iterator has no operator++
 // found only through ADL
 struct AdlRange
 {};
+VX_WARNING_PUSH()
+VX_WARNING_DISABLE_GCC("-Wunused-function")
 int* begin(AdlRange&);
 int* end(AdlRange&);
+VX_WARNING_POP()
 
 struct MyFwdIter
 {

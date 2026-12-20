@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vertex/config/warnings.hpp"
 #include "vertex/core/traits/bool_constant.hpp"
 #include "vertex/core/traits/conditional.hpp"
 #include "vertex/core/traits/decay.hpp"
@@ -189,15 +190,19 @@ constexpr auto invoke_impl(invoke_memobj_tag<invoke_deref_kind>, Fn&& f, Obj&& o
 template <typename Ret, typename Fn, typename... Args>
 constexpr Ret invoke_r_impl(traits::false_type, Fn&& f, Args&&... args)
 {
+    VX_WARNING_PUSH()
+    VX_WARNING_DISABLE("-Wconversion", 4242 4244)
     return invoke_impl(invoke_tag_t<Fn, Args...>(), static_cast<Fn&&>(f), static_cast<Args&&>(args)...);
-}
+    VX_WARNING_POP()}
 
 // Not constexpr: a void constexpr function is ill-formed in C++11.
 template <typename Ret, typename Fn, typename... Args>
 void invoke_r_impl(traits::true_type, Fn&& f, Args&&... args)
 {
+    VX_WARNING_PUSH()
+    VX_WARNING_DISABLE("-Wconversion", 4242 4244)
     static_cast<void>(invoke_impl(invoke_tag_t<Fn, Args...>(), static_cast<Fn&&>(f), static_cast<Args&&>(args)...));
-}
+    VX_WARNING_POP()}
 
 } // namespace invoke_detail
 } // namespace detail
