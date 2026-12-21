@@ -59,12 +59,6 @@ std::u16string units16(std::initializer_list<int> list)
     return s;
 }
 
-std::string decode8(const std::string& s)
-{
-    // helper: decode as one code point; returns "consumed" through the result
-    return s;
-}
-
 } // namespace
 
 //=============================================================================
