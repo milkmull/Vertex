@@ -20,7 +20,7 @@ enum : code_point
 
 enum : size_t
 {
-    invalid_trail_count = SIZE_MAX
+    invalid_trail_count = static_cast<size_t>(-1)
 };
 
 /**

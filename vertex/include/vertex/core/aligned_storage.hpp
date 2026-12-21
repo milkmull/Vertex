@@ -1,13 +1,13 @@
 #pragma once
 
 #include "vertex/core/object_lifetime.hpp"
+#include "vertex/core/traits/bool_constant.hpp"
 #include "vertex/core/utility.hpp"
 
 namespace vx {
 
-#define VX_DETAIL_ALIGNED_STORAGE_SIZE_CHECK() \
-    static_assert(sizeof(T) <= size, "size too small"); \
-    static_assert(alignof(T) <= alignment, "alignment too small")
+#define VX_DETAIL_ALIGNED_STORAGE_TYPE_CHECK() \
+    static_assert(supports<T>::value, "T does not fit in this aligned_storage (size or alignment too small)")
 
 template <size_t Size, size_t Alignment>
 class aligned_storage
@@ -19,6 +19,10 @@ public:
 
     static constexpr size_t size = Size;
     static constexpr size_t alignment = Alignment;
+
+    template <typename T>
+    struct supports : traits::bool_constant<(sizeof(T) <= Size) && (alignof(T) <= Alignment)>
+    {};
 
 private:
 
