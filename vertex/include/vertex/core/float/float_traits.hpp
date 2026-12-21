@@ -1,7 +1,5 @@
 #pragma once
 
-#include <climits>
-
 #include "vertex/core/limits.hpp"
 #include "vertex/core/types.hpp"
 

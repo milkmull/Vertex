@@ -176,6 +176,8 @@ inline void report_cond(const char* expr, const int line)
     const T eps = L::epsilon(); \
     const T pi = static_cast<T>(3.14159265358979323846264338327950288); \
     const T hp = pi / 2; \
+    const T sqrt2 = static_cast<T>(1.4142135623730951); \
+    const T ln2 = static_cast<T>(0.6931471805599453); \
     (void)inf; \
     (void)nan; \
     (void)zero; \
@@ -187,7 +189,9 @@ inline void report_cond(const char* expr, const int line)
     (void)dmin; \
     (void)eps; \
     (void)pi; \
-    (void)hp
+    (void)hp; \
+    (void)sqrt2; \
+    (void)ln2
 
 template <typename T>
 void run(const char* name, int (*fn)())
@@ -992,7 +996,7 @@ constexpr int root_edges()
     T_NAN(math::sqrt(-inf));
     T_NAN(math::sqrt(nan));
     T_NEAR(math::sqrt(T(4)), two, 0);
-    T_NEAR(math::sqrt(two), 1.4142135623730951, 0);
+    T_NEAR(math::sqrt(two), static_cast<T>(1.4142135623730951), 0);
     T_NEAR(math::sqrt(next_up(one)), one, 0);              // 1 + eps/2 - tiny: rounds down
     T_NEAR(math::sqrt(next_down(one)), next_down(one), 0); // 1 - eps/4 - tiny: rounds to next_down(1)
     T_NEAR(math::sqrt(tmin) * math::sqrt(tmin), tmin, 0);  // 2^-63 / 2^-511, exact
@@ -1043,9 +1047,9 @@ constexpr int root_edges()
     T_NEAR(math::hypot(tmax, tmax), inf, 0);
     T_NEAR(math::hypot(dmin, dmin), dmin, 0);
     const T half = tmax / 2; // half*half overflows, the result does not
-    T_NEAR(math::hypot(half, half), half * 1.4142135623730951, 2);
+    T_NEAR(math::hypot(half, half), half * sqrt2, 2);
     const T small = pick<T>(1e-30, 1e-170); // small*small underflows to 0, the result does not
-    T_NEAR(math::hypot(small, small), small * 1.4142135623730951, 2);
+    T_NEAR(math::hypot(small, small), small * sqrt2, 2);
     T_NEAR(math::hypot(small, zero), small, 0);
     return 0;
 }
@@ -1684,10 +1688,10 @@ points<T> exp_points()
     {
         p.add3(base[i]);
     }
-    p.add3(static_cast<T>(std::log(tmax))); // overflow threshold
-    p.add3(static_cast<T>(std::log(tmin))); // denormal threshold
-    p.add3(static_cast<T>(std::log(dmin)));
-    p.add3(static_cast<T>(std::log(dmin) - 0.6931471805599453)); // underflow to zero
+    p.add3(std::log(tmax)); // overflow threshold
+    p.add3(std::log(tmin)); // denormal threshold
+    p.add3(std::log(dmin));
+    p.add3(std::log(dmin) - ln2); // underflow to zero
     for (int k = L::min_exponent - L::digits - 3; k <= L::max_exponent + 2; ++k)
     {
         p.add(static_cast<T>(k));
@@ -1752,9 +1756,9 @@ points<T> hyperbolic_points()
     p.add3(tmin);
     p.add3(eps);
     p.add3(tmax);
-    p.add3(static_cast<T>(std::asinh(tmax)));
-    p.add3(static_cast<T>(std::log(tmax)));
-    p.add3(static_cast<T>(std::log(tmax) + 0.6931471805599453)); // sinh / cosh overflow
+    p.add3(std::asinh(tmax));
+    p.add3(std::log(tmax));
+    p.add3(std::log(tmax) + ln2); // sinh / cosh overflow
     p.add(inf);
     p.add(nan);
     return p;
@@ -2011,11 +2015,13 @@ bool gcd_lcm_edges()
     {
         for (int b = 0; b <= 60; ++b)
         {
-            const ull g = euclid(static_cast<ull>(a), static_cast<ull>(b));
+            const ull ua = static_cast<ull>(a);
+            const ull ub = static_cast<ull>(b);
+            const ull g = euclid(ua, ub);
             VX_IPROP(static_cast<ull>(math::gcd(static_cast<I>(a), static_cast<I>(b))) == g, "gcd small", a, b);
             if (a != 0 && b != 0)
             {
-                const ull want = static_cast<ull>(a) / g * b;
+                const ull want = ua / g * ub;
                 if (want <= mx)
                 {
                     VX_IPROP(static_cast<ull>(math::lcm(static_cast<I>(a), static_cast<I>(b))) == want, "lcm small", a, b);
@@ -2084,7 +2090,9 @@ bool int_utility_edges()
         VX_IPROP(static_cast<long long>(math::sign(a)) == want_sign, "sign", a, 0);
         if (a != L::min())
         {
-            VX_IPROP(static_cast<long long>(math::abs(a)) == (a < 0 ? -static_cast<long long>(a) : static_cast<long long>(a)), "abs", a, 0);
+            const long long wa = static_cast<long long>(a);
+            const long long want_abs = (L::is_signed && wa < 0) ? -wa : wa;
+            VX_IPROP(static_cast<long long>(math::abs(a)) == want_abs, "abs", a, 0);
         }
     }
     for (int v = 0; v <= 10; ++v)
