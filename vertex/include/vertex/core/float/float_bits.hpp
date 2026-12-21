@@ -31,8 +31,8 @@ struct float_bits
         : bits(bit::bit_cast<uint_type>(f))
     {}
 
-    constexpr explicit float_bits(uint_type bits) noexcept
-        : bits(bits)
+    constexpr explicit float_bits(uint_type bits_) noexcept
+        : bits(bits_)
     {}
 
     constexpr bool sign() const noexcept
