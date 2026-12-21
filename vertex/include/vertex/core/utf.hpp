@@ -13,15 +13,8 @@ namespace utf {
 
 using code_point = uint32_t;
 
-enum : code_point
-{
-    invalid_code_point = 0xFFFFFFFF
-};
-
-enum : size_t
-{
-    invalid_trail_count = static_cast<size_t>(-1)
-};
+constexpr code_point invalid_code_point = 0xFFFFFFFF;
+constexpr size_t invalid_trail_count = static_cast<size_t>(-1);
 
 /**
  * @brief Checks if a given Unicode codepoint is valid.

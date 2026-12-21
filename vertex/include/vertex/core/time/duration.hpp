@@ -1,8 +1,11 @@
 #pragma once
 
 #include "vertex/core/expected.hpp"
+#include "vertex/core/limits.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/traits/is_arithmetic.hpp"
+#include "vertex/core/traits/is_floating_point.hpp"
+#include "vertex/core/traits/is_integral.hpp"
 #include "vertex/core/types.hpp"
 
 namespace vx {
@@ -18,6 +21,9 @@ namespace time {
  * The duration class stores a signed time span in nanoseconds and provides
  * methods to convert between different time units, such as microseconds,
  * milliseconds, seconds, minutes, and hours.
+ *
+ * Arithmetic is not checked for overflow or division by zero. Floating point
+ * results are truncated toward zero and must be finite and fit in int64_t.
  */
 class duration
 {
@@ -36,7 +42,7 @@ public:
     /**
      * @brief Resets the duration to zero.
      */
-    constexpr void zero() noexcept
+    constexpr void reset() noexcept
     {
         m_count = 0;
     }
@@ -192,25 +198,37 @@ public:
         return duration(lhs.m_count - rhs.m_count);
     }
 
-    // Scaling by a scalar. Floating point scalars are computed in floating
-    // point and truncated back to whole nanoseconds.
+    // Scaling by a scalar. Integral scalars are converted to int64_t, floating
+    // point scalars are computed in double and truncated to whole nanoseconds.
 
-    template <typename T, VX_REQUIRES(traits::is_arithmetic<T>::value)>
+    template <typename T, VX_REQUIRES(traits::is_integral<T>::value)>
     friend constexpr duration operator*(const duration& lhs, T rhs) noexcept
     {
-        return duration(static_cast<int64_t>(lhs.m_count * rhs));
+        return duration(lhs.m_count * static_cast<int64_t>(rhs));
+    }
+
+    template <typename T, VX_REQUIRES(traits::is_floating_point<T>::value)>
+    friend constexpr duration operator*(const duration& lhs, T rhs) noexcept
+    {
+        return duration(static_cast<int64_t>(static_cast<double>(lhs.m_count) * static_cast<double>(rhs)));
+    }
+
+    template <typename T, VX_REQUIRES(traits::is_integral<T>::value)>
+    friend constexpr duration operator/(const duration& lhs, T rhs) noexcept
+    {
+        return duration(lhs.m_count / static_cast<int64_t>(rhs));
+    }
+
+    template <typename T, VX_REQUIRES(traits::is_floating_point<T>::value)>
+    friend constexpr duration operator/(const duration& lhs, T rhs) noexcept
+    {
+        return duration(static_cast<int64_t>(static_cast<double>(lhs.m_count) / static_cast<double>(rhs)));
     }
 
     template <typename T, VX_REQUIRES(traits::is_arithmetic<T>::value)>
     friend constexpr duration operator*(T lhs, const duration& rhs) noexcept
     {
-        return duration(static_cast<int64_t>(lhs * rhs.m_count));
-    }
-
-    template <typename T, VX_REQUIRES(traits::is_arithmetic<T>::value)>
-    friend constexpr duration operator/(const duration& lhs, T rhs) noexcept
-    {
-        return duration(static_cast<int64_t>(lhs.m_count / rhs));
+        return rhs * lhs;
     }
 
     // duration / duration is a dimensionless ratio, not a duration
@@ -243,15 +261,13 @@ public:
     template <typename T, VX_REQUIRES(traits::is_arithmetic<T>::value)>
     constexpr duration& operator*=(T rhs) noexcept
     {
-        m_count = static_cast<int64_t>(m_count * rhs);
-        return *this;
+        return *this = *this * rhs;
     }
 
     template <typename T, VX_REQUIRES(traits::is_arithmetic<T>::value)>
     constexpr duration& operator/=(T rhs) noexcept
     {
-        m_count = static_cast<int64_t>(m_count / rhs);
-        return *this;
+        return *this = *this / rhs;
     }
 
     constexpr duration& operator%=(const duration& rhs) noexcept
@@ -294,7 +310,7 @@ inline constexpr duration zero() noexcept
 }
 
 /**
- * @brief Creates the largest representable duration (INT64_MAX nanoseconds).
+ * @brief Creates the largest representable duration.
  */
 inline constexpr duration max() noexcept
 {
@@ -302,7 +318,7 @@ inline constexpr duration max() noexcept
 }
 
 /**
- * @brief Creates the smallest representable duration (INT64_MIN nanoseconds).
+ * @brief Creates the smallest representable duration.
  */
 inline constexpr duration min() noexcept
 {
@@ -313,51 +329,126 @@ inline constexpr duration min() noexcept
 // unit factory functions
 //=============================================================================
 
-inline constexpr duration nanoseconds(int64_t ns) noexcept
+template <typename T, VX_REQUIRES(traits::is_integral<T>::value)>
+inline constexpr duration nanoseconds(T ns) noexcept
 {
-    return duration(ns);
+    return duration(static_cast<int64_t>(ns));
 }
 
-inline constexpr duration microseconds(int64_t us) noexcept
+template <typename T, VX_REQUIRES(traits::is_floating_point<T>::value)>
+inline constexpr duration nanoseconds(T ns) noexcept
 {
-    return duration(us * 1000ll);
+    return duration(static_cast<int64_t>(static_cast<double>(ns)));
 }
 
-inline constexpr duration milliseconds(int64_t ms) noexcept
+template <typename T, VX_REQUIRES(traits::is_integral<T>::value)>
+inline constexpr duration microseconds(T us) noexcept
 {
-    return duration(ms * 1000000ll);
+    return duration(static_cast<int64_t>(us) * 1000ll);
 }
 
-inline constexpr duration seconds(int64_t s) noexcept
+template <typename T, VX_REQUIRES(traits::is_floating_point<T>::value)>
+inline constexpr duration microseconds(T us) noexcept
 {
-    return duration(s * 1000000000ll);
+    return duration(static_cast<int64_t>(static_cast<double>(us) * 1000.0));
 }
 
-inline constexpr duration minutes(int64_t m) noexcept
+template <typename T, VX_REQUIRES(traits::is_integral<T>::value)>
+inline constexpr duration milliseconds(T ms) noexcept
 {
-    return duration(m * 60000000000ll);
+    return duration(static_cast<int64_t>(ms) * 1000000ll);
 }
 
-inline constexpr duration hours(int64_t h) noexcept
+template <typename T, VX_REQUIRES(traits::is_floating_point<T>::value)>
+inline constexpr duration milliseconds(T ms) noexcept
 {
-    return duration(h * 3600000000000ll);
+    return duration(static_cast<int64_t>(static_cast<double>(ms) * 1000000.0));
+}
+
+template <typename T, VX_REQUIRES(traits::is_integral<T>::value)>
+inline constexpr duration seconds(T s) noexcept
+{
+    return duration(static_cast<int64_t>(s) * 1000000000ll);
+}
+
+template <typename T, VX_REQUIRES(traits::is_floating_point<T>::value)>
+inline constexpr duration seconds(T s) noexcept
+{
+    return duration(static_cast<int64_t>(static_cast<double>(s) * 1000000000.0));
+}
+
+template <typename T, VX_REQUIRES(traits::is_integral<T>::value)>
+inline constexpr duration minutes(T m) noexcept
+{
+    return duration(static_cast<int64_t>(m) * 60000000000ll);
+}
+
+template <typename T, VX_REQUIRES(traits::is_floating_point<T>::value)>
+inline constexpr duration minutes(T m) noexcept
+{
+    return duration(static_cast<int64_t>(static_cast<double>(m) * 60000000000.0));
+}
+
+template <typename T, VX_REQUIRES(traits::is_integral<T>::value)>
+inline constexpr duration hours(T h) noexcept
+{
+    return duration(static_cast<int64_t>(h) * 3600000000000ll);
+}
+
+template <typename T, VX_REQUIRES(traits::is_floating_point<T>::value)>
+inline constexpr duration hours(T h) noexcept
+{
+    return duration(static_cast<int64_t>(static_cast<double>(h) * 3600000000000.0));
 }
 
 //=============================================================================
 // unit constants
 //=============================================================================
 
-enum : int64_t
-{
-    milliseconds_per_second = seconds(1).as_milliseconds(),
-    microseconds_per_second = seconds(1).as_microseconds(),
-    nanoseconds_per_second = seconds(1).as_nanoseconds(),
-    nanoseconds_per_millisecond = milliseconds(1).as_nanoseconds(),
+constexpr int64_t milliseconds_per_second = seconds(1).as_milliseconds();
+constexpr int64_t microseconds_per_second = seconds(1).as_microseconds();
+constexpr int64_t nanoseconds_per_second = seconds(1).as_nanoseconds();
+constexpr int64_t nanoseconds_per_millisecond = milliseconds(1).as_nanoseconds();
 
-    seconds_per_minute = minutes(1).as_seconds(),
-    seconds_per_hour = hours(1).as_seconds(),
-    seconds_per_day = seconds_per_hour * 24
-};
+constexpr int64_t seconds_per_minute = minutes(1).as_seconds();
+constexpr int64_t seconds_per_hour = hours(1).as_seconds();
+constexpr int64_t seconds_per_day = seconds_per_hour * 24;
 
 } // namespace time
 } // namespace vx
+
+namespace std {
+
+//=============================================================================
+// numeric_limits
+//=============================================================================
+
+template <>
+class numeric_limits<vx::time::duration> : public numeric_limits<int64_t>
+{
+    using duration = vx::time::duration;
+
+public:
+
+    static constexpr duration min() noexcept
+    { return vx::time::min(); }
+    static constexpr duration max() noexcept
+    { return vx::time::max(); }
+    static constexpr duration lowest() noexcept
+    { return vx::time::min(); }
+
+    static constexpr duration epsilon() noexcept
+    { return duration(); }
+    static constexpr duration round_error() noexcept
+    { return duration(); }
+    static constexpr duration infinity() noexcept
+    { return duration(); }
+    static constexpr duration quiet_NaN() noexcept
+    { return duration(); }
+    static constexpr duration signaling_NaN() noexcept
+    { return duration(); }
+    static constexpr duration denorm_min() noexcept
+    { return duration(); }
+};
+
+} // namespace std

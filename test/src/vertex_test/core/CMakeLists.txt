@@ -24,10 +24,12 @@ vx_add_test(test_core_bit "core" "${CMAKE_CURRENT_SOURCE_DIR}/bit.cpp")
 #vx_add_test(test_core_bit_exp "core" "${CMAKE_CURRENT_SOURCE_DIR}/bit_exp.cpp")
 vx_add_test(test_core_float "core" "${CMAKE_CURRENT_SOURCE_DIR}/float.cpp")
 vx_add_test(test_core_math "core" "${CMAKE_CURRENT_SOURCE_DIR}/math.cpp")
+vx_add_test(test_core_hash "core" "${CMAKE_CURRENT_SOURCE_DIR}/hash.cpp")
 
 # String & character
 vx_add_test(test_core_string "core" "${CMAKE_CURRENT_SOURCE_DIR}/string.cpp")
 vx_add_test(test_core_character "core" "${CMAKE_CURRENT_SOURCE_DIR}/character.cpp")
+vx_add_test(test_core_utf "core" "${CMAKE_CURRENT_SOURCE_DIR}/utf.cpp")
 
 # Memory & object lifetime
 vx_add_test(test_core_memory "core" "${CMAKE_CURRENT_SOURCE_DIR}/memory.cpp")
@@ -42,3 +44,7 @@ vx_add_test(test_core_allocator_traits "core" "${CMAKE_CURRENT_SOURCE_DIR}/alloc
 # Error handling
 vx_add_test(test_core_error_code "core" "${CMAKE_CURRENT_SOURCE_DIR}/error_code.cpp")
 vx_add_test(test_core_expected "core" "${CMAKE_CURRENT_SOURCE_DIR}/expected.cpp")
+
+# Time
+vx_add_test(test_core_duration "core" "${CMAKE_CURRENT_SOURCE_DIR}/duration.cpp")
+vx_add_test(test_core_time_point "core" "${CMAKE_CURRENT_SOURCE_DIR}/time_point.cpp")

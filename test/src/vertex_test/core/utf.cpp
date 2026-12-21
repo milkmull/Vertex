@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-#include "vertex/std/utf/utf.hpp"
+#include "vertex/core/utf.hpp"
 #include "vertex_test/test.hpp"
 
 namespace vx {

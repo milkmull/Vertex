@@ -38,16 +38,13 @@ namespace mem {
 // max_align
 //=========================================================================
 
-enum : size_t
-{
 #if defined(__MINGW32__) && !defined(__MINGW64__)
-    // Hardcoded: alignof(max_align_t) can differ between translation units
-    // on 32-bit MinGW due to a compiler/header bug.
-    max_align = 16,
+// Hardcoded: alignof(max_align_t) can differ between translation units
+// on 32-bit MinGW due to a compiler/header bug.
+constexpr size_t max_align = 16;
 #else
-    max_align = alignof(max_align_t),
+constexpr size_t max_align = alignof(max_align_t);
 #endif
-};
 
 #if defined(__MINGW32__) && !defined(__MINGW64__)
 static_assert(max_align % alignof(max_align_t) == 0,
@@ -112,20 +109,17 @@ inline void deallocate_raw(void* ptr) noexcept
 
 namespace detail {
 
-enum : size_t
-{
 #if (INTPTR_MAX == INT64_MAX)
-    aligned_allocation_sentinel = 0xFAFAFAFAFAFAFAFAULL,
+constexpr size_t aligned_allocation_sentinel = 0xFAFAFAFAFAFAFAFAULL;
 #else
-    aligned_allocation_sentinel = 0xFAFAFAFAUL,
+constexpr size_t aligned_allocation_sentinel = 0xFAFAFAFAUL;
 #endif
 
 #if VX_DEBUG
-    aligned_header_size = 2 * sizeof(uintptr_t)
+constexpr size_t aligned_header_size = 2 * sizeof(uintptr_t);
 #else
-    aligned_header_size = sizeof(uintptr_t)
+constexpr size_t aligned_header_size = sizeof(uintptr_t);
 #endif
-};
 
 constexpr bool is_pow_2(const size_t x) noexcept
 {

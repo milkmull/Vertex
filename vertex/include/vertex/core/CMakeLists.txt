@@ -14,7 +14,7 @@ file(GLOB_RECURSE VX_CORE_HEADER_FILES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/initializer_list.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/iterator.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/utility.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/defer.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/hash.hpp"
 
     # Enums & flags
     "${CMAKE_CURRENT_SOURCE_DIR}/flags.hpp"

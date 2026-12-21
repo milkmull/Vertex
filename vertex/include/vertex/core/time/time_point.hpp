@@ -1,10 +1,7 @@
 #pragma once
 
-#include "vertex/core/expected.hpp"
-#include "vertex/core/requires.hpp"
+#include "vertex/core/limits.hpp"
 #include "vertex/core/time/duration.hpp"
-#include "vertex/core/traits/is_arithmetic.hpp"
-#include "vertex/core/types.hpp"
 
 namespace vx {
 namespace time {
@@ -138,3 +135,39 @@ inline constexpr void swap(time_point& lhs, time_point& rhs) noexcept
 
 } // namespace time
 } // namespace vx
+
+namespace std {
+
+//=============================================================================
+// numeric_limits
+//=============================================================================
+
+template <>
+class numeric_limits<vx::time::time_point> : public numeric_limits<int64_t>
+{
+    using time_point = vx::time::time_point;
+
+public:
+
+    static constexpr time_point min() noexcept
+    { return time_point(vx::time::min()); }
+    static constexpr time_point max() noexcept
+    { return time_point(vx::time::max()); }
+    static constexpr time_point lowest() noexcept
+    { return time_point(vx::time::min()); }
+
+    static constexpr time_point epsilon() noexcept
+    { return time_point(); }
+    static constexpr time_point round_error() noexcept
+    { return time_point(); }
+    static constexpr time_point infinity() noexcept
+    { return time_point(); }
+    static constexpr time_point quiet_NaN() noexcept
+    { return time_point(); }
+    static constexpr time_point signaling_NaN() noexcept
+    { return time_point(); }
+    static constexpr time_point denorm_min() noexcept
+    { return time_point(); }
+};
+
+} // namespace std
