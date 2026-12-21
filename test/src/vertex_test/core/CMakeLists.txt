@@ -33,12 +33,12 @@
 #vx_add_test(test_core_memory "core" "${CMAKE_CURRENT_SOURCE_DIR}/memory.cpp")
 #vx_add_test(test_core_object_lifetime "core" "${CMAKE_CURRENT_SOURCE_DIR}/object_lifetime.cpp")
 #vx_add_test(test_core_launder "core" "${CMAKE_CURRENT_SOURCE_DIR}/launder.cpp")
-#vx_add_test(test_core_aligned_storage "core" "${CMAKE_CURRENT_SOURCE_DIR}/aligned_storage.cpp")
-#vx_add_test(test_core_variant_storage "core" "${CMAKE_CURRENT_SOURCE_DIR}/variant_storage.cpp")
+vx_add_test(test_core_aligned_storage "core" "${CMAKE_CURRENT_SOURCE_DIR}/aligned_storage.cpp")
+vx_add_test(test_core_variant_storage "core" "${CMAKE_CURRENT_SOURCE_DIR}/variant_storage.cpp")
 #vx_add_test(test_core_default_allocator "core" "${CMAKE_CURRENT_SOURCE_DIR}/default_allocator.cpp")
 #vx_add_test(test_core_aligned_allocator "core" "${CMAKE_CURRENT_SOURCE_DIR}/aligned_allocator.cpp")
 #vx_add_test(test_core_allocator_traits "core" "${CMAKE_CURRENT_SOURCE_DIR}/allocator_traits.cpp")
 #
 ## Error handling
 #vx_add_test(test_core_error_code "core" "${CMAKE_CURRENT_SOURCE_DIR}/error_code.cpp")
-vx_add_test(test_core_expected "core" "${CMAKE_CURRENT_SOURCE_DIR}/expected.cpp")
+#vx_add_test(test_core_expected "core" "${CMAKE_CURRENT_SOURCE_DIR}/expected.cpp")

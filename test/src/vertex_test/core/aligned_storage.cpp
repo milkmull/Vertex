@@ -157,6 +157,43 @@ VX_STATIC_CHECK(noexcept(std::declval<store8&>().get<int>()));
 VX_STATIC_CHECK(noexcept(std::declval<const store8&>().get<int>()));
 VX_STATIC_CHECK(noexcept(std::declval<store8&>().destroy<int>()));
 
+// supports<T>: true when sizeof(T) <= Size and alignof(T) <= Alignment
+VX_STATIC_CHECK((store8::supports<char>::value));
+VX_STATIC_CHECK((store8::supports<short>::value));
+VX_STATIC_CHECK((store8::supports<int>::value));
+VX_STATIC_CHECK((store8::supports<double>::value));
+VX_STATIC_CHECK((store8::supports<void*>::value));
+VX_STATIC_CHECK((store8::supports<const int>::value));
+VX_STATIC_CHECK((store8::supports<volatile int>::value));
+
+// too large
+VX_STATIC_CHECK((!store8::supports<three>::value));
+VX_STATIC_CHECK((!store8::supports<char[9]>::value));
+VX_STATIC_CHECK((!store8::supports<tracked[3]>::value));
+
+// exact fit, and storage larger than the object
+VX_STATIC_CHECK((aligned_storage<sizeof(three), alignof(three)>::supports<three>::value));
+VX_STATIC_CHECK((aligned_storage<64, 16>::supports<three>::value));
+VX_STATIC_CHECK((aligned_storage<sizeof(over64), alignof(over64)>::supports<over64>::value));
+
+// one byte short
+VX_STATIC_CHECK((!aligned_storage<sizeof(three) - 1, alignof(three)>::supports<three>::value));
+
+// alignment alone rejects: size fits, alignment is too small
+VX_STATIC_CHECK((sizeof(over64) <= 64));
+VX_STATIC_CHECK((!aligned_storage<64, 8>::supports<over64>::value));
+VX_STATIC_CHECK((aligned_storage<64, 64>::supports<over64>::value));
+
+// size alone rejects: alignment fits, size is too small
+VX_STATIC_CHECK((alignof(three) <= 64));
+VX_STATIC_CHECK((!aligned_storage<8, 64>::supports<three>::value));
+
+// a stricter alignment than the type needs is fine
+VX_STATIC_CHECK((aligned_storage<8, 64>::supports<int>::value));
+
+// usable in constant expressions
+VX_STATIC_CHECK((store8::supports<int>() == true));
+
 } // namespace
 
 //=========================================================================
