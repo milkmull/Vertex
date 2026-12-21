@@ -42,53 +42,53 @@ public:
     template <typename T>
     explicit aligned_storage(T&& value) noexcept
     {
-        VX_DETAIL_ALIGNED_STORAGE_SIZE_CHECK();
+        VX_DETAIL_ALIGNED_STORAGE_TYPE_CHECK();
         construct<T>(vx::move(value));
     }
 
     template <typename T, typename... Args>
     void construct(Args&&... args)
     {
-        VX_DETAIL_ALIGNED_STORAGE_SIZE_CHECK();
+        VX_DETAIL_ALIGNED_STORAGE_TYPE_CHECK();
         mem::construct_in_place<T>(ptr<T>(), vx::forward<Args>(args)...);
     }
 
     template <typename T>
     void destroy() noexcept
     {
-        VX_DETAIL_ALIGNED_STORAGE_SIZE_CHECK();
+        VX_DETAIL_ALIGNED_STORAGE_TYPE_CHECK();
         mem::destroy_in_place(ptr<T>());
     }
 
     template <typename T>
     T* ptr() noexcept
     {
-        VX_DETAIL_ALIGNED_STORAGE_SIZE_CHECK();
+        VX_DETAIL_ALIGNED_STORAGE_TYPE_CHECK();
         return reinterpret_cast<T*>(m_storage);
     }
 
     template <typename T>
     const T* ptr() const noexcept
     {
-        VX_DETAIL_ALIGNED_STORAGE_SIZE_CHECK();
+        VX_DETAIL_ALIGNED_STORAGE_TYPE_CHECK();
         return reinterpret_cast<const T*>(m_storage);
     }
 
     template <typename T>
     T& get() noexcept
     {
-        VX_DETAIL_ALIGNED_STORAGE_SIZE_CHECK();
+        VX_DETAIL_ALIGNED_STORAGE_TYPE_CHECK();
         return *ptr<T>();
     }
 
     template <typename T>
     const T& get() const noexcept
     {
-        VX_DETAIL_ALIGNED_STORAGE_SIZE_CHECK();
+        VX_DETAIL_ALIGNED_STORAGE_TYPE_CHECK();
         return *ptr<T>();
     }
 };
 
-#undef VX_DETAIL_ALIGNED_STORAGE_SIZE_CHECK
+#undef VX_DETAIL_ALIGNED_STORAGE_TYPE_CHECK
 
 } // namespace vx
