@@ -82,7 +82,7 @@ constexpr size_t literal_size(const T (&)[N]) noexcept
 template <typename T>
 constexpr size_t max_array_size() noexcept
 {
-    return ~0 / sizeof(T);
+    return static_cast<size_t>(-1) / sizeof(T);
 }
 
 //=========================================================================

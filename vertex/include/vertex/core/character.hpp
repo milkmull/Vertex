@@ -198,7 +198,7 @@ constexpr C to_lower(const C c) noexcept
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr C to_lower_ascii_unchecked(const C c) noexcept
 {
-    return static_cast<C>(c | 0x20);
+    return static_cast<C>(c | static_cast<C>(0x20));
 }
 
 //==============================================================================
@@ -216,7 +216,7 @@ constexpr C to_upper(const C c) noexcept
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr C to_upper_ascii_unchecked(const C c) noexcept
 {
-    return static_cast<C>(c & ~0x20);
+    return static_cast<C>(c & static_cast<C>(~0x20));
 }
 
 //==============================================================================

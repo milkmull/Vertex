@@ -23,7 +23,7 @@
 #vx_add_test(test_core_bit "core" "${CMAKE_CURRENT_SOURCE_DIR}/bit.cpp")
 ##vx_add_test(test_core_bit_exp "core" "${CMAKE_CURRENT_SOURCE_DIR}/bit_exp.cpp")
 #vx_add_test(test_core_float "core" "${CMAKE_CURRENT_SOURCE_DIR}/float.cpp")
-vx_add_test(test_core_math "core" "${CMAKE_CURRENT_SOURCE_DIR}/math.cpp")
+#vx_add_test(test_core_math "core" "${CMAKE_CURRENT_SOURCE_DIR}/math.cpp")
 #
 ## String & character
 #vx_add_test(test_core_string "core" "${CMAKE_CURRENT_SOURCE_DIR}/string.cpp")
@@ -41,4 +41,4 @@ vx_add_test(test_core_math "core" "${CMAKE_CURRENT_SOURCE_DIR}/math.cpp")
 #
 ## Error handling
 #vx_add_test(test_core_error_code "core" "${CMAKE_CURRENT_SOURCE_DIR}/error_code.cpp")
-#vx_add_test(test_core_expected "core" "${CMAKE_CURRENT_SOURCE_DIR}/expected.cpp")
+vx_add_test(test_core_expected "core" "${CMAKE_CURRENT_SOURCE_DIR}/expected.cpp")
