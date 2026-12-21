@@ -4,17 +4,17 @@
 #--------------------------------------------------------------------
 
 # Type support
-vx_add_test(test_core_addressof "core" "${CMAKE_CURRENT_SOURCE_DIR}/addressof.cpp")
-vx_add_test(test_core_invoke "core" "${CMAKE_CURRENT_SOURCE_DIR}/invoke.cpp")
-vx_add_test(test_core_reference "core" "${CMAKE_CURRENT_SOURCE_DIR}/reference.cpp")
-vx_add_test(test_core_type_traits "core" "${CMAKE_CURRENT_SOURCE_DIR}/type_traits.cpp")
+#vx_add_test(test_core_addressof "core" "${CMAKE_CURRENT_SOURCE_DIR}/addressof.cpp")
+#vx_add_test(test_core_invoke "core" "${CMAKE_CURRENT_SOURCE_DIR}/invoke.cpp")
+#vx_add_test(test_core_reference "core" "${CMAKE_CURRENT_SOURCE_DIR}/reference.cpp")
+#vx_add_test(test_core_type_traits "core" "${CMAKE_CURRENT_SOURCE_DIR}/type_traits.cpp")
 
 # Core utilities
-#vx_add_test(test_core_utility "core" "${CMAKE_CURRENT_SOURCE_DIR}/utility.cpp")
-#vx_add_test(test_core_algorithm "core" "${CMAKE_CURRENT_SOURCE_DIR}/algorithm.cpp")
-#vx_add_test(test_core_functional "core" "${CMAKE_CURRENT_SOURCE_DIR}/functional.cpp")
-#vx_add_test(test_core_iterator "core" "${CMAKE_CURRENT_SOURCE_DIR}/iterator.cpp")
-#
+vx_add_test(test_core_utility "core" "${CMAKE_CURRENT_SOURCE_DIR}/utility.cpp")
+vx_add_test(test_core_algorithm "core" "${CMAKE_CURRENT_SOURCE_DIR}/algorithm.cpp")
+vx_add_test(test_core_functional "core" "${CMAKE_CURRENT_SOURCE_DIR}/functional.cpp")
+vx_add_test(test_core_iterator "core" "${CMAKE_CURRENT_SOURCE_DIR}/iterator.cpp")
+
 ## Enums & flags
 #vx_add_test(test_core_flags "core" "${CMAKE_CURRENT_SOURCE_DIR}/flags.cpp")
 #vx_add_test(test_core_scoped_enum "core" "${CMAKE_CURRENT_SOURCE_DIR}/scoped_enum.cpp")

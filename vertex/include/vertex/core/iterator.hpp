@@ -6,8 +6,12 @@
 #include "vertex/core/addressof.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/traits/bool_constant.hpp"
+#include "vertex/core/traits/conditional.hpp"
 #include "vertex/core/traits/declval.hpp"
+#include "vertex/core/traits/is_assignable.hpp"
 #include "vertex/core/traits/is_base_of.hpp"
+#include "vertex/core/traits/is_convertible.hpp"
+#include "vertex/core/traits/is_object.hpp"
 #include "vertex/core/traits/is_pointer.hpp"
 #include "vertex/core/traits/make_void.hpp"
 #include "vertex/core/traits/remove_cv.hpp"
@@ -458,14 +462,33 @@ inline void iter_swap(IT1 a, IT2 b)
 
 namespace traits {
 
+namespace detail {
+
+struct no_iterator_traits
+{};
+
+// Class types: defer to std. Pointers: only object pointers have traits, so
+// void* and function pointers never reach std::iterator_traits (a hard error
+// before C++20).
+template <typename T>
+struct safe_iterator_traits : std::iterator_traits<T>
+{};
+
+template <typename T>
+struct safe_iterator_traits<T*>
+    : conditional<is_object<T>::value, std::iterator_traits<T*>, no_iterator_traits>::type
+{};
+
+} // namespace detail
+
 template <typename T, typename = void>
 struct iter_category
 {};
 
 template <typename T>
-struct iter_category<T, void_t<typename std::iterator_traits<T>::iterator_category>>
+struct iter_category<T, void_t<typename detail::safe_iterator_traits<T>::iterator_category>>
 {
-    using type = typename std::iterator_traits<T>::iterator_category;
+    using type = typename detail::safe_iterator_traits<T>::iterator_category;
 };
 
 template <typename T>
@@ -478,9 +501,9 @@ struct iter_value
 {};
 
 template <typename T>
-struct iter_value<T, void_t<typename std::iterator_traits<T>::value_type>>
+struct iter_value<T, void_t<typename detail::safe_iterator_traits<T>::value_type>>
 {
-    using type = typename std::iterator_traits<T>::value_type;
+    using type = typename detail::safe_iterator_traits<T>::value_type;
 };
 
 template <typename T>
@@ -493,9 +516,9 @@ struct iter_reference
 {};
 
 template <typename T>
-struct iter_reference<T, void_t<typename std::iterator_traits<T>::reference>>
+struct iter_reference<T, void_t<typename detail::safe_iterator_traits<T>::reference>>
 {
-    using type = typename std::iterator_traits<T>::reference;
+    using type = typename detail::safe_iterator_traits<T>::reference;
 };
 
 template <typename T>
@@ -508,9 +531,9 @@ struct iter_difference
 //==============================================================================
 
 template <typename T>
-struct iter_difference<T, void_t<typename std::iterator_traits<T>::difference_type>>
+struct iter_difference<T, void_t<typename detail::safe_iterator_traits<T>::difference_type>>
 {
-    using type = typename std::iterator_traits<T>::difference_type;
+    using type = typename detail::safe_iterator_traits<T>::difference_type;
 };
 
 template <typename T>
@@ -523,9 +546,9 @@ struct iter_pointer
 {};
 
 template <typename T>
-struct iter_pointer<T, void_t<typename std::iterator_traits<T>::pointer>>
+struct iter_pointer<T, void_t<typename detail::safe_iterator_traits<T>::pointer>>
 {
-    using type = typename std::iterator_traits<T>::pointer;
+    using type = typename detail::safe_iterator_traits<T>::pointer;
 };
 
 template <typename T>

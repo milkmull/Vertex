@@ -206,12 +206,11 @@ VX_TEST_CASE(test_max_return_type)
     VX_STATIC_CHECK((std::is_same<decltype(vx::max(std::declval<const std::string&>(), std::declval<const std::string&>())),
         std::string>::value));
 
-    // the result is a copy
-    int& r = a;
-    int m = vx::max(r, b);
-    m = 100;
-    VX_CHECK(a == 1);
-    VX_CHECK(b == 2);
+    // the result is a copy: its address differs from both arguments
+    const int& m = vx::max(a, b); // lifetime-extends the temporary
+    VX_CHECK(&m != &a);
+    VX_CHECK(&m != &b);
+    VX_CHECK(m == 2);
 }
 
 VX_TEST_CASE(test_max_explicit_type_and_tail_conversion)
@@ -391,11 +390,11 @@ VX_TEST_CASE(test_min_return_type)
     VX_STATIC_CHECK((std::is_same<decltype(vx::min(std::declval<const std::string&>(), std::declval<const std::string&>())),
         std::string>::value));
 
-    int& r = a;
-    int m = vx::min(r, b);
-    m = 100;
-    VX_CHECK(a == 1);
-    VX_CHECK(b == 2);
+    // the result is a copy: its address differs from both arguments
+    const int& m = vx::min(a, b); // lifetime-extends the temporary
+    VX_CHECK(&m != &a);
+    VX_CHECK(&m != &b);
+    VX_CHECK(m == 1);
 }
 
 VX_TEST_CASE(test_min_explicit_type_and_tail_conversion)
@@ -589,8 +588,10 @@ VX_TEST_CASE(test_clamp_return_type)
     VX_STATIC_CHECK((std::is_same<decltype(vx::clamp(1.0, 0.0, 2.0)), double>::value));
 
     int& r = v;
-    int c = vx::clamp(r, lo, hi);
-    c = 100;
+    const int& c = vx::clamp(r, lo, hi); // lifetime-extends a by-value temporary
+    VX_CHECK(&c != &v);
+    VX_CHECK(&c != &lo);
+    VX_CHECK(&c != &hi);
     VX_CHECK(v == 5);
 }
 

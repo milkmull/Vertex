@@ -20,6 +20,7 @@
 
 #include "vertex/core/iterator.hpp"
 #include "vertex_test/test.hpp"
+#include "vertex/core/type_traits.hpp"
 
 namespace {
 
@@ -194,8 +195,11 @@ struct NoIncRange // iterator has no operator++
 // found only through ADL
 struct AdlRange
 {};
+VX_WARNING_PUSH()
+VX_WARNING_DISABLE_GCC("-Wunused-function")
 int* begin(AdlRange&);
 int* end(AdlRange&);
+VX_WARNING_POP()
 
 struct MyFwdIter
 {
@@ -228,7 +232,10 @@ struct NoCmpRange
 
 struct Sentinel
 {};
+VX_WARNING_PUSH()
+VX_WARNING_DISABLE_GCC("-Wunused-function")
 bool operator!=(int*, Sentinel);
+VX_WARNING_POP()
 struct SentinelRange // begin() and end() return different types
 {
     int* begin();
@@ -1466,10 +1473,10 @@ VX_TEST_CASE(test_move_iterator_with_algorithms)
         std::vector<std::unique_ptr<int>> dst(vx::make_move_iterator(src.begin()), vx::make_move_iterator(src.end()));
 
         VX_CHECK(dst.size() == 4);
-        for (int i = 0; i < 4; ++i)
+        for (size_t i = 0; i < 4; ++i)
         {
             VX_SOFT_CHECK(dst[i] != nullptr);
-            VX_SOFT_CHECK(*dst[i] == i);
+            VX_SOFT_CHECK(*dst[i] == static_cast<int>(i));
             VX_SOFT_CHECK(src[i] == nullptr);
         }
     }

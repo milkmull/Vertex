@@ -4,6 +4,7 @@
 #include <type_traits>
 #include <utility>
 #include <vector>
+#include <limits>
 
 #include "vertex/core/functional.hpp"
 #include "vertex_test/test.hpp"

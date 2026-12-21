@@ -278,7 +278,7 @@ struct registrar
 
 #define VX_DISABLE_USE_AFTER_MOVE_WARNING() \
     VX_WARNING_PUSH(); \
-    VX_WARNING_DISABLE("-Wuse-after-move", 26800)
+    VX_WARNING_DISABLE_MSVC(26800)
 
 } // namespace test
 } // namespace vx
