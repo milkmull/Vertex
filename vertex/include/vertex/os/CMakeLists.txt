@@ -19,7 +19,7 @@ file(GLOB VX_OS_HEADER_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/mutex.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/path.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/process.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/random.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/entropy.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/shared_library.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/system_info.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/system_memory.hpp"

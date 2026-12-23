@@ -1,20 +1,19 @@
 #pragma once
 
-#include <cstdint>
-
+#include "vertex/config/export.hpp"
 #include "vertex/config/os.hpp"
-#include "vertex/std/error.hpp"
+#include "vertex/core/time/duration.hpp"
+#include "vertex/core/time/time_point.hpp"
+#include "vertex/os/error_info.hpp"
 
 namespace vx {
 namespace os {
-
-using nanoseconds = int64_t;
 
 //=============================================================================
 // Current Time
 //=============================================================================
 
-VX_API nanoseconds system_time();
+VX_API time::time_point system_time();
 
 //=============================================================================
 // Ticks
@@ -27,7 +26,7 @@ VX_API int64_t get_performance_frequency();
 // Sleep
 //=============================================================================
 
-VX_API void sleep(nanoseconds d);
+VX_API void sleep(time::duration d);
 
 //=============================================================================
 // Datetime
@@ -45,7 +44,7 @@ struct datetime_fields
     int32_t utc_offset_seconds = 0; // seconds east of utc [-43200-50400]
 };
 
-VX_API success system_time_to_datetime(nanoseconds ns, bool local, datetime_fields& out);
+VX_API success_info time_to_datetime(time::time_point t, bool local, datetime_fields& out);
 
 } // namespace os
 } // namespace vx

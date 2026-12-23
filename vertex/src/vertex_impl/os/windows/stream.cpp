@@ -12,7 +12,7 @@ namespace os {
 // WriteFile on a console handle can fail with ERROR_NOT_ENOUGH_MEMORY for large
 // requests, so cap the chunk size well below MAXDWORD. Regular files and pipes
 // just take a few more loop iterations.
-static constexpr DWORD k_max_write_chunk = 32 * 1024;
+static constexpr DWORD s_max_write_chunk = 32 * 1024;
 
 // Failure of a WriteFile call. Captures the native error so callers can still
 // inspect it (e.g. native() == ERROR_BROKEN_PIPE) after it decays to a plain error.
@@ -107,8 +107,8 @@ rw_result write(native_handle h, const uint8_t* data, size_t size)
     {
         DWORD written = 0;
 
-        const DWORD chunk = size > k_max_write_chunk
-            ? k_max_write_chunk
+        const DWORD chunk = size > s_max_write_chunk
+            ? s_max_write_chunk
             : static_cast<DWORD>(size);
 
         if (!::WriteFile(h, data, chunk, &written, nullptr))

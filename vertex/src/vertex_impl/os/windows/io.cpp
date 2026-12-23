@@ -3,7 +3,7 @@
 #include "vertex/core/types.hpp"
 #include "vertex/os/error_info.hpp"
 #include "vertex/os/stream.hpp"
-#include "vertex_impl/os/windows/error_helpers.hpp"
+#include "vertex_impl/os/failure.hpp"
 #include "vertex_impl/os/windows/windows.hpp"
 
 namespace vx {

@@ -1,162 +1,207 @@
 #pragma once
 
-#include <utility> // std::move
-
-#include "vertex/config/language_config.hpp"
-#include "vertex/os/handle.hpp"
+#include "vertex/config/export.hpp"
+#include "vertex/config/os.hpp"
+#include "vertex/core/assert.hpp"
+#include "vertex/core/utility.hpp"
+#include "vertex/os/error_info.hpp"
+#include "vertex/os/native_string.hpp"
 
 namespace vx {
 namespace os {
+namespace shared_library {
 
-///////////////////////////////////////////////////////////////////////////////
-// shared_library
-///////////////////////////////////////////////////////////////////////////////
+//=============================================================================
+// platform
+//=============================================================================
 
-namespace _priv {
+constexpr const char* suffix() noexcept
+{
+#if defined(VX_OS_WINDOWS)
+    return ".dll";
+#elif defined(VX_OS_APPLE)
+    return ".dylib";
+#else
+    return ".so";
+#endif
+}
 
-struct shared_library_impl;
+//=============================================================================
+// types
+//=============================================================================
 
-} // namespace _priv
+using native_handle = void*;
+using native_symbol = void*;
 
-///////////////////////////////////////////////////////////////////////////////
+//=============================================================================
+// api
+//=============================================================================
 
-/**
- * @brief Class for dynamically loading and interacting with shared libraries.
- *
- * The `shared_library` class provides functionality for loading, accessing
- * symbols, and unloading shared libraries at runtime. It provides methods to
- * check if a library is loaded, retrieve functions from the library, and manage
- * the library's lifecycle.
- *
- * This class abstracts the OS-specific details of working with shared libraries,
- * ensuring compatibility across platforms.
- */
-class shared_library
+inline native_handle invalid_handle() noexcept
+{
+    return nullptr;
+}
+
+inline bool is_valid_handle(native_handle h) noexcept
+{
+    return h != invalid_handle();
+}
+
+inline void initialize_handle(native_handle& h) noexcept
+{
+    h = invalid_handle();
+}
+
+VX_API success_info load(native_handle& h, native_cstring lib);
+VX_API void free(native_handle h);
+VX_API native_symbol get_symbol(native_handle h, const char* symbol_name);
+
+//=============================================================================
+// guard
+//=============================================================================
+
+// Owns one reference to a loaded library and drops it on destruction. Move-only.
+//
+// Libraries are reference counted, so two guards can hold the same handle value,
+// each owning its own reference. The library unloads when the last reference
+// goes, which may be held outside this guard.
+//
+// Closing is automatic in the destructor, in move assignment and in load().
+// reset() and acquire() never close, so they are only safe on an empty guard.
+//
+// Don't wrap handles that don't carry a reference of their own, such as the
+// result of GetModuleHandle: closing them would unload a library someone else holds.
+class guard
 {
 public:
 
-    // https://beta.boost.org/doc/libs/1_61_0/doc/html/boost/dll/shared_library.html
+    // holds nothing
+    guard() noexcept = default;
 
-    /**
-     * @brief Returns the platform-specific file extension for shared libraries.
-     *
-     * This static method provides the appropriate file extension for shared
-     * libraries depending on the platform.
-     *
-     * - Windows: `.dll`
-     * - Apple (macOS): `.dylib`
-     * - Linux and other Unix-based OS: `.so`
-     *
-     * @return The shared library file extension.
-     */
-    static constexpr const char* suffix() noexcept
+    // takes ownership of h
+    explicit guard(native_handle h) noexcept
+        : m_handle(h)
+    {}
+
+    ~guard()
     {
-#   if defined(VX_OS_WINDOWS)
-        return ".dll";
-#   elif defined(VX_OS_APPLE)
-        return ".dylib";
-#   else
-        return ".so";
-#   endif
+        close();
     }
 
-public:
+    guard(const guard&) = delete;
+    guard& operator=(const guard&) = delete;
 
-    shared_library() = default;
-    shared_library(const char* name) { load(name); }
-    ~shared_library() { free(); }
+    guard(guard&& o) noexcept
+        : m_handle(o.release())
+    {}
 
-    shared_library(const shared_library&) = default;
-    shared_library& operator=(const shared_library&) = default;
-
-    shared_library(shared_library&& other) noexcept : m_handle(other.m_handle)
+    guard& operator=(guard&& o) noexcept
     {
-        other.free();
-    }
-
-    shared_library& operator=(shared_library&& other) noexcept
-    {
-        if (this != &other)
+        if (this != &o)
         {
-            free();
-            m_handle = other.m_handle;
-            other.free();
+            close();
+            acquire(static_cast<guard&&>(o));
         }
-
         return *this;
     }
 
-    void swap(shared_library& other) noexcept { std::swap(m_handle, other.m_handle); }
+    // observers
 
-public:
-
-    /**
-     * @brief Checks if the shared library is successfully loaded.
-     *
-     * @return `true` if the library is loaded, `false` otherwise.
-     */
-    bool is_loaded() const noexcept { return m_handle != nullptr; }
-
-    /**
-     * @brief Loads the shared library from the specified path.
-     *
-     * This method attempts to load the shared library located at the given `lib` path.
-     * If a library is already loaded, it sets an error.
-     *
-     * @param lib The path to the shared library to load.
-     * @return `true` if the library was successfully loaded, `false` if an error occurred.
-     */
-    VX_API bool load(const char* lib);
-
-    /**
-     * @brief Unloads the currently loaded shared library.
-     */
-    VX_API void free() noexcept;
-
-public:
-
-    /**
-     * @brief Checks if a symbol exists in the loaded library.
-     *
-     * @param symbol_name The name of the symbol to search for.
-     * @return `true` if the symbol is found, `false` otherwise.
-     */
-    bool has(const char* symbol_name) const noexcept
+    bool is_valid() const noexcept
     {
-        return get_void(symbol_name) != nullptr;
+        return is_valid_handle(m_handle);
     }
 
-    /**
-     * @brief Retrieves a function pointer to a symbol in the loaded library.
-     *
-     * This method casts the retrieved symbol into a function pointer of the specified type.
-     *
-     * @param symbol_name The name of the symbol to retrieve.
-     * @return A function pointer to the symbol, or `nullptr` if the symbol doesn't exist.
-     */
-    template <typename Func>
-    Func get(const char* symbol_name) const noexcept
+    explicit operator bool() const noexcept
     {
-        return reinterpret_cast<Func>(get_void(symbol_name));
+        return is_valid();
     }
 
-    /**
-     * @brief Retrieves a void pointer to a symbol in the loaded library.
-     *
-     * This method provides a raw pointer to the symbol, which can then be cast to
-     * the appropriate type.
-     *
-     * @param symbol_name The name of the symbol to retrieve.
-     * @return A pointer to the symbol, or `nullptr` if the symbol doesn't exist.
-     */
-    VX_API void* get_void(const char* symbol_name) const noexcept;
+    native_handle get() const noexcept
+    {
+        return m_handle;
+    }
+
+    template <typename T>
+    T get(const char* symbol_name) const noexcept
+    {
+        VX_ASSERT(is_valid());
+        return reinterpret_cast<T>(shared_library::get_symbol(m_handle, symbol_name));
+    }
+
+    // same handle value means the same module
+    friend bool operator==(const guard& a, const guard& b) noexcept
+    {
+        return a.m_handle == b.m_handle;
+    }
+
+    friend bool operator!=(const guard& a, const guard& b) noexcept
+    {
+        return !(a == b);
+    }
+
+    // modifiers
+
+    // Unloads the current library (if any), then loads lib.
+    success_info load(native_cstring lib)
+    {
+        close();
+        return shared_library::load(m_handle, lib);
+    }
+
+    // Drops the reference (if valid) and leaves the guard empty.
+    void close() noexcept
+    {
+        if (is_valid_handle(m_handle))
+        {
+            shared_library::free(m_handle);
+        }
+        m_handle = invalid_handle();
+    }
+
+    void free() noexcept
+    {
+        close();
+    }
+
+    // Gives up ownership without closing. The guard is left empty.
+    native_handle release() noexcept
+    {
+        const native_handle h = m_handle;
+        m_handle = invalid_handle();
+        return h;
+    }
+
+    // Overwrites the handle WITHOUT closing the current one. See the note above.
+    void reset(native_handle h = invalid_handle()) noexcept
+    {
+        m_handle = h;
+    }
+
+    // Takes o's handle WITHOUT closing the current one and without checking for
+    // self-assignment. This is the raw part of move assignment. See the note above.
+    void acquire(guard&& o) noexcept
+    {
+        m_handle = o.release();
+    }
+
+    void swap(guard& o) noexcept
+    {
+        const native_handle tmp = m_handle;
+        m_handle = o.m_handle;
+        o.m_handle = tmp;
+    }
 
 private:
 
-    friend _priv::shared_library_impl;
-
-    void* m_handle = nullptr;
+    native_handle m_handle = invalid_handle();
 };
 
+inline void swap(guard& a, guard& b) noexcept
+{
+    a.swap(b);
+}
+
+} // namespace shared_library
 } // namespace os
 } // namespace vx

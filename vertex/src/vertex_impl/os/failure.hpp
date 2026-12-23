@@ -4,46 +4,10 @@
 #include "vertex/core/expected.hpp"
 #include "vertex/os/error_code.hpp"
 #include "vertex/os/error_info.hpp"
-#include "vertex_impl/os/windows/windows.hpp"
+#include "vertex/os/native_error.hpp"
 
 namespace vx {
 namespace os {
-
-//=============================================================================
-// Adapter section: the only place that knows how errors/handles are built
-//=============================================================================
-
-static DWORD win32_from_hresult(HRESULT hr) noexcept
-{
-    if (HRESULT_FACILITY(hr) == FACILITY_WIN32)
-    {
-        return HRESULT_CODE(hr);
-    }
-
-    switch (hr)
-    {
-        case E_OUTOFMEMORY:
-        {
-            return ERROR_NOT_ENOUGH_MEMORY;
-        }
-        case E_ACCESSDENIED:
-        {
-            return ERROR_ACCESS_DENIED;
-        }
-        case E_INVALIDARG:
-        {
-            return ERROR_INVALID_PARAMETER;
-        }
-        case E_NOTIMPL:
-        {
-            return ERROR_NOT_SUPPORTED;
-        }
-        default:
-        {
-            return ERROR_INTERNAL_ERROR;
-        }
-    }
-}
 
 // Result of fail(): converts to error_info, success_info or expected<T, error_info>,
 // so `return fail();` works in every function of this file.
@@ -72,7 +36,7 @@ struct failure
 // Captures the native error at the call site.
 inline failure fail()
 {
-    const native_error n = get_last_error(); // first thing, before anything can clobber it
+    const native_error n = get_last_error();
 
     err::code c = to_error_code(n);
     if (c == err::none)

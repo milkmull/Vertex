@@ -5,6 +5,8 @@
 
 # Source files for vertex/src/vertex_impl/os
 file(GLOB VX_OS_SOURCE_FILES
+    "${CMAKE_CURRENT_SOURCE_DIR}/failure.hpp"
+
     #"${CMAKE_CURRENT_SOURCE_DIR}/_platform/platform_handle.hpp"
     #"${CMAKE_CURRENT_SOURCE_DIR}/handle.cpp"
     #
