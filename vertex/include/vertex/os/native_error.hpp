@@ -5,14 +5,11 @@
 namespace vx {
 namespace os {
 
-enum : size_t
-{
 #if defined(_WIN32)
-    native_error_size = 4 // DWORD
+constexpr size_t native_error_size = 4; // DWORD
 #else
-    native_error_size = 4 // int errno, stored unsigned
+constexpr size_t native_error_size = 4; // int errno, stored unsigned
 #endif
-};
 
 using native_error = typename traits::unsigned_by_size<native_error_size>::type;
 

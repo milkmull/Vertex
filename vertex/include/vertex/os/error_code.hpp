@@ -1,8 +1,8 @@
 #pragma once
 
 #include "vertex/config/export.hpp"
+#include "vertex/core/error_code.hpp"
 #include "vertex/os/native_error.hpp"
-#include "vertex/std/error/error_code.hpp"
 
 namespace vx {
 namespace os {

@@ -1,7 +1,7 @@
-#include "vertex/os/error_format.hpp"
 #include "vertex/core/memory.hpp"
-#include "vertex/std/utf/utf.hpp"
-#include "vertex_impl/os/_platform/windows/windows_header.hpp"
+#include "vertex/core/utf.hpp"
+#include "vertex/os/error_format.hpp"
+#include "vertex_impl/_platform/windows.hpp"
 
 namespace vx {
 namespace os {

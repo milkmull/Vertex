@@ -2,6 +2,7 @@
 
 #include "vertex/config/export.hpp"
 #include "vertex/config/os.hpp"
+#include "vertex/core/types.hpp"
 
 namespace vx {
 namespace os {
@@ -32,7 +33,7 @@ inline native_handle invalid_handle() noexcept
 inline bool is_valid_handle(native_handle h) noexcept
 {
 #if defined(VX_OS_WINDOWS)
-    return h != NULL && h != invalid_handle();
+    return h != nullptr && h != invalid_handle();
 #else
     return h >= 0;
 #endif

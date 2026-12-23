@@ -18,7 +18,7 @@ using native_char = char;
 #endif // VX_OS_WINDOWS
 
 using native_buffer = native_char*;
-using native_cstring = const native_buffer;
+using native_cstring = const native_char*;
 
 } // namespace os
 } // namespace vx

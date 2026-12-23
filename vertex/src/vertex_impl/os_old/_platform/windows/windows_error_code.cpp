@@ -1,5 +1,5 @@
 #include "vertex/os/error_code.hpp"
-#include "vertex_impl/os/_platform/windows/windows_header.hpp"
+#include "vertex_impl/_platform/windows.hpp"
 
 namespace vx {
 namespace os {

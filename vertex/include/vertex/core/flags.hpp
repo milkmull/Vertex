@@ -77,3 +77,5 @@ friend constexpr name& operator^=(name& lhs, enum_type rhs) noexcept { lhs = lhs
     VX_FLAGS_UT_DECLARE_BEGIN(name, ut){ __VA_ARGS__ } VX_FLAGS_DECLARE_END(name)
 
 #define VX_FLAGS(name, ...) VX_FLAGS_UT(name, int, __VA_ARGS__)
+
+#define VX_BIT(x) (1 << ((x) + 1))

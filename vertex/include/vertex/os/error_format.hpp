@@ -2,6 +2,7 @@
 
 #include "vertex/config/export.hpp"
 #include "vertex/os/error_code.hpp"
+#include "vertex/os/native_error.hpp"
 #include "vertex/os/native_string.hpp"
 
 namespace vx {

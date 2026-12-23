@@ -105,6 +105,14 @@ bool takes_error(const err::error& e)
     return e.value() == err::failed;
 }
 
+bool takes_error_msg(const err::error_msg& m)
+{
+    return m.value() == err::failed;
+}
+
+// Static storage, so we can also compare pointers.
+constexpr const char k_call_name[] = "WriteFile";
+
 bool takes_success(const err::success& s)
 {
     return s.value() == err::none;
@@ -189,6 +197,79 @@ constexpr err::success k_success_cast = static_cast<err::success>(k_failed_error
 VX_STATIC_CHECK(k_success_from_error.value() == err::failed);
 VX_STATIC_CHECK(k_error_from_success.value() == err::failed);
 VX_STATIC_CHECK(k_success_cast.value() == err::failed);
+
+// error_msg: properties
+VX_STATIC_CHECK(sizeof(err::error_msg) <= 2 * sizeof(const char*));
+VX_STATIC_CHECK(std::is_standard_layout<err::error_msg>::value);
+VX_STATIC_CHECK(std::is_trivially_copyable<err::error_msg>::value);
+VX_STATIC_CHECK(std::is_trivially_destructible<err::error_msg>::value);
+VX_STATIC_CHECK(std::is_nothrow_default_constructible<err::error_msg>::value);
+VX_STATIC_CHECK(std::is_nothrow_copy_constructible<err::error_msg>::value);
+VX_STATIC_CHECK(std::is_nothrow_move_constructible<err::error_msg>::value);
+VX_STATIC_CHECK(std::is_nothrow_copy_assignable<err::error_msg>::value);
+VX_STATIC_CHECK(std::is_nothrow_move_assignable<err::error_msg>::value);
+
+// construction
+VX_STATIC_CHECK((std::is_nothrow_constructible<err::error_msg, err::code>::value));
+VX_STATIC_CHECK((std::is_convertible<err::code, err::error_msg>::value));
+VX_STATIC_CHECK((std::is_nothrow_constructible<err::error_msg, err::code, const char*>::value));
+VX_STATIC_CHECK((std::is_convertible<err::error, err::error_msg>::value));
+VX_STATIC_CHECK((!std::is_constructible<err::error_msg, error_type>::value)); // no raw integers
+
+// conversions: to error is implicit, to success is not (would need two steps)
+VX_STATIC_CHECK((std::is_convertible<err::error_msg, err::error>::value));
+VX_STATIC_CHECK((std::is_nothrow_constructible<err::error, const err::error_msg&>::value));
+VX_STATIC_CHECK((!std::is_convertible<err::error_msg, err::success>::value));
+
+// bool is explicit only
+VX_STATIC_CHECK((std::is_constructible<bool, err::error_msg>::value));
+VX_STATIC_CHECK((!std::is_convertible<err::error_msg, bool>::value));
+VX_STATIC_CHECK((!std::is_convertible<err::error_msg, error_type>::value));
+
+// alias
+VX_STATIC_CHECK((std::is_same<vx::error_msg, err::error_msg>::value));
+
+// noexcept
+VX_STATIC_CHECK(noexcept(std::declval<const err::error_msg&>().value()));
+VX_STATIC_CHECK(noexcept(std::declval<const err::error_msg&>().message()));
+VX_STATIC_CHECK(noexcept(std::declval<const err::error_msg&>().custom_message()));
+VX_STATIC_CHECK(noexcept(static_cast<bool>(std::declval<const err::error_msg&>())));
+VX_STATIC_CHECK(noexcept(std::declval<const err::error_msg&>() == std::declval<const err::error_msg&>()));
+VX_STATIC_CHECK(noexcept(std::declval<const err::error_msg&>() != err::failed));
+
+// constexpr use
+constexpr err::error_msg k_default_msg{};
+constexpr err::error_msg k_code_only_msg(err::failed);
+constexpr err::error_msg k_custom_msg(err::system_error, "WriteFile");
+constexpr err::error k_error_from_msg = k_custom_msg;
+constexpr err::error_msg k_msg_from_error = k_failed_error;
+
+VX_STATIC_CHECK(!k_default_msg);
+VX_STATIC_CHECK(k_default_msg.custom_message() == nullptr);
+VX_STATIC_CHECK(streq(k_default_msg.message(), ""));
+
+VX_STATIC_CHECK(k_code_only_msg.value() == err::failed);
+VX_STATIC_CHECK(k_code_only_msg.custom_message() == nullptr);
+VX_STATIC_CHECK(streq(k_code_only_msg.message(), "failed"));
+
+VX_STATIC_CHECK(k_custom_msg.value() == err::system_error);
+VX_STATIC_CHECK(static_cast<bool>(k_custom_msg));
+VX_STATIC_CHECK(streq(k_custom_msg.message(), "WriteFile"));
+VX_STATIC_CHECK(streq(k_custom_msg.custom_message(), "WriteFile"));
+
+// converting to error drops the message and restores the default text
+VX_STATIC_CHECK(k_error_from_msg == err::system_error);
+VX_STATIC_CHECK(streq(k_error_from_msg.message(), "system error"));
+VX_STATIC_CHECK(k_msg_from_error.value() == err::failed);
+VX_STATIC_CHECK(k_msg_from_error.custom_message() == nullptr);
+
+// comparisons ignore the message
+VX_STATIC_CHECK(k_custom_msg == err::system_error);
+VX_STATIC_CHECK(err::system_error == k_custom_msg);
+VX_STATIC_CHECK(k_custom_msg != err::failed);
+VX_STATIC_CHECK(k_custom_msg == err::error(err::system_error));
+VX_STATIC_CHECK(err::error(err::system_error) == k_custom_msg);
+VX_STATIC_CHECK(k_custom_msg == err::error_msg(err::system_error, "something else"));
 
 } // namespace
 
@@ -590,6 +671,293 @@ VX_TEST_CASE(err_every_code)
             static_cast<bool>(e) == !is_none && static_cast<bool>(s) == is_none &&
             std::strcmp(e.message(), k_codes[i].text) == 0 &&
             std::strcmp(s.message(), k_codes[i].text) == 0 && e == c && c == e && s == c && c == s;
+
+        if (!ok)
+        {
+            VX_MESSAGE("  failing code: %u", static_cast<unsigned>(c));
+        }
+        VX_CHECK(ok);
+    }
+}
+
+//=========================================================================
+// error_msg
+//=========================================================================
+
+VX_TEST_CASE(err_error_msg)
+{
+    VX_SECTION("default is no error");
+    {
+        const err::error_msg m;
+        VX_CHECK(m.value() == 0);
+        VX_CHECK(!m);
+        VX_CHECK(m == err::none);
+        VX_CHECK(m.custom_message() == nullptr);
+        VX_CHECK(std::strcmp(m.message(), "") == 0);
+    }
+
+    VX_SECTION("from code uses the default message");
+    {
+        const err::error_msg m(err::out_of_memory);
+        VX_CHECK(m.value() == static_cast<error_type>(err::out_of_memory));
+        VX_CHECK(m);
+        VX_CHECK(m.custom_message() == nullptr);
+        VX_CHECK(std::strcmp(m.message(), "out of memory") == 0);
+    }
+
+    VX_SECTION("from code and message");
+    {
+        const err::error_msg m(err::system_error, k_call_name);
+        VX_CHECK(m.value() == static_cast<error_type>(err::system_error));
+        VX_CHECK(m);
+        VX_CHECK(m.custom_message() == k_call_name); // stored as given, not copied
+        VX_CHECK(std::strcmp(m.message(), "WriteFile") == 0);
+    }
+
+    VX_SECTION("custom message does not change the default text of the code");
+    {
+        const err::error_msg m(err::system_error, "WriteFile");
+        VX_CHECK(std::strcmp(err::code_to_string(err::system_error), "system error") == 0);
+        VX_CHECK(std::strcmp(m.message(), "system error") != 0);
+    }
+
+    VX_SECTION("empty custom message is still a custom message");
+    {
+        const err::error_msg m(err::failed, "");
+        VX_CHECK(m.custom_message() != nullptr);
+        VX_CHECK(std::strcmp(m.message(), "") == 0); // not "failed"
+    }
+
+    VX_SECTION("nullptr message falls back to the default");
+    {
+        const err::error_msg m(err::failed, nullptr);
+        VX_CHECK(m.custom_message() == nullptr);
+        VX_CHECK(std::strcmp(m.message(), "failed") == 0);
+    }
+
+    VX_SECTION("message on code none");
+    {
+        // allowed, and still not an error
+        const err::error_msg m(err::none, "ignored by bool");
+        VX_CHECK(!m);
+        VX_CHECK(std::strcmp(m.message(), "ignored by bool") == 0);
+    }
+
+    VX_SECTION("implicit from code");
+    {
+        const err::error_msg m = err::eof;
+        VX_CHECK(m.value() == static_cast<error_type>(err::eof));
+
+        VX_CHECK(takes_error_msg(err::failed));
+        VX_CHECK(!takes_error_msg(err::eof));
+    }
+
+    VX_SECTION("braced return, as used in the os layer");
+    {
+        struct local
+        {
+            static err::error_msg fail()
+            { return { err::system_error, "WriteFile" }; }
+            static err::error_msg ok()
+            { return {}; }
+        };
+
+        VX_CHECK(local::fail() == err::system_error);
+        VX_CHECK(std::strcmp(local::fail().message(), "WriteFile") == 0);
+        VX_CHECK(!local::ok());
+    }
+
+    VX_SECTION("copy, move and assignment keep the message");
+    {
+        const err::error_msg a(err::system_error, k_call_name);
+
+        err::error_msg b(a);
+        VX_CHECK(b == a);
+        VX_CHECK(b.custom_message() == k_call_name);
+
+        err::error_msg c(std::move(b));
+        VX_CHECK(c.custom_message() == k_call_name);
+
+        err::error_msg d;
+        d = a;
+        VX_CHECK(d.custom_message() == k_call_name);
+
+        d = err::error_msg(err::size_error);
+        VX_CHECK(d == err::size_error);
+        VX_CHECK(d.custom_message() == nullptr); // assignment replaces the message too
+
+        d = err::none;
+        VX_CHECK(!d);
+    }
+
+    VX_SECTION("usable in a condition");
+    {
+        const err::error_msg none_msg;
+        const err::error_msg some_msg(err::failed, "x");
+
+        int hits = 0;
+        if (none_msg)
+        {
+            hits += 1;
+        }
+        if (some_msg)
+        {
+            hits += 10;
+        }
+        VX_CHECK(hits == 10);
+    }
+
+    VX_SECTION("unknown values are kept, message is custom or empty");
+    {
+        const err::error_msg m{ err::error(999u) };
+        VX_CHECK(m.value() == 999u);
+        VX_CHECK(m);
+        VX_CHECK(std::strcmp(m.message(), "") == 0);
+    }
+}
+
+//=========================================================================
+// error_msg <-> error
+//=========================================================================
+
+VX_TEST_CASE(err_error_msg_conversion)
+{
+    VX_SECTION("error to error_msg has no custom message");
+    {
+        const err::error e(err::out_of_range);
+        const err::error_msg m = e;
+        VX_CHECK(m.value() == e.value());
+        VX_CHECK(m.custom_message() == nullptr);
+        VX_CHECK(std::strcmp(m.message(), e.message()) == 0);
+    }
+
+    VX_SECTION("error_msg to error drops the message");
+    {
+        const err::error_msg m(err::system_error, "WriteFile");
+        const err::error e = m;
+        VX_CHECK(e.value() == m.value());
+        VX_CHECK(std::strcmp(e.message(), "system error") == 0);
+    }
+
+    VX_SECTION("none stays none");
+    {
+        const err::error e = err::error_msg{};
+        VX_CHECK(!e);
+
+        const err::error_msg m = err::error{};
+        VX_CHECK(!m);
+    }
+
+    VX_SECTION("round trip through error loses only the message");
+    {
+        const err::error_msg original(err::system_error, "WriteFile");
+        const err::error_msg round_tripped{ err::error(original) };
+        VX_CHECK(round_tripped == original);
+        VX_CHECK(round_tripped.custom_message() == nullptr);
+    }
+
+    VX_SECTION("passing one where the other is expected");
+    {
+        VX_CHECK(takes_error(err::error_msg(err::failed, "x")));
+        VX_CHECK(takes_error_msg(err::error(err::failed)));
+        VX_CHECK(takes_error_msg(err::success(err::failed).value() == err::failed ? err::error(err::failed) : err::error()));
+    }
+
+    VX_SECTION("explicit success conversion goes through error");
+    {
+        const err::error_msg m(err::eof, "read");
+        const err::success s{ err::error(m) };
+        VX_CHECK(s == err::eof);
+        VX_CHECK(!s);
+    }
+}
+
+//=========================================================================
+// error_msg comparison
+//=========================================================================
+
+VX_TEST_CASE(err_error_msg_comparison)
+{
+    const err::error_msg a(err::system_error, "WriteFile");
+    const err::error_msg b(err::system_error, "ReadFile");
+    const err::error_msg c(err::eof);
+
+    VX_SECTION("error_msg vs error_msg");
+    {
+        VX_CHECK(a == a);
+        VX_CHECK(!(a != a));
+        VX_CHECK(a != c);
+        VX_CHECK(!(a == c));
+    }
+
+    VX_SECTION("messages are ignored");
+    {
+        VX_CHECK(a == b);
+        VX_CHECK(!(a != b));
+        VX_CHECK(a == err::error_msg(err::system_error));
+    }
+
+    VX_SECTION("error_msg vs error, both orders");
+    {
+        const err::error e(err::system_error);
+        const err::error other(err::eof);
+
+        VX_CHECK(a == e);
+        VX_CHECK(e == a);
+        VX_CHECK(!(a != e));
+        VX_CHECK(!(e != a));
+        VX_CHECK(a != other);
+        VX_CHECK(other != a);
+    }
+
+    VX_SECTION("error_msg vs code, both orders");
+    {
+        VX_CHECK(a == err::system_error);
+        VX_CHECK(err::system_error == a);
+        VX_CHECK(!(a == err::failed));
+        VX_CHECK(!(err::failed == a));
+
+        VX_CHECK(a != err::failed);
+        VX_CHECK(err::failed != a);
+        VX_CHECK(!(a != err::system_error));
+        VX_CHECK(!(err::system_error != a));
+    }
+
+    VX_SECTION("error_msg vs none");
+    {
+        const err::error_msg none_msg;
+        VX_CHECK(none_msg == err::none);
+        VX_CHECK(err::none == none_msg);
+        VX_CHECK(a != err::none);
+    }
+
+    VX_SECTION("unknown values compare by value");
+    {
+        VX_CHECK(err::error_msg(err::error(999u)) == err::error_msg(err::error(999u)));
+        VX_CHECK(err::error_msg(err::error(999u)) != err::error_msg(err::error(998u)));
+    }
+}
+
+//=========================================================================
+// every code, through error_msg
+//=========================================================================
+
+VX_TEST_CASE(err_error_msg_every_code)
+{
+    for (size_t i = 0; i < k_code_count; ++i)
+    {
+        const err::code c = k_codes[i].code;
+        const bool is_none = (c == err::none);
+
+        const err::error_msg plain(c);
+        const err::error_msg custom(c, "call");
+
+        const bool ok = plain.value() == static_cast<error_type>(c) &&
+            custom.value() == static_cast<error_type>(c) && static_cast<bool>(plain) == !is_none &&
+            static_cast<bool>(custom) == !is_none && std::strcmp(plain.message(), k_codes[i].text) == 0 &&
+            std::strcmp(custom.message(), "call") == 0 &&
+            std::strcmp(err::error(custom).message(), k_codes[i].text) == 0 && plain == c && c == plain &&
+            custom == c && c == custom;
 
         if (!ok)
         {
