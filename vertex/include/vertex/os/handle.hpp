@@ -112,7 +112,6 @@ public:
         return *this;
     }
 
-
     // observers
 
     bool is_valid() const noexcept

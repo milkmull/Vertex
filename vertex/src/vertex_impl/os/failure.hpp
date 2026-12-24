@@ -47,5 +47,23 @@ inline failure fail()
     return failure{ error_info(c, n) };
 }
 
+// A failure we detected ourselves: there is no native code to report
+inline failure fail_with(err::code c) noexcept
+{
+    return failure{ error_info(c) };
+}
+
+// A failure whose native code did not come from GetLastError (e.g. an HRESULT)
+inline failure fail_native(native_error n) noexcept
+{
+    err::code c = to_error_code(n);
+    if (c == err::none)
+    {
+        c = err::failed;
+    }
+
+    return failure{ error_info(c, n) };
+}
+
 } // namespace os
 } // namespace vx

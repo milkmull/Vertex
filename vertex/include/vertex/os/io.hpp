@@ -65,5 +65,26 @@ VX_API success_info seek(native_handle h, file_offset off, stream_position from)
 VX_API success_info file_size(native_handle h, uint64_t& size);
 VX_API success_info set_file_size(native_handle h, uint64_t size);
 
+#if defined(VX_OS_WINDOWS)
+constexpr native_cstring null_file = VX_OS_NATIVE_LITERAL("NUL");
+#else
+constexpr native_cstring null_file = VX_OS_NATIVE_LITERAL("/dev/null");
+#endif
+
+inline success_info open_null_in(native_handle& h)
+{
+    return open(h, null_file, rw_mode::read);
+}
+
+inline success_info open_null_out(native_handle& h)
+{
+    return open(h, null_file, rw_mode::write);
+}
+
+inline success_info open_null_err(native_handle& h)
+{
+    return open(h, null_file, rw_mode::write);
+}
+
 } // namespace os
 } // namespace vx

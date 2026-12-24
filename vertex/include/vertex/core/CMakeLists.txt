@@ -3,6 +3,7 @@ file(GLOB_RECURSE VX_CORE_HEADER_FILES CONFIGURE_DEPENDS
 
     # Type support
     "${CMAKE_CURRENT_SOURCE_DIR}/addressof.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/offsetof.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/invoke.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/reference.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/requires.hpp"

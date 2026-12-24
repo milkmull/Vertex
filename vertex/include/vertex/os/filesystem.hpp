@@ -1,16 +1,34 @@
 #pragma once
 
-#include <cstdint>
-
-#include "vertex/config/flags.hpp"
+#include "vertex/config/export.hpp"
+#include "vertex/core/expected.hpp"
+#include "vertex/core/flags.hpp"
+#include "vertex/core/time/time_point.hpp"
+#include "vertex/core/types.hpp"
+#include "vertex/os/error_info.hpp"
 #include "vertex/os/handle.hpp"
-#include "vertex/os/io.hpp"
 #include "vertex/os/native_string.hpp"
-#include "vertex/std/temporary_string.hpp"
-#include "vertex/std/time/time.hpp"
 
 namespace vx {
 namespace os {
+namespace fs {
+
+//=============================================================================
+// Conventions
+//
+// Errors:  every function reports failure as an error_info. Its portable code
+//          says what went wrong (resource_not_found, permission_denied, ...) and
+//          native() holds the OS error, or no_error() if this layer detected the
+//          failure itself.
+//
+// Buffers: functions that produce a path take (native_char* buf, size_t cap) and
+//          return the length of the result, excluding the terminating NUL. If the
+//          returned length is >= cap the result did not fit and the contents of
+//          buf are unspecified: call again with at least length + 1 characters.
+//
+// Paths:   paths are passed to the OS as given. Nothing is normalized, and no
+//          long path prefix is added.
+//=============================================================================
 
 //=============================================================================
 // File Types
@@ -36,7 +54,8 @@ enum class file_type
 
 // https://en.cppreference.com/w/cpp/filesystem/file_permissions
 
-VX_FLAGS_UT_DECLARE_BEGIN(file_permissions, unsigned int){
+VX_FLAGS_UT_DECLARE_BEGIN(file_permissions, unsigned int)
+{
     none = 0, // No permissions
 
     owner_read = 0400,  // Owner has read permission
@@ -66,25 +85,25 @@ VX_FLAGS_UT_DECLARE_BEGIN(file_permissions, unsigned int){
 
     mask = 07777,    // Bitmask for all permissions and special bits
     unknown = 0xffff // Unknown or invalid permissions
+
 } VX_FLAGS_DECLARE_END(file_permissions);
 
-enum class file_permission_operator
-{
-    replace,
-    add,
-    remove
-};
+//=============================================================================
+// File Info
+//=============================================================================
 
 using file_time = time::time_point;
 
+// Identifies a file on a volume. Used to implement equivalent().
 struct file_id
 {
-    uint64_t device; // st_dev / volume serial number
-    uint64_t index;  // st_ino / file index (high and low combined)
+    uint64_t device;     // st_dev / volume serial number
+    uint64_t index;      // st_ino / low 64 bits of the file id
+    uint64_t index_high; // high 64 bits of a 128-bit file id (ReFS), 0 where ids are 64-bit
 
     bool operator==(const file_id& o) const noexcept
     {
-        return device == o.device && index == o.index;
+        return device == o.device && index == o.index && index_high == o.index_high;
     }
 };
 
@@ -96,58 +115,43 @@ struct file_stat
     uint64_t hard_links;
     file_time modified;
     file_time accessed;
-    file_time changed; // ctime on POSIX, creation/change time on Windows
-    file_id id;        // used to implement equivalent()
-};
-
-struct space_info
-{
-    uint64_t capacity;
-    uint64_t free;
-    uint64_t available; // free space available to the calling user
-};
-
-struct directory_entry
-{
-    const native_cstring name; // entry name only, not the full path ("." and ".." are skipped)
-    file_type type;            // from d_type / WIN32_FIND_DATA, or unknown if the OS did not report it
-};
-
-enum class copy_options
-{
-    none,
-    overwrite_existing,
-    fail_if_exists
+    file_time changed; // ctime on POSIX, change time on Windows
+    file_id id;
 };
 
 //=========================================================================
 // metadata
 //=========================================================================
 
-VX_API expected<file_stat, error> stat(const native_cstring p);  // follows symlinks
-VX_API expected<file_stat, error> lstat(const native_cstring p); // does not follow symlinks
-VX_API expected<file_stat, error> fstat(native_handle h);
+VX_API expected<file_stat, error_info> stat(const native_cstring p);  // follows symlinks
+VX_API expected<file_stat, error_info> lstat(const native_cstring p); // does not follow symlinks
+VX_API expected<file_stat, error_info> fstat(native_handle h);
 
-VX_API success set_permissions(const native_cstring p, file_permissions mode, bool follow_symlinks = true);
-VX_API success set_permissions(native_handle h, file_permissions mode);
+VX_API success_info set_permissions(const native_cstring p, file_permissions mode, bool follow_symlinks = true);
+VX_API success_info set_permissions(native_handle h, file_permissions mode);
 
-VX_API success set_modified_time(const native_cstring p, file_time t);
-VX_API success set_modified_time(native_handle h, file_time t);
+VX_API success_info set_modified_time(const native_cstring p, file_time t);
+VX_API success_info set_modified_time(native_handle h, file_time t);
 
-// io.hpp has flush; truncate is data-stream related but lives here until you add it to io
-VX_API expected<size_t, error> file_size(const native_cstring p);
-VX_API success resize_file(const native_cstring p, uint64_t size);
+// Path versions of the handle operations in io.hpp. Follow symlinks.
+VX_API expected<uint64_t, error_info> file_size(const native_cstring p); // directories are invalid_argument
+VX_API success_info resize_file(const native_cstring p, uint64_t size);
 
 //=========================================================================
 // files and directories
 //=========================================================================
 
-VX_API bool exists(const native_cstring p);
+// Follows symlinks, so a dangling symlink does not exist. A missing path is
+// false, not an error. Errors are for failing to find out (e.g. permission_denied).
+VX_API expected<bool, error_info> exists(const native_cstring p);
 
-VX_API success create_directory(const native_cstring p, file_permissions mode = file_permissions::all); // single level
-VX_API success remove_file(const native_cstring p);                                                     // unlink, not for directories
-VX_API success remove_directory(const native_cstring p);                                                // rmdir, must be empty
-VX_API success rename(const native_cstring from, const native_cstring to);                              // replaces target where the OS allows
+VX_API success_info create_directory(const native_cstring p, file_permissions mode = file_permissions::all); // single level, an existing directory is resource_already_exists
+VX_API success_info remove_file(const native_cstring p);                                                     // unlink, not for directories
+VX_API success_info remove_directory(const native_cstring p);                                                // rmdir, must be empty
+
+// Replaces an existing file at `to`. Windows cannot replace a directory or a file
+// that is open elsewhere, and does not rename across volumes.
+VX_API success_info rename(const native_cstring from, const native_cstring to);
 
 //=========================================================================
 // directory iteration
@@ -158,29 +162,39 @@ using directory_handle = directory*;
 
 struct directory_entry
 {
-    native_cstring name; // valid until the next read_directory / close_directory (drop the const)
+    native_cstring name; // valid until the next read_directory / close_directory
     file_type type;
 };
 
-VX_API expected<directory_handle, error> open_directory(const native_cstring p);
-VX_API expected<bool, error> read_directory(directory_handle d, directory_entry& entry); // false at end
-VX_API success close_directory(directory_handle d);
+VX_API expected<directory_handle, error_info> open_directory(const native_cstring p);
+VX_API expected<bool, error_info> read_directory(directory_handle d, directory_entry& entry); // false at end, never yields "." or ".."
+VX_API success_info close_directory(directory_handle d);                                      // frees d, also on failure
 
 //=========================================================================
 // links
 //=========================================================================
 
-VX_API success create_symlink(const native_cstring target, const native_cstring link, bool target_is_directory);
-VX_API success create_hard_link(const native_cstring target, const native_cstring link);
-VX_API expected<size_t, error> read_symlink(const native_cstring p, native_char* buf, size_t size);
+VX_API success_info create_symlink(const native_cstring target, const native_cstring link, bool target_is_directory);
+VX_API success_info create_hard_link(const native_cstring target, const native_cstring link);
+
+// Symlinks and, on Windows, junctions. Anything else is invalid_argument.
+VX_API expected<size_t, error_info> read_symlink(const native_cstring p, native_char* buf, size_t cap);
 
 //=========================================================================
 // path resolution
 //=========================================================================
 
-VX_API expected<size_t, error> canonical(const native_cstring p, native_char* buf, size_t size);
-VX_API expected<size_t, error> current_directory(native_char* buf, size_t size);
-VX_API expected<size_t, error> temp_directory(native_char* buf, size_t size);
+// Resolves symlinks. The path must exist.
+VX_API expected<size_t, error_info> canonical(const native_cstring p, native_char* buf, size_t cap);
+
+// Lexical only: no symlink resolution, and the path need not exist.
+VX_API expected<size_t, error_info> absolute(const native_cstring p, native_char* buf, size_t cap);
+
+VX_API expected<size_t, error_info> current_directory(native_char* buf, size_t cap);
+VX_API success_info set_current_directory(const native_cstring p);
+
+// Without a trailing separator, except for a root.
+VX_API expected<size_t, error_info> temp_directory(native_char* buf, size_t cap);
 
 enum class user_folder
 {
@@ -193,17 +207,37 @@ enum class user_folder
     videos
 };
 
-VX_API expected<size_t, error> user_directory(user_folder folder, native_char* buf, size_t cap);
+VX_API expected<size_t, error_info> user_directory(user_folder folder, native_char* buf, size_t cap);
 
 //=========================================================================
-// space and copy
+// Space
 //=========================================================================
 
-VX_API expected<space_info, error> space(const native_cstring p);
+struct space_info
+{
+    uint64_t capacity;
+    uint64_t free;
+    uint64_t available; // free space available to the calling user
+};
 
-// fast path: reflink / copy_file_range / sendfile / CopyFileEx
-// returns not_supported if no fast path exists so the front end can fall back to read/write
-VX_API success copy_file_native(const native_cstring from, const native_cstring to, copy_options options);
+VX_API expected<space_info, error_info> space(const native_cstring p);
 
+//=========================================================================
+// copy
+//=========================================================================
+
+enum class copy_options
+{
+    none,
+    overwrite_existing,
+    fail_if_exists
+};
+
+// Fast path: reflink / copy_file_range / sendfile / CopyFileEx.
+// Returns err::unsupported_operation if there is no fast path, so the front end
+// can fall back to read/write.
+VX_API success_info copy_file_native(const native_cstring from, const native_cstring to, copy_options options);
+
+} // namespace fs
 } // namespace os
 } // namespace vx

@@ -1,6 +1,7 @@
 #include "vertex/os/time.hpp"
 #include "vertex/os/error_info.hpp"
 #include "vertex/os/handle.hpp"
+#include "vertex/os/native_string.hpp"
 #include "vertex/os/shared_library.hpp"
 #include "vertex_impl/os/failure.hpp"
 #include "vertex_impl/os/windows/time_helpers.hpp"
@@ -49,6 +50,8 @@ int64_t get_performance_frequency()
     #define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 0x00000002
 #endif
 
+namespace {
+
 using CreateWaitableTimerExW_t = HANDLE(WINAPI*)(LPSECURITY_ATTRIBUTES lpTimerAttributes, LPCWSTR lpTimerName, DWORD dwFlags, DWORD dwDesiredAccess);
 using SetWaitableTimerEx_t = BOOL(WINAPI*)(HANDLE hTimer, const LARGE_INTEGER* lpDueTime, LONG lPeriod, PTIMERAPCROUTINE pfnCompletionRoutine, LPVOID lpArgToCompletionRoutine, PREASON_CONTEXT WakeContext, ULONG TolerableDelay);
 
@@ -82,6 +85,8 @@ struct waitable_timer_tools
     }
 };
 
+} // namespace
+
 static const waitable_timer_tools& get_timer_tools() noexcept
 {
     static const waitable_timer_tools tools;
@@ -91,82 +96,107 @@ static const waitable_timer_tools& get_timer_tools() noexcept
 // One high resolution timer per thread. Null if unsupported (before Windows 10 1803).
 static HANDLE get_waitable_timer()
 {
-    static thread_local handle_guard stl_handle;
+    static thread_local handle_guard timer;
     static thread_local bool tried = false;
 
     if (!tried)
     {
-        // creation is only attempted once per thread, so an unsupported
-        // system does not pay for a failing syscall on every sleep
+        // only attempted once per thread, so an unsupported system does not
+        // pay for a failing syscall on every sleep
         tried = true;
 
         const waitable_timer_tools& tools = get_timer_tools();
         if (tools.available())
         {
-            stl_handle = tools.CreateWaitableTimerExW(NULL, NULL, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
+            timer = tools.CreateWaitableTimerExW(NULL, NULL, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
         }
     }
 
-    return stl_handle.get();
+    // an empty guard holds INVALID_HANDLE_VALUE, which is not null
+    return timer.is_valid() ? timer.get() : NULL;
 }
 
 static HANDLE get_waitable_event()
 {
-    static thread_local handle_guard stl_handle;
+    static thread_local handle_guard event;
 
-    if (!stl_handle.is_valid())
+    if (!event.is_valid())
     {
-        stl_handle = ::CreateEvent(NULL, FALSE, FALSE, NULL);
+        event = ::CreateEvent(NULL, FALSE, FALSE, NULL);
     }
 
-    return stl_handle.get();
+    return event.is_valid() ? event.get() : NULL;
 }
 
-// Chooses the most precise available method:
+// Millisecond resolution, always available.
+static void sleep_milliseconds(int64_t ms)
+{
+    // One wait takes a 32-bit count, and 0xFFFFFFFF means INFINITE. Longer
+    // durations are waited out in steps, so any duration is honored as asked.
+    constexpr int64_t max_step = static_cast<int64_t>(MAXDWORD) - 1;
+
+    const HANDLE event = get_waitable_event();
+
+    while (ms > 0)
+    {
+        const DWORD step = static_cast<DWORD>(ms < max_step ? ms : max_step);
+
+        if (event)
+        {
+            ::WaitForSingleObjectEx(event, step, FALSE);
+        }
+        else
+        {
+            ::Sleep(step);
+        }
+
+        ms -= step;
+    }
+}
+
+// Sleeps for at least d, using the most precise method available:
 //
-// 1. Prefer waitable timers (high precision on Win10+).
-// 2. If unavailable or if arming the timer fails, wait on an event with a timeout.
-// 3. Last resort, use ::Sleep (least precise, but always available).
+// 1. A high resolution waitable timer (Windows 10 1803+).
+// 2. A wait with a timeout on an event.
+// 3. ::Sleep, if even the event can't be created.
+//
+// A negative d sleeps forever, and zero returns immediately. Otherwise there is
+// no upper limit: the timer path covers about 290 years and the fallback waits
+// in steps, so any duration is honored as asked.
 void sleep(time::duration d)
 {
+    const int64_t ns = d.as_nanoseconds();
+
+    if (ns < 0)
+    {
+        // any negative duration means sleep forever
+        ::Sleep(INFINITE);
+        return;
+    }
+
+    if (ns == 0)
+    {
+        return;
+    }
+
     const HANDLE timer = get_waitable_timer();
     if (timer)
     {
+        // Relative due times are negative, in 100 ns ticks. Round up so we
+        // never wake early. ns / 100 always fits, so there is nothing to clamp.
         LARGE_INTEGER due_time{};
-
-        // Convert to negative 100-ns intervals (relative time).
-        // Clamp to avoid overflow if input duration is very large.
-        int64_t ns = d.as_nanoseconds();
-        if (ns / 100 > std::numeric_limits<LONGLONG>::max())
-        {
-            ns = std::numeric_limits<LONGLONG>::max() * 100;
-        }
-        due_time.QuadPart = -(static_cast<LONGLONG>(ns / 100));
+        due_time.QuadPart = -(ns / 100 + (ns % 100 != 0 ? 1 : 0));
 
         if (get_timer_tools().SetWaitableTimerEx(timer, &due_time, 0, NULL, NULL, NULL, 0))
         {
             ::WaitForSingleObject(timer, INFINITE);
+            return;
         }
 
-        return;
+        // could not arm the timer: use the coarse path rather than not sleeping
     }
 
-    int64_t ms = d.as_milliseconds();
-    if (ms > std::numeric_limits<DWORD>::max())
-    {
-        ms = std::numeric_limits<DWORD>::max();
-    }
-
-    const DWORD delay = static_cast<DWORD>(ms);
-
-    const HANDLE event = get_waitable_event();
-    if (event)
-    {
-        ::WaitForSingleObjectEx(event, delay, FALSE);
-        return;
-    }
-
-    ::Sleep(delay);
+    sleep_milliseconds(ns / time::nanoseconds_per_millisecond + (ns % time::nanoseconds_per_millisecond != 0 ? 1 : 0));
 }
 
 //=============================================================================

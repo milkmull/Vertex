@@ -1,225 +1,102 @@
 #pragma once
 
-#include <cstdint>
-#include <tuple>
-
+#include "vertex/config/attributes.hpp"
+#include "vertex/config/export.hpp"
+#include "vertex/config/os.hpp"
+#include "vertex/core/types.hpp"
+#include "vertex/os/error_info.hpp"
 #include "vertex/os/thread_id.hpp"
-#include "vertex/std/memory.hpp"
-#include "vertex/std/aligned_storage.hpp"
+
+#if defined(VX_HAVE_PTHREADS)
+    #include <pthread.h>
+#endif
 
 namespace vx {
 namespace os {
+namespace thread {
+
+//=============================================================================
+// native types
+//=============================================================================
+
+#if defined(VX_HAVE_PTHREADS)
+
+using native_thread_handle = pthread_t;
+using thread_return = void*;
+    #define VX_THREAD_CALL
+
+#elif defined(VX_OS_WINDOWS)
+
+using native_thread_handle = void*; // HANDLE
+using thread_return = unsigned;
+    #define VX_THREAD_CALL __stdcall
+
+#else
+
+// Unsupported or stub platform.
+using native_thread_handle = char;
+using thread_return = void;
+    #define VX_THREAD_CALL
+
+#endif
+
+// The native entry point signature, so no allocation or trampoline is needed:
+//     thread_return VX_THREAD_CALL my_entry(void* arg);
+using thread_entry = thread_return(VX_THREAD_CALL*)(void*);
 
 //=============================================================================
 // thread
 //=============================================================================
 
-struct thread_impl;
+class thread_data;
 
-class thread
+// These are raw calls: preconditions are only checked by debug asserts.
+
+// t must not be joinable, and entry must not be null. On failure, the caller still owns arg.
+VX_API success_info create(thread_data& t, thread_entry entry, void* arg);
+
+// t must be joinable. Both leave t empty on success.
+VX_API success_info join(thread_data& t); // t must not be the calling thread
+VX_API success_info detach(thread_data& t);
+
+// Plain data: don't copy a joinable thread, and join or detach it before discarding.
+class thread_data
 {
 public:
 
-    using id = thread_id;
-
-    VX_API thread() noexcept;
-    VX_API ~thread();
-
-    thread(const thread&) = delete;
-    thread& operator=(const thread&) = delete;
-
-    VX_API thread(thread&& other) noexcept;
-    VX_API thread& operator=(thread&& other) noexcept;
-
-    VX_API void swap(thread& other) noexcept;
-
-public:
-
-    //=============================================================================
-    // comparison
-    //=============================================================================
-
-    VX_API bool operator==(const thread& other) const noexcept;
-
-    bool operator!=(const thread& other) const noexcept
-    {
-        return !operator==(other);
-    }
-
-private:
-
-    //=============================================================================
-    // helpers
-    //=============================================================================
-
-    template <typename F, typename Tuple, size_t... I>
-    static auto apply_impl(F&& f, Tuple&& t, type_traits::index_sequence<I...>)
-    {
-        return f(std::get<I>(std::forward<Tuple>(t))...);
-    }
-
-    template <typename F, typename Tuple>
-    static auto apply(F&& f, Tuple&& t)
-    {
-        return apply_impl(
-            std::forward<F>(f),
-            std::forward<Tuple>(t),
-            type_traits::make_index_sequence<std::tuple_size<typename std::decay<Tuple>::type>::value>{});
-    }
-
-    // callable_wrapper: holds callable + arguments and invokes them
-    template <typename Callable, typename... Args>
-    struct callable_wrapper
-    {
-        using tuple_type = std::tuple<typename std::decay<Callable>::type, typename std::decay<Args>::type...>;
-        tuple_type data;
-
-        callable_wrapper(Callable&& c, Args&&... args)
-            : data(std::forward<Callable>(c), std::forward<Args>(args)...)
-        {}
-
-        void operator()() noexcept
-        {
-            invoke(std::integral_constant<size_t, 0>{});
-        }
-
-    private:
-
-        // Helper to invoke the callable (the first tuple element) with the rest as arguments
-        template <size_t... I>
-        void invoke(type_traits::index_sequence<I...>) noexcept
-        {
-            auto& fn = std::get<0>(data);
-            apply(fn, std::forward_as_tuple(std::get<I + 1>(data)...));
-        }
-
-        void invoke(std::integral_constant<size_t, 0>) noexcept
-        {
-            constexpr size_t N = std::tuple_size<tuple_type>::value;
-            invoke(type_traits::make_index_sequence<N - 1>{});
-        }
-
-    public:
-
-#if defined(VX_HAVE_PTHREADS)
-
-        static void* thread_entry(void* arg)
-        {
-            callable_wrapper* task = static_cast<callable_wrapper*>(arg);
-            (*task)(); // Invoke the callable
-            return nullptr;
-        }
-
-#elif defined(VX_OS_WINDOWS)
-
-        static unsigned int VX_STDCALL thread_entry(void* arg)
-        {
-            callable_wrapper* task = static_cast<callable_wrapper*>(arg);
-            (*task)(); // Invoke the callable
-            mem::destroy(task);
-            return 0;
-        }
-
-#else
-
-        static void thread_entry(void* arg)
-        {
-            callable_wrapper* task = static_cast<callable_wrapper*>(arg);
-            (*task)(); // Invoke the callable
-            mem::destroy(task);
-        }
-
-#endif
-    };
-
-    template <typename T>
-    using not_same = type_traits::negation<std::is_same<type_traits::remove_cvref<T>, thread>>;
-
-    //=============================================================================
-    // start
-    //=============================================================================
-
-    using thread_fn_t = decltype(&callable_wrapper<type_traits::callable_t>::thread_entry);
-
-    // windows complains if this is not exported even though it is private
-    VX_API bool start_impl(thread_fn_t fn, void* arg);
-
-public:
-
-    template <typename Callable, typename... Args, VX_REQUIRES(not_same<Callable>::value)>
-    bool start(Callable&& fn, Args&&... args)
-    {
-        VX_STATIC_ASSERT_MSG((type_traits::is_invocable<
-                                 typename std::decay<Callable>::type,
-                                 typename std::decay<Args>::type...>::value),
-            "Thread arguments must be invocable after conversion to rvalues");
-
-        using wrapper = callable_wrapper<Callable, Args...>;
-        auto w = mem::construct<wrapper>(std::forward<Callable>(fn), std::forward<Args>(args)...);
-        if (!w)
-        {
-            return false;
-        }
-
-        if (!start_impl(wrapper::thread_entry, w))
-        {
-            mem::destroy(w);
-            return false;
-        }
-
-        // ownership of w was passed to thread
-        return true;
-    }
-
-    //=============================================================================
-    // helpers
-    //=============================================================================
-
-    VX_API bool is_valid() const noexcept;
-    VX_API thread_id get_id() const noexcept;
-
     bool is_joinable() const noexcept
     {
-        return is_valid();
+#if defined(VX_HAVE_PTHREADS)
+        return m_joinable;
+#else
+        return m_id != invalid_thread_id;
+#endif
     }
 
-    VX_API bool join() noexcept;
-    VX_API bool detach() noexcept;
+    // invalid_thread_id if empty
+    thread_id get_id() const noexcept
+    {
+        return m_id;
+    }
+
+    // only meaningful while joinable
+    native_thread_handle get_native_handle() const noexcept
+    {
+        return m_handle;
+    }
 
 private:
 
-    friend thread_impl;
+    friend success_info create(thread_data& t, thread_entry entry, void* arg);
+    friend success_info join(thread_data& t);
+    friend success_info detach(thread_data& t);
+
+    native_thread_handle m_handle{};
+    thread_id m_id = invalid_thread_id;
 
 #if defined(VX_HAVE_PTHREADS)
-
-    // pthread_t can be an opaque type whose size varies by platform and libc
-    // implementation. It is *not* guaranteed to be an integer or pointer.
-    // We reserve a conservative buffer_type to hold whatever pthread_t requires.
-    //
-    // If needed, tune this per-platform or add compile-time checks against
-    // sizeof(pthread_t).
-    static constexpr size_t storage_size = 64;
-    static constexpr size_t storage_alignment = mem::max_align;
-
-#elif defined(VX_OS_WINDOWS)
-
-    // On Windows, a thread consists of:
-    //   - HANDLE: a pointer-sized opaque type (void*)
-    //   - DWORD : a 32-bit unsigned integer holding the thread ID
-    using example_storage = type_traits::composite_storage<void*, unsigned long>;
-    static constexpr size_t storage_size = sizeof(example_storage);
-    static constexpr size_t storage_alignment = alignof(example_storage);
-
-#else
-
-    // Unsupported or stub platform: no real storage needed.
-    static constexpr size_t storage_size = 1;
-    static constexpr size_t storage_alignment = 1;
-
+    bool m_joinable = false; // pthread_t has no portable empty value
 #endif
-
-    using storage_t = aligned_storage<storage_size, storage_alignment>;
-    storage_t m_storage;
 };
 
 //=============================================================================
@@ -228,50 +105,21 @@ private:
 
 namespace this_thread {
 
-VX_API thread_id get_id();
+VX_API thread_id get_id() noexcept;
 
 } // namespace this_thread
 
-//=============================================================================
-// thread guard
-//=============================================================================
-
-class thread_guard
+inline bool equal(thread_id a, thread_id b) noexcept
 {
-public:
+    return a == b;
+}
 
-    explicit thread_guard(thread&& t) noexcept
-        : m_thread(std::move(t))
-    {}
-    thread_guard(thread_guard&& other) noexcept
-        : m_thread(std::move(other.m_thread))
-    {}
+// t must be joinable
+inline bool is_current(const thread_data& t) noexcept
+{
+    return equal(t.get_id(), this_thread::get_id());
+}
 
-    thread_guard(const thread_guard&) = delete;
-    thread_guard& operator=(const thread_guard&) = delete;
-
-    ~thread_guard()
-    {
-        if (m_thread.is_joinable())
-        {
-            m_thread.join();
-        }
-    }
-
-    const os::thread& get_thread() const noexcept
-    {
-        return m_thread;
-    }
-
-    os::thread release() noexcept
-    {
-        return std::move(m_thread);
-    }
-
-private:
-
-    os::thread m_thread;
-};
-
+} // namespace thread
 } // namespace os
 } // namespace vx
