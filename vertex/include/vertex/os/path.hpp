@@ -2,6 +2,7 @@
 
 #include "vertex/config/os.hpp"
 #include "vertex/core/types.hpp"
+#include "vertex/core/character.hpp"
 #include "vertex/os/native_string.hpp"
 
 // Non-allocating path parsing and comparison using the native character type.
@@ -65,11 +66,6 @@ inline constexpr bool is_directory_separator(native_char c) noexcept
 }
 
 namespace detail {
-
-inline constexpr bool is_letter(native_char c) noexcept
-{
-    return (c >= VX_OS_NATIVE_LITERAL('A') && c <= VX_OS_NATIVE_LITERAL('Z')) || (c >= VX_OS_NATIVE_LITERAL('a') && c <= VX_OS_NATIVE_LITERAL('z'));
-}
 
 inline constexpr int compare_chars(native_char c1, native_char c2) noexcept
 {
@@ -153,7 +149,7 @@ inline constexpr size_t find_root_directory_start(
     }
 
     // Windows drive letter root name (e.g., "C:")
-    if (detail::is_letter(first[0]) && first[1] == colon)
+    if (str::is_alpha(first[0]) && first[1] == colon)
     {
         return 2;
     }
@@ -175,7 +171,7 @@ inline constexpr size_t find_root_directory_start(
     {
         // Special case when we have "\\?\C:*" for example
         // fix for https://cplusplus.github.io/LWG/issue3699
-        if (size >= 6 && detail::is_letter(first[4]) && first[5] == colon)
+        if (size >= 6 && str::is_alpha(first[4]) && first[5] == colon)
         {
             return 6;
         }
@@ -386,7 +382,7 @@ inline constexpr bool is_absolute(native_cstring p, size_t size) noexcept
 #if defined(VX_DETAIL_OS_WINDOWS_PATH)
 
     // Has drive letter "X:*"
-    if (size >= 2 && detail::is_letter(p[0]))
+    if (size >= 2 && str::is_alpha(p[0]))
     {
         // Check for "X:/cat" but not "X:cat"
         return size >= 3 && is_directory_separator(p[2]);

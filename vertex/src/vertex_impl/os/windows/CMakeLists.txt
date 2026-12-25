@@ -21,6 +21,7 @@ file(GLOB VX_OS_PLATFORM_WINDOWS_SOURCE_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/filesystem.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/mutex.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/thread.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/locale.cpp"
 )
 
 target_sources(Vertex PRIVATE ${VX_OS_PLATFORM_WINDOWS_SOURCE_FILES})

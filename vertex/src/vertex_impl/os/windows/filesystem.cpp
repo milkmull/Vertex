@@ -1,4 +1,5 @@
 #include "vertex/os/filesystem.hpp"
+#include "vertex/core/character.hpp"
 #include "vertex/core/memory.hpp"
 #include "vertex/core/offsetof.hpp"
 #include "vertex/core/string.hpp"
@@ -152,11 +153,6 @@ static file_guard open_path(native_cstring p, DWORD access, DWORD extra_flags = 
 static bool is_sep(wchar_t c)
 {
     return c == L'\\' || c == L'/';
-}
-
-static bool is_letter(wchar_t c)
-{
-    return (c >= L'a' && c <= L'z') || (c >= L'A' && c <= L'Z');
 }
 
 // Writes s[0..n) + NUL into buf if it fits. Always returns n.
@@ -433,7 +429,7 @@ static success_info remove_path(native_cstring p, bool as_directory)
 // https://github.com/microsoft/STL/blob/fc15609a0f2ae2a134c34e7c9a13977994f37367/stl/inc/filesystem#L3117
 static size_t find_root_name_end(const wchar_t* s, size_t n)
 {
-    if (n >= 2 && is_letter(s[0]) && s[1] == L':')
+    if (n >= 2 && str::is_alpha(s[0]) && s[1] == L':')
     {
         return 2;
     }
@@ -1066,7 +1062,7 @@ expected<size_t, error_info> canonical(const native_cstring p, native_char* buf,
 
     if (!input_has_prefix && n > 6 && is_sep(d[0]) && is_sep(d[1]) && d[2] == L'?' && is_sep(d[3]))
     {
-        if (is_letter(d[4]) && d[5] == L':')
+        if (str::is_alpha(d[4]) && d[5] == L':')
         {
             // "\\?\X:"
             d += 4;

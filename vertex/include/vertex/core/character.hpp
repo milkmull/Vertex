@@ -17,6 +17,19 @@ constexpr unsigned long long code(const C c) noexcept
     return static_cast<unsigned long long>(c);
 }
 
+template <typename C, typename Pred>
+constexpr bool all_of(const C* s, const size_t n, Pred pred)
+{
+    for (size_t i = 0; i < n; ++i)
+    {
+        if (!pred(s[i]))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
 } // namespace detail
 
 //==============================================================================
@@ -41,6 +54,12 @@ constexpr bool is_upper(const C c) noexcept
     return ('A' <= c) && (c <= 'Z');
 }
 
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr bool all_is_upper(const C* s, const size_t n) noexcept
+{
+    return detail::all_of(s, n, is_upper<C>);
+}
+
 //==============================================================================
 // is_lower
 //==============================================================================
@@ -49,6 +68,12 @@ template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr bool is_lower(const C c) noexcept
 {
     return ('a' <= c) && (c <= 'z');
+}
+
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr bool all_is_lower(const C* s, const size_t n) noexcept
+{
+    return detail::all_of(s, n, is_lower<C>);
 }
 
 //==============================================================================
@@ -61,6 +86,12 @@ constexpr bool is_alpha(const C c) noexcept
     return is_upper(c) || is_lower(c);
 }
 
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr bool all_is_alpha(const C* s, const size_t n) noexcept
+{
+    return detail::all_of(s, n, is_alpha<C>);
+}
+
 //==============================================================================
 // is_digit
 //==============================================================================
@@ -69,6 +100,12 @@ template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr bool is_digit(const C c) noexcept
 {
     return ('0' <= c) && (c <= '9');
+}
+
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr bool all_is_digit(const C* s, const size_t n) noexcept
+{
+    return detail::all_of(s, n, is_digit<C>);
 }
 
 //==============================================================================
@@ -81,6 +118,12 @@ constexpr bool is_alnum(const C c) noexcept
     return is_alpha(c) || is_digit(c);
 }
 
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr bool all_is_alnum(const C* s, const size_t n) noexcept
+{
+    return detail::all_of(s, n, is_alnum<C>);
+}
+
 //==============================================================================
 // is_ascii
 //==============================================================================
@@ -89,6 +132,12 @@ template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr bool is_ascii(const C c) noexcept
 {
     return detail::code(c) < 0x80ULL;
+}
+
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr bool all_is_ascii(const C* s, const size_t n) noexcept
+{
+    return detail::all_of(s, n, is_ascii<C>);
 }
 
 //==============================================================================
@@ -101,6 +150,12 @@ constexpr bool is_space(const C c) noexcept
     return (c == ' ') || (c == '\t') || (c == '\r') || (c == '\n') || (c == '\f') || (c == '\v');
 }
 
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr bool all_is_space(const C* s, const size_t n) noexcept
+{
+    return detail::all_of(s, n, is_space<C>);
+}
+
 //==============================================================================
 // is_blank
 //==============================================================================
@@ -109,6 +164,12 @@ template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr bool is_blank(const C c) noexcept
 {
     return (c == ' ') || (c == '\t');
+}
+
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr bool all_is_blank(const C* s, const size_t n) noexcept
+{
+    return detail::all_of(s, n, is_blank<C>);
 }
 
 //==============================================================================
@@ -122,6 +183,12 @@ constexpr bool is_ctrl(const C c) noexcept
     return (v <= 0x1fULL) || (v == 0x7fULL);
 }
 
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr bool all_is_ctrl(const C* s, const size_t n) noexcept
+{
+    return detail::all_of(s, n, is_ctrl<C>);
+}
+
 //==============================================================================
 // is_print
 //==============================================================================
@@ -131,6 +198,12 @@ constexpr bool is_print(const C c) noexcept
 {
     const unsigned long long v = detail::code(c);
     return (v >= 0x20ULL) && (v <= 0x7eULL);
+}
+
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr bool all_is_print(const C* s, const size_t n) noexcept
+{
+    return detail::all_of(s, n, is_print<C>);
 }
 
 //==============================================================================
@@ -144,6 +217,12 @@ constexpr bool is_graph(const C c) noexcept
     return (v >= 0x21ULL) && (v <= 0x7eULL);
 }
 
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr bool all_is_graph(const C* s, const size_t n) noexcept
+{
+    return detail::all_of(s, n, is_graph<C>);
+}
+
 //==============================================================================
 // is_punct
 //==============================================================================
@@ -152,6 +231,12 @@ template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr bool is_punct(const C c) noexcept
 {
     return is_graph(c) && !is_alnum(c);
+}
+
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr bool all_is_punct(const C* s, const size_t n) noexcept
+{
+    return detail::all_of(s, n, is_punct<C>);
 }
 
 //==============================================================================

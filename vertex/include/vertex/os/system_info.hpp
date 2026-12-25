@@ -1,9 +1,9 @@
 #pragma once
 
-#include <string>
-
+#include "vertex/config/export.hpp"
 #include "vertex/config/os.hpp"
-#include "vertex/config/language_config.hpp"
+#include "vertex/os/error_info.hpp"
+#include "vertex/os/native_string.hpp"
 
 namespace vx {
 namespace os {
@@ -26,19 +26,16 @@ namespace os {
  *
  * @return The name of the operating system.
  */
-constexpr const char* get_name()
+constexpr const char* get_name() noexcept
 {
 #if defined(VX_OS_CYGWIN)
     return "Cygwin";
-
 #elif defined(VX_OS_LINUX)
     return "Linux";
-
 #elif defined(VX_OS_IOS)
     return "iOS";
 #elif defined(VX_OS_MACOS)
     return "Mac OS";
-
 #elif defined(VX_OS_BSD_BSDI)
     return "BSDi BSD/OS"
 #elif defined(VX_OS_DRAGONFLY_BSD)
@@ -51,79 +48,26 @@ constexpr const char* get_name()
     return "OpenBSD"
 #elif defined(VX_OS_BSD)
     return "BSD"
-
 #elif defined(VX_OS_WINDOWS)
     return "Windows";
-
 #else
     return "Dummy";
-
 #endif
 }
 
-/**
- * @brief Retrieves the model name of the system.
- *
- * This function attempts to return the model name of the system (e.g., "MacBook Pro").
- * The actual method of retrieving this information is platform-dependent.
- *
- * @return The model name as a string.
- */
-VX_API std::string get_model_name();
+struct version
+{
+    uint32_t major;
+    uint32_t minor;
+    uint32_t patch;
+};
 
-/**
- * @brief Retrieves the system's hostname or computer name.
- *
- * This function returns the name of the system (e.g., the machine's hostname or
- * computer name) depending on the platform.
- * The system name (hostname) is typically used to uniquely identify a machine
- * on a network.
- *
- * @return The system's hostname or computer name as a string.
- */
-VX_API std::string get_system_name();
-
-/**
- * @brief Retrieves the distribution name of the system (e.g., "Ubuntu", "Debian").
- *
- * This function is typically used to get information about the OS distribution
- * (for Linux-like systems).
- *
- * @return The distribution name as a string.
- */
-VX_API std::string get_distribution_name();
-
-/**
- * @brief Retrieves the processor name (e.g., "Intel Core i7").
- *
- * This function attempts to return the processor name of the system.
- * The actual method of retrieving this information is platform-dependent.
- *
- * @return The processor name as a string.
- */
-VX_API std::string get_processor_name();
-
-/**
- * @brief Retrieves the number of processors (or CPU cores) on the system.
- *
- * This function returns the number of processors or cores available on the system.
- *
- * @return The number of processors (cores) available.
- */
-VX_API uint32_t get_processor_count();
-
-/**
- * @brief Retrieves the version of the system (major, minor, and patch).
- *
- * This function attempts to get the version of the operating system, breaking it down
- * into major, minor, and patch version components.
- *
- * @param[out] major A pointer to store the major version number.
- * @param[out] minor A pointer to store the minor version number.
- * @param[out] patch A pointer to store the patch version number.
- * @return `true` if the version was successfully retrieved, `false` otherwise.
- */
-VX_API bool get_version(uint32_t* major, uint32_t* minor, uint32_t* patch);
+VX_API success_info get_version(version& out);
+VX_API success_info get_model_name(native_char* out, size_t capacity, size_t& length);
+VX_API success_info get_host_name(native_char* out, size_t capacity, size_t& length);
+VX_API success_info get_distribution_name(native_char* out, size_t capacity, size_t& length);
+VX_API success_info get_processor_name(native_char* out, size_t capacity, size_t& length);
+VX_API uint32_t get_processor_count() noexcept; // logical processors
 
 } // namespace os
 } // namespace vx

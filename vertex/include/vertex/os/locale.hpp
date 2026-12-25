@@ -1,36 +1,40 @@
 #pragma once
 
-#include <string>
-
-#include "vertex/config/language_config.hpp"
+#include "vertex/config/export.hpp"
+#include "vertex/core/types.hpp"
+#include "vertex/os/error_info.hpp"
+#include "vertex/os/native_string.hpp"
 
 namespace vx {
 namespace os {
 namespace locale {
 
-/**
- * @brief Retrieves the country code.
- *
- * This function fetches the country code (e.g., "US" for the United States, "DE" for Germany)
- * and stores it in the provided `std::string` reference.
- *
- * @param[out] country_code A reference to a `std::string` where the country code will be stored.
- *
- * @return `true` if the country code was successfully retrieved, `false` otherwise.
- */
-VX_API bool get_country_code(std::string& country_code);
+struct locale_info
+{
+    native_char language[4]; // "en", "zh", "fil"
+    native_char script[5];   // "Hant", often empty
+    native_char region[4];   // "US", "419", may be empty
+};
 
-/**
- * @brief Retrieves the language code.
- *
- * This function fetches the language code (e.g., "en" for English, "de" for German)
- * and stores it in the provided `std::string` reference.
- *
- * @param[out] language A reference to a `std::string` where the language code will be stored.
- *
- * @return `true` if the language code was successfully retrieved, `false` otherwise.
- */
-VX_API bool get_language(std::string& language);
+// Fills up to capacity entries, most preferred first. count is the number written.
+VX_API success_info get_preferred(locale_info* out, size_t capacity, size_t& count);
+
+enum class date_order
+{
+    mdy,
+    dmy,
+    ymd
+};
+
+struct format_info
+{
+    native_char decimal_separator[8];
+    native_char group_separator[8];
+    date_order date;
+    bool use_24_hour_clock;
+};
+
+VX_API success_info get_format(format_info& out);
 
 } // namespace locale
 } // namespace os
