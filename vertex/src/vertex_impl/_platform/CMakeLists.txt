@@ -3,7 +3,7 @@
 # Platform specific files
 #--------------------------------------------------------------------
 
-if(VX_CMAKE_PLATFORM_WINDOWS)
+if(VX_CMAKE_OS_WINDOWS)
 
     # Source files for windows
     file(GLOB VX_PLATFORM_SOURCE_FILES
@@ -14,7 +14,7 @@ if(VX_CMAKE_PLATFORM_WINDOWS)
 
     target_sources(Vertex PRIVATE ${VX_PLATFORM_SOURCE_FILES})
 
-elseif(VX_CMAKE_PLATFORM_UNIX)
+elseif(VX_CMAKE_OS_UNIX)
 
     # Source files for linux
     file(GLOB VX_PLATFORM_SOURCE_FILES

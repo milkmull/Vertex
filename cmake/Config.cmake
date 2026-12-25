@@ -7,58 +7,62 @@ if(NOT VX_DUMMY_PLATFORM)
     # Windows
     if(WIN32)
 
-        set(VX_CMAKE_PLATFORM_WINDOWS 1)
-        message(STATUS "Detected platform: Windows")
+        set(VX_CMAKE_OS_WINDOWS 1)
+        message(STATUS "Detected OS: Windows")
         
     # macOS or iOS
     elseif(APPLE)
 
         if(CMAKE_SYSTEM_NAME MATCHES ".*(Darwin|MacOS).*")
         
-            set(VX_CMAKE_PLATFORM_MACOS 1)
-            message(STATUS "Detected platform: MacOS")
+            set(VX_CMAKE_OS_MACOS 1)
+            message(STATUS "Detected OS: MacOS")
             
         elseif(CMAKE_SYSTEM_NAME MATCHES ".*iOS.*")
         
-            set(VX_CMAKE_PLATFORM_IOS 1)
-            message(STATUS "Detected platform: iOS")
+            set(VX_CMAKE_OS_IOS 1)
+            message(STATUS "Detected OS: iOS")
             
         else()
         
-            message(FATAL_ERROR "Unknown Apple platform: \"${CMAKE_SYSTEM_NAME}\"")
-            return()
-            
+            message(FATAL_ERROR "Unknown Apple OS: \"${CMAKE_SYSTEM_NAME}\"")
+                
         endif()
         
     # Linux
     elseif(CMAKE_SYSTEM_NAME MATCHES ".*Linux")
 
-        set(VX_CMAKE_PLATFORM_LINUX 1)
-        message(STATUS "Detected platform: Linux")
+        set(VX_CMAKE_OS_LINUX 1)
+        message(STATUS "Detected OS: Linux")
         
+    # BSD
+    elseif(CMAKE_SYSTEM_NAME MATCHES "BSD|DragonFly")
+
+        set(VX_CMAKE_OS_BSD 1)
+        message(STATUS "Detected OS: BSD")
+
     # Android
     elseif(CMAKE_SYSTEM_NAME MATCHES "Android.*")
 
-        set(VX_CMAKE_PLATFORM_ANDROID 1)
-        message(STATUS "Detected platform: Android")
+        set(VX_CMAKE_OS_ANDROID 1)
+        message(STATUS "Detected OS: Android")
 
     else()
 
-        message(FATAL_ERROR "Unsupported platform: ${CMAKE_SYSTEM_NAME}")
-        return()
+        message(FATAL_ERROR "Unsupported OS: ${CMAKE_SYSTEM_NAME}")
         
     endif()
 
-    # Detect Unix-based systems (excluding Android, Apple, and RISC OS)
-    # This ensures that Unix-specific options are applied only to general Unix systems.
-    if(UNIX AND NOT ANDROID AND NOT APPLE AND NOT RISCOS)
+    # Any Unix-like system (Linux, Android, BSD, Apple). These share the unix
+    # backends; use the specific VX_CMAKE_OS_* flag where they differ.
+    if(UNIX)
 
-        set(VX_CMAKE_PLATFORM_UNIX 1)
-        message(STATUS "Platform is Unix")
+        set(VX_CMAKE_OS_UNIX 1)
+        message(STATUS "OS is Unix-like")
         
     else()
 
-        set(VX_CMAKE_PLATFORM_UNIX 0)
+        set(VX_CMAKE_OS_UNIX 0)
         
     endif()
 
@@ -130,7 +134,7 @@ endif()
 
 #--------------------------------------------------------------------
 
-if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64")
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64|amd64")
 
     set(VX_CMAKE_ARCH_X86_64 1)
     message(STATUS "Detected processor: x86_64")
@@ -140,11 +144,11 @@ elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "i[3-6]86")
     set(VX_CMAKE_ARCH_X86 1)
     message(STATUS "Detected processor: x86")
     
-elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "armv7l|armv8|aarch64")
+elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "armv7|armv8|aarch64|arm64|ARM64")
 
     set(VX_CMAKE_ARCH_ARM 1)
     
-    if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64")
+    if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64|ARM64")
     
         set(VX_CMAKE_ARCH_ARM64 1)
         message(STATUS "Detected processor: ARM64")

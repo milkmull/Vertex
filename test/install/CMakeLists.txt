@@ -1,10 +1,12 @@
-cmake_minimum_required(VERSION 3.10)
+# Standalone project that checks an installed Vertex package can be consumed.
+# Configure with -DCMAKE_PREFIX_PATH=<install prefix>.
+cmake_minimum_required(VERSION 3.13)
 
 #--------------------------------------------------------------------
 # Test Header Interface
 #--------------------------------------------------------------------
 
-project(header_interface_test)
+project(header_interface_test LANGUAGES CXX)
 
 # Define a test executable
 add_executable(header_interface_test header_main.cpp)
@@ -35,12 +37,9 @@ if(TARGET Vertex::Vertex_Shared)
     add_executable(shared_library_test shared_main.cpp)
     target_link_libraries(shared_library_test PRIVATE Vertex::Headers Vertex::Vertex_Shared)
     
-    # Print shared library location
-    get_target_property(SHARED_LIB_LOCATION Vertex::Vertex_Shared LOCATION)
-    message(STATUS "Found shared library at: ${SHARED_LIB_LOCATION}")
 
     # Copy DLL to the executable directory (for Windows systems)
-    if(WIN32 AND SHARED_LIB_LOCATION)
+    if(WIN32)
     
         add_custom_command(TARGET shared_library_test POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
@@ -68,9 +67,6 @@ if(TARGET Vertex::Vertex_Static)
     add_executable(static_library_test static_main.cpp)
     target_link_libraries(static_library_test PRIVATE Vertex::Headers Vertex::Vertex_Static)
 
-    # Print static library location
-    get_target_property(STATIC_LIB_LOCATION Vertex::Vertex_Static LOCATION)
-    message(STATUS "Found static library at: ${STATIC_LIB_LOCATION}")
     
 else()
 

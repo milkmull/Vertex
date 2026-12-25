@@ -1,15 +1,15 @@
+#--------------------------------------------------------------------
+# Version
+#
+# The version header is the single source of truth. Sets
+# VX_PROJECT_VERSION to "major.minor.patch". Requires Functions.cmake.
+#--------------------------------------------------------------------
 
-# Read the file content
-file(READ "vertex/include/vertex/config/version.hpp" VX_VERSION_HEADER_CONTENT)
-
-# Extract the major, minor, and patch versions using regex
-string(REGEX MATCH "#define[ \t]+VX_VERSION_MAJOR[ \t]+([0-9]+)" _ ${VX_VERSION_HEADER_CONTENT})
-set(VX_MAJOR_VERSION ${CMAKE_MATCH_1})
-
-string(REGEX MATCH "#define[ \t]+VX_VERSION_MINOR[ \t]+([0-9]+)" _ ${VX_VERSION_HEADER_CONTENT})
-set(VX_MINOR_VERSION ${CMAKE_MATCH_1})
-
-string(REGEX MATCH "#define[ \t]+VX_VERSION_PATCH[ \t]+([0-9]+)" _ ${VX_VERSION_HEADER_CONTENT})
-set(VX_PATCH_VERSION ${CMAKE_MATCH_1})
+vx_parse_version_from_header(
+    "${CMAKE_CURRENT_SOURCE_DIR}/vertex/include/vertex/config/version.hpp"
+    VX_MAJOR_VERSION
+    VX_MINOR_VERSION
+    VX_PATCH_VERSION
+)
 
 set(VX_PROJECT_VERSION "${VX_MAJOR_VERSION}.${VX_MINOR_VERSION}.${VX_PATCH_VERSION}")

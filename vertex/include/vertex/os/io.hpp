@@ -54,7 +54,11 @@ inline void close(native_handle h) noexcept
 }
 
 VX_API success_info flush(native_handle h);
-VX_API success_info truncate(native_handle h, uint64_t size);
+
+inline success_info truncate(native_handle h, uint64_t size)
+{
+    return set_file_size(h, size);
+}
 
 using file_position = int64_t;
 using file_offset = int64_t;

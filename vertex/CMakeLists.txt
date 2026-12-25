@@ -93,7 +93,7 @@ endif()
 # Propagate the Windows subsystem requirement to executables linking against
 # this library. This allows for WinMain entry point to be used for any
 # executable that link against Vertex.
-#if(VX_CMAKE_PLATFORM_WINDOWS)
+#if(VX_CMAKE_OS_WINDOWS)
 #    target_link_options(Vertex INTERFACE "/SUBSYSTEM:WINDOWS")
 #endif()
 
@@ -164,17 +164,28 @@ add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/include/vertex")
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/src/vertex_impl")
 vx_create_source_groups(Vertex "${CMAKE_CURRENT_SOURCE_DIR}")
 
-# Handle Windows resource file for shared library builds
-if(VX_BUILD_SHARED_LIBS AND VX_CMAKE_PLATFORM_WINDOWS)
+# Version resource for the Windows DLL, generated in two steps: configure_file
+# fills in the @VARIABLES@, then file(GENERATE) fills in the per configuration
+# DLL name, which includes the debug postfix.
+if(VX_BUILD_SHARED_LIBS AND VX_CMAKE_OS_WINDOWS)
+
+    enable_language(RC)
 
     configure_file(
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/vertex_impl/os/_platform/windows/version.rc.in"
-        "${CMAKE_CURRENT_BINARY_DIR}/vertex.rc"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/vertex_impl/os/windows/version.rc.in"
+        "${CMAKE_CURRENT_BINARY_DIR}/version.rc.gen"
         @ONLY
     )
 
-    # Add rc to sources
-    target_sources(Vertex PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/vertex.rc")
+    file(GENERATE
+        OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/vertex_$<CONFIG>.rc"
+        INPUT  "${CMAKE_CURRENT_BINARY_DIR}/version.rc.gen"
+    )
+
+    set_source_files_properties("${CMAKE_CURRENT_BINARY_DIR}/vertex_$<CONFIG>.rc"
+        PROPERTIES GENERATED TRUE)
+
+    target_sources(Vertex PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/vertex_$<CONFIG>.rc")
 
 endif()
 
@@ -231,7 +242,6 @@ if(MSVC)
 
     # and extend the link options:
     target_link_options(Vertex INTERFACE
-        "$<BUILD_INTERFACE:/NATVIS:${VX_NATVIS_FILE}>"
         "$<INSTALL_INTERFACE:/NATVIS:${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_DATADIR}/vertex/vertex.natvis>")
 
 endif()
@@ -248,14 +258,13 @@ write_basic_package_version_file(
 configure_package_config_file(
     "${PROJECT_SOURCE_DIR}/cmake/VertexConfig.cmake.in"
     "${CMAKE_CURRENT_BINARY_DIR}/VertexConfig.cmake"
-    PATH_VARS CMAKE_INSTALL_PREFIX
-    INSTALL_DESTINATION "${CMAKE_INSTALL_PREFIX}/cmake"
+    INSTALL_DESTINATION "cmake"
 )
 
 install(FILES
     "${CMAKE_CURRENT_BINARY_DIR}/VertexConfigVersion.cmake"
     "${CMAKE_CURRENT_BINARY_DIR}/VertexConfig.cmake"
-    DESTINATION "${CMAKE_INSTALL_PREFIX}/cmake"
+    DESTINATION "cmake"
 )
 
 #--------------------------------------------------------------------
@@ -266,7 +275,7 @@ install(FILES
 install(EXPORT VertexHeaderTargets
     FILE "VertexHeaderTargets.cmake"
     NAMESPACE Vertex::
-    DESTINATION "${CMAKE_INSTALL_PREFIX}/cmake"
+    DESTINATION "cmake"
 )
 
 # Export shared or static library targets based on the build
@@ -275,7 +284,7 @@ if(VX_BUILD_SHARED_LIBS)
     install(EXPORT VertexTargets
         FILE "VertexSharedTargets.cmake"
         NAMESPACE Vertex::
-        DESTINATION "${CMAKE_INSTALL_PREFIX}/cmake"
+        DESTINATION "cmake"
     )
 
 else()
@@ -283,7 +292,7 @@ else()
     install(EXPORT VertexTargets
         FILE "VertexStaticTargets.cmake"
         NAMESPACE Vertex::
-        DESTINATION "${CMAKE_INSTALL_PREFIX}/cmake"
+        DESTINATION "cmake"
     )
 
 endif()

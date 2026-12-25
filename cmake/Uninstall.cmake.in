@@ -1,10 +1,10 @@
+# Removes every file listed in the install manifest. Run with the "uninstall" target.
 if(NOT EXISTS "@CMAKE_CURRENT_BINARY_DIR@/install_manifest.txt")
-    message(FATAL_ERROR "Cannot find install manifest")
+    message(FATAL_ERROR "Cannot find install manifest. Has the project been installed?")
 endif()
 
-file(READ "@CMAKE_CURRENT_BINARY_DIR@/install_manifest.txt" files)
-string(REPLACE "\n" ";" files "${files}")
-foreach(file ${files})
-    message(STATUS "Removing ${file}")
-    file(REMOVE "${file}")
+file(STRINGS "@CMAKE_CURRENT_BINARY_DIR@/install_manifest.txt" files)
+foreach(file IN LISTS files)
+    message(STATUS "Removing $ENV{DESTDIR}${file}")
+    file(REMOVE "$ENV{DESTDIR}${file}")
 endforeach()

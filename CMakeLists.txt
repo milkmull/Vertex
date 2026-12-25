@@ -19,6 +19,7 @@ endif()
 #--------------------------------------------------------------------
 
 # Load the version information from Version.cmake
+include(cmake/Functions.cmake)
 include(cmake/Version.cmake)
 message(STATUS "Vertex Version: ${VX_PROJECT_VERSION}")
 
@@ -52,7 +53,6 @@ include(GNUInstallDirs)
 # Include Vertex-specific modules
 include(cmake/Config.cmake)
 include(cmake/Macros.cmake)
-include(cmake/Functions.cmake)
 include(cmake/Checks.cmake)
 
 #--------------------------------------------------------------------
@@ -89,7 +89,7 @@ endif()
 #--------------------------------------------------
 
 # Module-specific build options
-vx_set_option(VX_DUMMY_PLATFORM     BOOL FALSE "Build the dummy os implimentation")
+vx_set_option(VX_DUMMY_PLATFORM     BOOL FALSE "Build the dummy os implementation")
 
 #--------------------------------------------------
 # Library Feature Modules
@@ -142,12 +142,12 @@ set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 message(STATUS "Adding Vertex subdirectories...")
 
 # Add the main Vertex source directory
-add_subdirectory("${CMAKE_SOURCE_DIR}/vertex")
+add_subdirectory("${PROJECT_SOURCE_DIR}/vertex")
 
 # Add the test directory if tests are enabled
 if(VX_BUILD_TESTS)
     message(STATUS "Building Tests: Enabled")
-    add_subdirectory("${CMAKE_SOURCE_DIR}/test")
+    add_subdirectory("${PROJECT_SOURCE_DIR}/test")
 else()
     message(STATUS "Building Tests: Disabled")
 endif()
@@ -155,7 +155,7 @@ endif()
 # Add the sandbox directory if enabled
 if(VX_BUILD_SANDBOX)
     message(STATUS "Building Sandbox: Enabled")
-    add_subdirectory("${CMAKE_SOURCE_DIR}/sandbox")
+    add_subdirectory("${PROJECT_SOURCE_DIR}/sandbox")
 else()
     message(STATUS "Building Sandbox: Disabled")
 endif()
@@ -164,15 +164,20 @@ endif()
 # Uninstall Target
 #--------------------------------------------------------------------
 
-configure_file(
-    "${CMAKE_CURRENT_SOURCE_DIR}/cmake/Uninstall.cmake.in"
-    "${CMAKE_CURRENT_BINARY_DIR}/cmake/Uninstall.cmake"
-    IMMEDIATE @ONLY
-)
+# Skipped if a parent project already has an "uninstall" target
+if(NOT TARGET uninstall)
 
-add_custom_target(uninstall
-    COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_BINARY_DIR}/cmake/Uninstall.cmake"
-)
+    configure_file(
+        "${CMAKE_CURRENT_SOURCE_DIR}/cmake/Uninstall.cmake.in"
+        "${CMAKE_CURRENT_BINARY_DIR}/cmake/Uninstall.cmake"
+        @ONLY
+    )
+
+    add_custom_target(uninstall
+        COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_BINARY_DIR}/cmake/Uninstall.cmake"
+    )
+
+endif()
 
 #--------------------------------------------------------------------
 # Configuration Summary

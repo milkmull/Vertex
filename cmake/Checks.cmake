@@ -27,34 +27,62 @@ endfunction()
 
 #--------------------------------------------------------------------
 
+# Links the platform thread library and reports what it supports.
+#
+# Defines (PUBLIC, because they affect the layout of public headers):
+#   VX_HAVE_PTHREADS                 the thread library is pthreads
+#   VX_HAVE_PTHREAD_MUTEX_RECURSIVE  pthreads has native recursive mutexes
 function(vx_link_threads TARGET_NAME)
 
-    # Find pthreads (sets CMAKE_THREAD_LIBS_INIT and CMAKE_USE_PTHREADS_INIT)
     find_package(Threads REQUIRED)
     target_link_libraries(${TARGET_NAME} PUBLIC Threads::Threads)
 
     if(CMAKE_USE_PTHREADS_INIT)
+
         target_compile_definitions(${TARGET_NAME} PUBLIC VX_HAVE_PTHREADS)
-        vx_check_symbol_exists( ${TARGET_NAME} "PTHREAD_MUTEX_RECURSIVE" "pthread.h" PUBLIC VX_HAVE_PTHREAD_MUTEX_RECURSIVE)
+
+        # PTHREAD_MUTEX_RECURSIVE is an enumerator on glibc, which
+        # check_symbol_exists cannot detect, so compile a real use of it.
+        include(CheckCXXSourceCompiles)
+        include(CMakePushCheckState)
+
+        cmake_push_check_state()
+        set(CMAKE_REQUIRED_LIBRARIES Threads::Threads)
+
+        check_cxx_source_compiles("
+            #include <pthread.h>
+            int main()
+            {
+                pthread_mutexattr_t attr;
+                pthread_mutexattr_init(&attr);
+                return pthread_mutexattr_settype(&attr, PTHREAD_MUTEX_RECURSIVE);
+            }"
+            VX_PTHREAD_MUTEX_RECURSIVE_COMPILES)
+
+        cmake_pop_check_state()
+
+        if(VX_PTHREAD_MUTEX_RECURSIVE_COMPILES)
+            target_compile_definitions(${TARGET_NAME} PUBLIC VX_HAVE_PTHREAD_MUTEX_RECURSIVE)
+        endif()
+
     endif()
 
 endfunction()
 
 #--------------------------------------------------------------------
 
+# Detects optional platform features and defines a HAVE_* macro for each
 function(vx_check_available_features TARGET_NAME)
 
     vx_link_threads(${TARGET_NAME})
 
-    # signl utils
+    # signal utils
     vx_check_include_exists(${TARGET_NAME}                                   "signal.h" PRIVATE  HAVE_SIGNAL_H)
     vx_check_symbol_exists( ${TARGET_NAME} "sigaction"                       "signal.h" PRIVATE  HAVE_SIGACTION)
 
-    if(VX_CMAKE_PLATFORM_WINDOWS)
+    if(VX_CMAKE_OS_UNIX)
 
-    elseif(VX_CMAKE_PLATFORM_UNIX)
-
-        vx_check_function_exists(${TARGET_NAME} "localtime_r"     PRIVATE HAVE_GMTIME_R)
+        vx_check_function_exists(${TARGET_NAME} "gmtime_r"        PRIVATE HAVE_GMTIME_R)
         vx_check_function_exists(${TARGET_NAME} "localtime_r"     PRIVATE HAVE_LOCALTIME_R)
         vx_check_function_exists(${TARGET_NAME} "clock_gettime"   PRIVATE HAVE_CLOCK_GETTIME)
         vx_check_function_exists(${TARGET_NAME} "nanosleep"       PRIVATE HAVE_NANOSLEEP)

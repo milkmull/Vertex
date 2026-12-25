@@ -80,26 +80,17 @@ success_info flush(native_handle h)
         const DWORD e = static_cast<DWORD>(f.value.native());
 
         // consoles and pipes have nothing to flush and reject FlushFileBuffers
-        if ((e == ERROR_INVALID_HANDLE || e == ERROR_INVALID_FUNCTION) && ::GetFileType(h) != FILE_TYPE_DISK)
+        if (e == ERROR_INVALID_HANDLE || e == ERROR_INVALID_FUNCTION)
         {
-            return success_info{};
+            // a bad handle is FILE_TYPE_UNKNOWN, so it still fails
+            const DWORD type = ::GetFileType(h);
+            if (type == FILE_TYPE_CHAR || type == FILE_TYPE_PIPE)
+            {
+                return success_info{};
+            }
         }
 
         return f;
-    }
-
-    return success_info{};
-}
-
-success_info truncate(native_handle h, uint64_t size)
-{
-    // does not move the file pointer, unlike SetFilePointerEx + SetEndOfFile
-    FILE_END_OF_FILE_INFO eof{};
-    eof.EndOfFile.QuadPart = static_cast<LONGLONG>(size);
-
-    if (!::SetFileInformationByHandle(h, FileEndOfFileInfo, &eof, sizeof(eof)))
-    {
-        return fail();
     }
 
     return success_info{};
@@ -167,12 +158,6 @@ success_info file_size(const native_handle h, uint64_t& size)
 
 success_info set_file_size(native_handle h, uint64_t size)
 {
-    if (size > static_cast<uint64_t>(INT64_MAX))
-    {
-        // our own validation, not an OS failure: no native code
-        return err::invalid_argument;
-    }
-
     // Does not move the file pointer, unlike SetFilePointerEx + SetEndOfFile.
     // The handle needs FILE_WRITE_DATA (so not an append-only handle).
     FILE_END_OF_FILE_INFO eof{};

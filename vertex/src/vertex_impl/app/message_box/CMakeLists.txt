@@ -15,7 +15,7 @@ target_sources(Vertex PRIVATE ${VX_APP_MESSAGE_BOX_SOURCE_FILES})
 # Platform specific files
 #--------------------------------------------------------------------
 
-if(VX_CMAKE_PLATFORM_WINDOWS)
+if(VX_CMAKE_OS_WINDOWS)
 
     # Source files for windows
     file(GLOB VX_APP_MESSAGE_BOX_PLATFORM_SOURCE_FILES
