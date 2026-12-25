@@ -180,13 +180,25 @@ set(VX_CORE_TRAITS_HEADER_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/decay.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/common_type.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/underlying_type.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/unwrap_enum.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/invoke_result.hpp"
 
     #----------------------------------------------------------------
     # Container
     #----------------------------------------------------------------
     "${CMAKE_CURRENT_SOURCE_DIR}/value_type.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/iterator_traits.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/range_traits.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/size_data.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/is_character_iterator.hpp"
+
+    #----------------------------------------------------------------
+    # Helpers
+    #----------------------------------------------------------------
+    "${CMAKE_CURRENT_SOURCE_DIR}/trivial_copy.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/memcmp_equal.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/memcmp_lexicographical.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/memset_fill.hpp"
 
     #----------------------------------------------------------------
     # Macros

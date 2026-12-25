@@ -21,7 +21,7 @@ if(VX_CMAKE_OS_WINDOWS)
 
     add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/windows")
 
-#elseif(VX_CMAKE_OS_UNIX)
+elseif(VX_CMAKE_OS_UNIX)
 
     add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/unix")
 

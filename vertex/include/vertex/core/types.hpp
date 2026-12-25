@@ -1,5 +1,7 @@
 #pragma once
 
+#include "vertex/core/byte.hpp"
+
 #include <cstddef>
 #include <cstdint>
 
