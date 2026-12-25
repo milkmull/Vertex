@@ -2,10 +2,10 @@
 
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/requires.hpp"
+#include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/types.hpp"
 
 namespace vx {
-
 namespace range {
 
 template <typename T, typename U, typename V>
@@ -150,5 +150,4 @@ constexpr IT1 transform(IT1 dst, IT2 first1, IT2 last1, IT3 first2, Fn fn)
 }
 
 } // namespace range
-
 } // namespace vx

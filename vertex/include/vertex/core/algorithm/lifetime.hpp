@@ -1,10 +1,11 @@
 #pragma once
 
-#include "vertex/core/algorithm/_common/to_pointer.hpp"
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/object_lifetime.hpp"
 #include "vertex/core/requires.hpp"
+#include "vertex/core/to_address.hpp"
 #include "vertex/core/traits/is_trivially_destructible.hpp"
+#include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/traits/value_type.hpp"
 #include "vertex/core/types.hpp"
 
@@ -30,30 +31,6 @@ IT construct(IT first, IT last)
     for (; first != last; ++first)
     {
         mem::construct_in_place(mem::to_address(first));
-    }
-
-    return first;
-}
-
-template <typename T>
-T* construct_maybe_trivial(T* ptr, size_t count)
-{
-    for (const T* const last = ptr + count; ptr != last; ++ptr)
-    {
-        mem::construct_in_place_maybe_trivial(ptr);
-    }
-
-    return ptr;
-}
-
-template <typename IT, VX_REQUIRES(traits::is_iterator<IT>::value)>
-IT construct_maybe_trivial(IT first, IT last)
-{
-    VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
-
-    for (; first != last; ++first)
-    {
-        mem::construct_in_place_maybe_trivial(mem::to_address(first));
     }
 
     return first;

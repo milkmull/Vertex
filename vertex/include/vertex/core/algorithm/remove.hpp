@@ -3,10 +3,11 @@
 #include "vertex/core/algorithm/find.hpp"
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/requires.hpp"
+#include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/types.hpp"
+#include "vertex/core/utility.hpp"
 
 namespace vx {
-
 namespace range {
 
 // Moves every element that is NOT equal to `value` toward the front,
@@ -369,5 +370,4 @@ constexpr IT1 unique_copy(IT1 dst, IT2 first, IT2 last, Pred pred)
 }
 
 } // namespace range
-
 } // namespace vx

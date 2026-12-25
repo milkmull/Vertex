@@ -193,14 +193,6 @@ set(VX_CORE_TRAITS_HEADER_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/is_character_iterator.hpp"
 
     #----------------------------------------------------------------
-    # Helpers
-    #----------------------------------------------------------------
-    "${CMAKE_CURRENT_SOURCE_DIR}/trivial_copy.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/memcmp_equal.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/memcmp_lexicographical.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/memset_fill.hpp"
-
-    #----------------------------------------------------------------
     # Macros
     #----------------------------------------------------------------
     "${CMAKE_CURRENT_SOURCE_DIR}/strip.hpp"

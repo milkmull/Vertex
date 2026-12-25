@@ -2,10 +2,11 @@
 
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/requires.hpp"
+#include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/traits/value_type.hpp"
+#include "vertex/core/utility.hpp"
 
 namespace vx {
-
 namespace range {
 
 template <typename IT, typename T, VX_REQUIRES(traits::is_iterator<IT>::value)>
@@ -106,5 +107,4 @@ constexpr OUT partial_sum(IT first, IT last, OUT dst, Op op)
 }
 
 } // namespace range
-
 } // namespace vx

@@ -1,14 +1,15 @@
 #pragma once
 
 #include "vertex/config/cxx_features.hpp"
+#include "vertex/core/algorithm/_common/memcmp_equal.hpp"
+#include "vertex/core/algorithm/_common/memcmp_lexicographical.hpp"
 #include "vertex/core/algorithm/minmax.hpp"
 #include "vertex/core/functional.hpp"
+#include "vertex/core/iterator.hpp"
 #include "vertex/core/memory.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/to_address.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
-#include "vertex/core/traits/memcmp_equal.hpp"
-#include "vertex/core/traits/memcmp_lexicographical.hpp"
 #include "vertex/core/types.hpp"
 
 namespace vx {

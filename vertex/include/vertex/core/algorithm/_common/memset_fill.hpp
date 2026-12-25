@@ -6,7 +6,6 @@
 #include "vertex/core/traits/is_member_pointer.hpp"
 #include "vertex/core/traits/is_same.hpp"
 #include "vertex/core/traits/is_scalar.hpp"
-#include "vertex/core/traits/is_volatile.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/traits/remove_cv.hpp"
 #include "vertex/core/traits/unwrap_enum.hpp"

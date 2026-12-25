@@ -4,18 +4,20 @@
 #include "vertex/core/algorithm/_common/make_heap_impl.hpp"
 #include "vertex/core/algorithm/_common/merge_adaptive.hpp"
 #include "vertex/core/algorithm/_common/sort_heap_impl.hpp"
+#include "vertex/core/algorithm/_common/temp_buffer.hpp"
 #include "vertex/core/algorithm/_common/unwrap.hpp"
 #include "vertex/core/algorithm/copy.hpp"
+#include "vertex/core/bit.hpp"
 #include "vertex/core/functional.hpp"
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/requires.hpp"
+#include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/traits/value_type.hpp"
 #include "vertex/core/types.hpp"
+#include "vertex/core/utility.hpp"
 
 namespace vx {
-
 namespace range {
-
 namespace detail {
 
 // Puts the (middle - first) smallest elements of [first, last) in a heap at
@@ -88,6 +90,8 @@ constexpr void insertion_sort(IT first, IT last, Compare comp)
     }
 }
 
+constexpr size_t sort_threshold = 16;
+
 template <typename IT, typename T, typename Compare>
 void stable_sort_rec(IT first, IT last, T* buf, size_t cap, Compare comp)
 {
@@ -128,14 +132,21 @@ void stable_sort_impl(IT first, IT last, Compare comp)
     detail::stable_sort_rec(first, last, buf.ptr, buf.cap, comp);
 }
 
+
+
 } // namespace detail
+
+// cheap check only: nothing may compare less than itself
+#define VX_DETAIL_ASSERT_STRICT_WEAK(first, last, comp) \
+    for (auto it_ = (first); it_ != (last); ++it_) \
+    VX_ASSERT(!(comp)(*it_, *it_))
 
 // Stable merge sort (top-down, insertion sort below 16 elements).
 template <typename IT, typename Compare, VX_REQUIRES(traits::is_random_access_iterator<IT>::value)>
 void stable_sort(IT first, IT last, Compare comp)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
-    VX_PRIV_ASSERT_STRICT_WEAK(first, last, comp);
+    VX_DETAIL_ASSERT_STRICT_WEAK(first, last, comp);
     detail::stable_sort_impl(detail::unwrap(first), detail::unwrap(last), comp);
 }
 
@@ -276,7 +287,7 @@ constexpr void introsort_loop(IT first, IT last, size_t depth, Compare comp)
 template <typename IT, typename Compare>
 constexpr void sort_impl(IT first, IT last, Compare comp)
 {
-    detail::introsort_loop(first, last, 2 * detail::floor_log2(static_cast<size_t>(last - first)), comp);
+    detail::introsort_loop(first, last, 2 * bit::log2_floor(static_cast<size_t>(last - first)), comp);
     detail::final_insertion_sort(first, last, comp);
 }
 
@@ -288,7 +299,7 @@ constexpr void nth_element_impl(IT first, IT nth, IT last, Compare comp)
         return;
     }
 
-    size_t depth = 2 * detail::floor_log2(static_cast<size_t>(last - first));
+    size_t depth = 2 * bit::log2_floor_nz(static_cast<size_t>(last - first));
 
     while (static_cast<size_t>(last - first) > 3)
     {
@@ -321,7 +332,7 @@ template <typename IT, typename Compare, VX_REQUIRES(traits::is_random_access_it
 constexpr void sort(IT first, IT last, Compare comp)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
-    VX_PRIV_ASSERT_STRICT_WEAK(first, last, comp);
+    VX_DETAIL_ASSERT_STRICT_WEAK(first, last, comp);
     detail::sort_impl(detail::unwrap(first), detail::unwrap(last), comp);
 }
 
@@ -349,7 +360,7 @@ constexpr void partial_sort(IT first, IT middle, IT last, Compare comp)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, middle);
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(middle, last);
-    VX_PRIV_ASSERT_STRICT_WEAK(first, last, comp);
+    VX_DETAIL_ASSERT_STRICT_WEAK(first, last, comp);
 
     const auto f = detail::unwrap(first);
     detail::heap_select(f, f + (middle - first), f + (last - first), comp);
@@ -369,7 +380,7 @@ constexpr void nth_element(IT first, IT nth, IT last, Compare comp)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, nth);
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(nth, last);
-    VX_PRIV_ASSERT_STRICT_WEAK(first, last, comp);
+    VX_DETAIL_ASSERT_STRICT_WEAK(first, last, comp);
 
     const auto f = detail::unwrap(first);
     detail::nth_element_impl(f, f + (nth - first), f + (last - first), comp);
@@ -428,6 +439,7 @@ constexpr bool is_sorted(const T* ptr, size_t n)
     return range::is_sorted(ptr, n, vx::less<>{});
 }
 
-} // namespace range
+#undef VX_DETAIL_ASSERT_STRICT_WEAK
 
+} // namespace range
 } // namespace vx

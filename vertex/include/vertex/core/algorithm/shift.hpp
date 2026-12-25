@@ -1,13 +1,13 @@
 #pragma once
 
 #include "vertex/config/cxx_features.hpp"
+#include "vertex/core/algorithm/_common/trivial_copy.hpp"
 #include "vertex/core/memory.hpp"
 #include "vertex/core/object_lifetime.hpp"
-#include "vertex/core/traits/trivial_copy.hpp"
 #include "vertex/core/types.hpp"
+#include "vertex/core/utility.hpp"
 
 namespace vx {
-
 namespace range {
 
 // Shifts [first, last) toward higher addresses by `count`. The destination
@@ -115,5 +115,4 @@ T* shift_backward_uninitialized(T* first, T* last, size_t count) noexcept
 }
 
 } // namespace range
-
 } // namespace vx

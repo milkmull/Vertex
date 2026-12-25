@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vertex/core/algorithm/_common/temp_buffer.hpp"
 #include "vertex/core/algorithm/copy.hpp"
 #include "vertex/core/algorithm/find.hpp"
 #include "vertex/core/algorithm/lifetime.hpp"
@@ -7,11 +8,12 @@
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/object_lifetime.hpp"
 #include "vertex/core/requires.hpp"
+#include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/traits/value_type.hpp"
 #include "vertex/core/types.hpp"
+#include "vertex/core/utility.hpp"
 
 namespace vx {
-
 namespace range {
 
 // True if every element satisfying pred comes before every one that doesn't.
@@ -176,5 +178,4 @@ T* stable_partition(T* ptr, size_t n, Pred pred)
 }
 
 } // namespace range
-
 } // namespace vx

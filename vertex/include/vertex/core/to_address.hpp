@@ -1,6 +1,7 @@
 #pragma once
 
 #include "vertex/core/traits/bool_constant.hpp"
+#include "vertex/core/traits/decay.hpp"
 #include "vertex/core/traits/declval.hpp"
 #include "vertex/core/traits/is_function.hpp"
 

@@ -3,6 +3,7 @@
 #include "vertex/core/functional.hpp"
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/requires.hpp"
+#include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/types.hpp"
 
 namespace vx {

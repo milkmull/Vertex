@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vertex/config/cxx_features.hpp"
 #include "vertex/core/functional.hpp"
 #include "vertex/core/traits/bool_constant.hpp"
 #include "vertex/core/traits/is_same.hpp"

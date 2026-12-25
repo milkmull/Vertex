@@ -1,19 +1,19 @@
 #pragma once
 
 #include "vertex/config/cxx_features.hpp"
-#include "vertex/core/algorithm/_common/to_pointer.hpp"
+#include "vertex/core/algorithm/_common/trivial_copy.hpp"
 #include "vertex/core/algorithm/copy.hpp"
 #include "vertex/core/assert.hpp"
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/memory.hpp"
 #include "vertex/core/requires.hpp"
-#include "vertex/core/traits/trivial_copy.hpp"
+#include "vertex/core/to_address.hpp"
+#include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/types.hpp"
+#include "vertex/core/utility.hpp"
 
 namespace vx {
-
 namespace range {
-
 namespace detail {
 
 //=========================================================================
@@ -133,20 +133,6 @@ constexpr IT1 swap(IT1 first1, IT1 last1, IT2 first2)
 template <typename T>
 constexpr void reverse(T* ptr, size_t num)
 {
-#if VX_STD_USE_SIMD_ALGORITHMS
-    if (!VX_IS_CONSTANT_EVALUATED())
-    {
-        if constexpr (detail::simd_reverse_is_safe<T*>::value)
-        {
-            if (num >= 2)
-            {
-                _simd::reverse_simd<sizeof(T)>(ptr, ptr + num);
-                return;
-            }
-        }
-    }
-#endif
-
     // num / 2 swaps; the loop is empty for num < 2
     for (size_t i = 0, half = num / 2; i < half; ++i)
     {
@@ -160,15 +146,6 @@ template <typename IT, VX_REQUIRES(traits::is_iterator<IT>::value)>
 constexpr void reverse(IT first, IT last)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
-
-    if (!VX_IS_CONSTANT_EVALUATED())
-    {
-        if constexpr (detail::simd_reverse_is_safe<IT>::value)
-        {
-            range::reverse(mem::to_address(first), static_cast<size_t>(vx::distance(first, last)));
-            return;
-        }
-    }
 
     // only !=, ++ and -- are required
     while (first != last)
@@ -360,5 +337,4 @@ constexpr IT1 rotate_copy(IT1 dst, IT2 first, IT2 middle, IT2 last)
 }
 
 } // namespace range
-
 } // namespace vx

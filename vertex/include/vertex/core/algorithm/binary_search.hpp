@@ -3,6 +3,7 @@
 #include "vertex/core/functional.hpp"
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/requires.hpp"
+#include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/types.hpp"
 
 namespace vx {
@@ -118,7 +119,7 @@ template <typename T, typename U, typename Compare>
 constexpr equal_range_result<T*> equal_range(T* ptr, size_t n, const U& value, Compare comp)
 {
     T* const lo = range::lower_bound(ptr, n, value, comp);
-    return equal_range_result<T*, T*>(lo, range::upper_bound(lo, n - static_cast<size_t>(lo - ptr), value, comp));
+    return equal_range_result<T*>(lo, range::upper_bound(lo, n - static_cast<size_t>(lo - ptr), value, comp));
 }
 
 template <typename T, typename U>
@@ -131,7 +132,7 @@ template <typename IT, typename U, typename Compare, VX_REQUIRES(traits::is_iter
 constexpr equal_range_result<IT> equal_range(IT first, IT last, const U& value, Compare comp)
 {
     const IT lo = range::lower_bound(first, last, value, comp);
-    return equal_range_result<IT>(lo, range::upper_bound(lo, last, value, comp));
+    return equal_range_result<IT>{ lo, range::upper_bound(lo, last, value, comp) };
 }
 
 template <typename IT, typename U, VX_REQUIRES(traits::is_iterator<IT>::value)>

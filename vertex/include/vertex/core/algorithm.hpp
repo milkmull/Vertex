@@ -1,35 +1,19 @@
 #pragma once
 
-namespace vx {
-
-template <typename T>
-constexpr T max(T a)
-{
-    return a;
-}
-
-template <typename T, typename... Rest>
-constexpr T max(T a, T b, Rest... rest)
-{
-    return max<T>((a < b ? b : a), rest...);
-}
-
-template <typename T>
-constexpr T min(T a)
-{
-    return a;
-}
-
-template <typename T, typename... Rest>
-constexpr T min(T a, T b, Rest... rest)
-{
-    return min<T>((b < a ? b : a), rest...);
-}
-
-template <typename T>
-constexpr T clamp(T value, T lo, T hi)
-{
-    return value < lo ? lo : (hi < value ? hi : value);
-}
-
-} // namespace vx
+#include "vertex/core/algorithm/binary_search.hpp"
+#include "vertex/core/algorithm/compare.hpp"
+#include "vertex/core/algorithm/copy.hpp"
+#include "vertex/core/algorithm/fill.hpp"
+#include "vertex/core/algorithm/find.hpp"
+#include "vertex/core/algorithm/heap.hpp"
+#include "vertex/core/algorithm/lifetime.hpp"
+#include "vertex/core/algorithm/merge.hpp"
+#include "vertex/core/algorithm/minmax.hpp"
+#include "vertex/core/algorithm/numeric.hpp"
+#include "vertex/core/algorithm/partition.hpp"
+#include "vertex/core/algorithm/permutation.hpp"
+#include "vertex/core/algorithm/remove.hpp"
+#include "vertex/core/algorithm/reorder.hpp"
+#include "vertex/core/algorithm/shift.hpp"
+#include "vertex/core/algorithm/sort.hpp"
+#include "vertex/core/algorithm/transform.hpp"

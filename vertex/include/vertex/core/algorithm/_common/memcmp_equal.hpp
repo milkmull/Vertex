@@ -1,14 +1,17 @@
 #pragma once
 
+#include <functional> // std::equal_to
+
 #include "vertex/config/warnings.hpp"
+#include "vertex/core/algorithm/_common/trivial_copy.hpp"
 #include "vertex/core/functional.hpp"
 #include "vertex/core/traits/bool_constant.hpp"
 #include "vertex/core/traits/declval.hpp"
 #include "vertex/core/traits/is_integral.hpp"
 #include "vertex/core/traits/is_same.hpp"
+#include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/traits/make_void.hpp"
 #include "vertex/core/traits/remove_cv.hpp"
-#include "vertex/core/traits/trivial_copy.hpp"
 #include "vertex/core/types.hpp"
 
 namespace vx {

@@ -1,14 +1,16 @@
 #pragma once
 
 #include "vertex/config/cxx_features.hpp"
+#include "vertex/core/algorithm/_common/trivial_copy.hpp"
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/memory.hpp"
 #include "vertex/core/object_lifetime.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/to_address.hpp"
-#include "vertex/core/traits/trivial_copy.hpp"
+#include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/traits/value_type.hpp"
 #include "vertex/core/types.hpp"
+#include "vertex/core/utility.hpp"
 
 namespace vx {
 namespace range {

@@ -15,6 +15,7 @@
 #include "vertex/core/traits/is_pointer.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/traits/remove_cv_ref.hpp"
+#include "vertex/core/utility.hpp"
 
 namespace vx {
 
@@ -430,6 +431,12 @@ using std::rbegin;
 
 using std::crend;
 using std::rend;
+
+//==============================================================================
+// advance
+//==============================================================================
+
+using std::advance;
 
 //==============================================================================
 // distance

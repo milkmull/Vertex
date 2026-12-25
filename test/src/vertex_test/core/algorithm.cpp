@@ -7,7 +7,7 @@
 #include <utility>
 #include <vector>
 
-#include "vertex/core/algorithm/algorithm.hpp"
+#include "vertex/core/algorithm.hpp"
 #include "vertex_test/test.hpp"
 
 namespace rng = vx::range;
@@ -517,8 +517,8 @@ VX_TEST_CASE(test_binary_search_family)
             VX_CHECK(rng::binary_search(p, n, x) == (lo != hi));
 
             const auto r = rng::equal_range(v.begin(), v.end(), x);
-            VX_CHECK(r.first == v.begin() + lo);
-            VX_CHECK(r.second == v.begin() + hi);
+            VX_CHECK(r.lower_bound == v.begin() + lo);
+            VX_CHECK(r.upper_bound == v.begin() + hi);
         }
     }
 }

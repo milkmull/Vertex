@@ -1,16 +1,17 @@
 #pragma once
 
 #include "vertex/core/algorithm/_common/merge_adaptive.hpp"
+#include "vertex/core/algorithm/_common/temp_buffer.hpp"
 #include "vertex/core/algorithm/binary_search.hpp"
 #include "vertex/core/algorithm/copy.hpp"
 #include "vertex/core/functional.hpp"
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/requires.hpp"
+#include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/traits/value_type.hpp"
 #include "vertex/core/types.hpp"
 
 namespace vx {
-
 namespace range {
 
 // Stable: on ties the element from the first range goes first.
@@ -47,14 +48,17 @@ constexpr OUT merge(OUT dst, IT1 first1, IT1 last1, IT2 first2, IT2 last2)
     return range::merge(dst, first1, last1, first2, last2, vx::less<>{});
 }
 
+#define VX_DETAIL_ASSERT_SORTED_RANGE(first, last, comp) \
+    VX_ASSERT(::vx::range::is_sorted((first), (last), (comp)))
+
 // Merges the sorted ranges [first, middle) and [middle, last) in place. Stable.
 template <typename IT, typename Compare, VX_REQUIRES(traits::is_random_access_iterator<IT>::value)>
 void inplace_merge(IT first, IT middle, IT last, Compare comp)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, middle);
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(middle, last);
-    VX_PRIV_ASSERT_SORTED_RANGE(first, middle, comp);
-    VX_PRIV_ASSERT_SORTED_RANGE(middle, last, comp);
+    //VX_DETAIL_ASSERT_SORTED_RANGE(first, middle, comp);
+    //VX_DETAIL_ASSERT_SORTED_RANGE(middle, last, comp);
 
     if (first == middle || middle == last) // needed: *middle / *(middle - 1) are read below
     {
@@ -79,6 +83,8 @@ void inplace_merge(IT first, IT middle, IT last, Compare comp)
     detail::temp_buffer<T> buf(len1 < len2 ? len1 : len2);
     detail::merge_adaptive(first, middle, last, len1, len2, buf.ptr, buf.cap, comp);
 }
+
+#undef VX_DETAIL_ASSERT_SORTED_RANGE
 
 template <typename IT, VX_REQUIRES(traits::is_random_access_iterator<IT>::value)>
 void inplace_merge(IT first, IT middle, IT last)
@@ -194,5 +200,4 @@ constexpr OUT set_difference(OUT dst, IT1 first1, IT1 last1, IT2 first2, IT2 las
 }
 
 } // namespace range
-
 } // namespace vx

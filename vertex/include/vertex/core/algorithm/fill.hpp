@@ -1,23 +1,23 @@
 #pragma once
 
 #include "vertex/config/cxx_features.hpp"
+#include "vertex/core/algorithm/_common/memset_fill.hpp"
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/memory.hpp"
 #include "vertex/core/object_lifetime.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/to_address.hpp"
+#include "vertex/core/traits/bool_constant.hpp"
 #include "vertex/core/traits/integral_constant.hpp"
 #include "vertex/core/traits/is_floating_point.hpp"
 #include "vertex/core/traits/is_member_pointer.hpp"
 #include "vertex/core/traits/is_same.hpp"
 #include "vertex/core/traits/is_scalar.hpp"
-#include "vertex/core/traits/memset_fill.hpp"
+#include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/types.hpp"
 
 namespace vx {
-
 namespace range {
-
 namespace detail {
 
 //=========================================================================
