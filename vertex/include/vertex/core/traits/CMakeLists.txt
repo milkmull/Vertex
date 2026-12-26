@@ -188,6 +188,7 @@ set(VX_CORE_TRAITS_HEADER_FILES
     #----------------------------------------------------------------
     "${CMAKE_CURRENT_SOURCE_DIR}/value_type.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/iterator_traits.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/reference_traits.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/range_traits.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/size_data.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/is_character_iterator.hpp"
