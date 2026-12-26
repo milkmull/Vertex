@@ -19,10 +19,15 @@ struct three_bytes
     char data[3];
 };
 
+VX_WARNING_PUSH()
+VX_WARNING_DISABLE_MSVC(4324) // padding added from explicit alignment
+
 struct alignas(32) over32
 {
     char data[40];
 };
+
+VX_WARNING_POP()
 
 template <typename T, size_t A = alignof(T)>
 using alloc = mem::aligned_allocator<T, A>;

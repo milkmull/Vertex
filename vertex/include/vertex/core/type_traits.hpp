@@ -196,6 +196,7 @@
 #include "vertex/core/traits/decay.hpp"
 #include "vertex/core/traits/invoke_result.hpp"
 #include "vertex/core/traits/underlying_type.hpp"
+#include "vertex/core/traits/unwrap_enum.hpp"
 
 //=============================================================================
 // Container
