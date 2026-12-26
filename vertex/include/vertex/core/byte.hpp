@@ -1,6 +1,8 @@
 #pragma once
 
 #include "vertex/config/cxx_features.hpp"
+#include "vertex/core/requires.hpp"
+#include "vertex/core/traits/is_integral.hpp"
 
 #if VX_HAVE_STD_BYTE
 
@@ -9,13 +11,11 @@
 namespace vx {
 
 using std::byte;
+using std::to_integer;
 
 } // namespace vx
 
 #else
-
-    #include "vertex/core/requires.hpp"
-    #include "vertex/core/traits/is_integral.hpp"
 
 namespace vx {
 
@@ -66,9 +66,27 @@ inline byte& operator^=(byte& lhs, byte rhs) noexcept
 }
 
 template <typename I, VX_REQUIRES(traits::is_integral<I>::value)>
-inline constexpr I to_byte(I value) noexcept
+inline constexpr byte operator<<(byte b, I shift) noexcept
 {
-    return static_cast<byte>(value);
+    return static_cast<byte>(static_cast<unsigned char>(static_cast<unsigned int>(b) << shift));
+}
+
+template <typename I, VX_REQUIRES(traits::is_integral<I>::value)>
+inline constexpr byte operator>>(byte b, I shift) noexcept
+{
+    return static_cast<byte>(static_cast<unsigned char>(static_cast<unsigned int>(b) >> shift));
+}
+
+template <typename I, VX_REQUIRES(traits::is_integral<I>::value)>
+inline byte& operator<<=(byte& b, I shift) noexcept
+{
+    return b = b << shift;
+}
+
+template <typename I, VX_REQUIRES(traits::is_integral<I>::value)>
+inline byte& operator>>=(byte& b, I shift) noexcept
+{
+    return b = b >> shift;
 }
 
 template <typename I, VX_REQUIRES(traits::is_integral<I>::value)>
@@ -80,3 +98,14 @@ inline constexpr I to_integer(byte value) noexcept
 } // namespace vx
 
 #endif
+
+namespace vx {
+
+// Not part of std, so it is provided for both implementations.
+template <typename I, VX_REQUIRES(traits::is_integral<I>::value)>
+inline constexpr byte to_byte(I value) noexcept
+{
+    return static_cast<byte>(static_cast<unsigned char>(value));
+}
+
+} // namespace vx
