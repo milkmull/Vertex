@@ -22,7 +22,7 @@ VX_DETAIL_BIT_CAST_CONSTEXPR float copy_sign(float mag, float sgn) noexcept
     }
     else
     {
-        return detail::math_ops::copysignf(mag, sgn);
+        return detail::math_ops::copysign_f(mag, sgn);
     }
 }
 
@@ -38,7 +38,7 @@ VX_DETAIL_BIT_CAST_CONSTEXPR double copy_sign(double mag, double sgn) noexcept
     }
     else
     {
-        return detail::math_ops::copysignd(mag, sgn);
+        return detail::math_ops::copysign_d(mag, sgn);
     }
 }
 

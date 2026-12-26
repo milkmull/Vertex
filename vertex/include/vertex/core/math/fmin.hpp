@@ -16,7 +16,7 @@ constexpr float fmin(float x, float y) noexcept
         return (x != x) ? y : ((y != y) ? x : ((y < x) ? y : x));
     }
 
-    return detail::math_ops::minf(x, y);
+    return detail::math_ops::min_f(x, y);
 }
 
 constexpr double fmin(double x, double y) noexcept
@@ -26,7 +26,7 @@ constexpr double fmin(double x, double y) noexcept
         return (x != x) ? y : ((y != y) ? x : ((y < x) ? y : x));
     }
 
-    return detail::math_ops::mind(x, y);
+    return detail::math_ops::min_d(x, y);
 }
 
 template <typename A, typename B, VX_REQUIRES(detail::is_mixed<A, B>::value)>

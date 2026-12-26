@@ -17,7 +17,7 @@ VX_DETAIL_BIT_CAST_CONSTEXPR bool signbit(float x) noexcept
     }
     else
     {
-        return detail::math_ops::signbitf(x);
+        return detail::math_ops::signbit_f(x);
     }
 }
 
@@ -29,7 +29,7 @@ VX_DETAIL_BIT_CAST_CONSTEXPR bool signbit(double x) noexcept
     }
     else
     {
-        return detail::math_ops::signbitd(x);
+        return detail::math_ops::signbit_d(x);
     }
 }
 

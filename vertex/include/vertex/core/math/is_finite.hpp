@@ -17,7 +17,7 @@ VX_DETAIL_BIT_CAST_CONSTEXPR bool is_finite(float x) noexcept
     }
     else
     {
-        return detail::math_ops::isfinitef(x);
+        return detail::math_ops::isfinite_f(x);
     }
 }
 
@@ -29,7 +29,7 @@ VX_DETAIL_BIT_CAST_CONSTEXPR bool is_finite(double x) noexcept
     }
     else
     {
-        return detail::math_ops::isfinited(x);
+        return detail::math_ops::isfinite_d(x);
     }
 }
 

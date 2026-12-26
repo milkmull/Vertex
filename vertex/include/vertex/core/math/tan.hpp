@@ -9,18 +9,18 @@ namespace math {
 
 inline float tan(float x) noexcept
 {
-    return detail::math_ops::tanf(x);
+    return detail::math_ops::tan_f(x);
 }
 
 inline double tan(double x) noexcept
 {
-    return detail::math_ops::tand(x);
+    return detail::math_ops::tan_d(x);
 }
 
 template <typename I, VX_REQUIRES(traits::is_integral<I>::value)>
 inline double tan(I x) noexcept
 {
-    return detail::math_ops::tand(static_cast<double>(x));
+    return detail::math_ops::tan_d(static_cast<double>(x));
 }
 
 } // namespace math

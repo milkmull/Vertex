@@ -9,12 +9,12 @@ namespace math {
 
 inline float fma(float x, float y, float z) noexcept
 {
-    return detail::math_ops::fmaf(x, y, z);
+    return detail::math_ops::fma_f(x, y, z);
 }
 
 inline double fma(double x, double y, double z) noexcept
 {
-    return detail::math_ops::fmad(x, y, z);
+    return detail::math_ops::fma_d(x, y, z);
 }
 
 template <typename A,

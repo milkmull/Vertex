@@ -12,7 +12,7 @@ struct math_ops_msvc : public Base
 {
 #if defined(VX_DETAIL_MATH_MSVC_CEILF)
 
-    static float ceilf(float x) noexcept
+    static float ceil_f(float x) noexcept
     {
         return VX_DETAIL_MATH_MSVC_CEILF(x);
     }
@@ -21,7 +21,7 @@ struct math_ops_msvc : public Base
 
 #if defined(VX_DETAIL_MATH_MSVC_CEILD)
 
-    static double ceild(double x) noexcept
+    static double ceil_d(double x) noexcept
     {
         return VX_DETAIL_MATH_MSVC_CEILD(x);
     }
@@ -30,7 +30,7 @@ struct math_ops_msvc : public Base
 
 #if defined(VX_DETAIL_MATH_MSVC_FLOORF)
 
-    static float floorf(float x) noexcept
+    static float floor_f(float x) noexcept
     {
         return VX_DETAIL_MATH_MSVC_FLOORF(x);
     }
@@ -39,7 +39,7 @@ struct math_ops_msvc : public Base
 
 #if defined(VX_DETAIL_MATH_MSVC_FLOORD)
 
-    static double floord(double x) noexcept
+    static double floor_d(double x) noexcept
     {
         return VX_DETAIL_MATH_MSVC_FLOORD(x);
     }
@@ -48,7 +48,7 @@ struct math_ops_msvc : public Base
 
 #if defined(VX_DETAIL_MATH_MSVC_TRUNCF)
 
-    static float truncf(float x) noexcept
+    static float trunc_f(float x) noexcept
     {
         return VX_DETAIL_MATH_MSVC_TRUNCF(x);
     }
@@ -57,7 +57,7 @@ struct math_ops_msvc : public Base
 
 #if defined(VX_DETAIL_MATH_MSVC_TRUNCD)
 
-    static double truncd(double x) noexcept
+    static double trunc_d(double x) noexcept
     {
         return VX_DETAIL_MATH_MSVC_TRUNCD(x);
     }
@@ -66,7 +66,7 @@ struct math_ops_msvc : public Base
 
 #if defined(VX_DETAIL_MATH_MSVC_ROUNDF)
 
-    static float roundf(float x) noexcept
+    static float round_f(float x) noexcept
     {
         return VX_DETAIL_MATH_MSVC_ROUNDF(x);
     }
@@ -75,7 +75,7 @@ struct math_ops_msvc : public Base
 
 #if defined(VX_DETAIL_MATH_MSVC_ROUNDD)
 
-    static double roundd(double x) noexcept
+    static double round_d(double x) noexcept
     {
         return VX_DETAIL_MATH_MSVC_ROUNDD(x);
     }
@@ -84,7 +84,7 @@ struct math_ops_msvc : public Base
 
 #if defined(VX_DETAIL_MATH_MSVC_COPYSIGNF)
 
-    static float copysignf(float x, float y) noexcept
+    static float copysign_f(float x, float y) noexcept
     {
         return VX_DETAIL_MATH_MSVC_COPYSIGNF(x, y);
     }
@@ -93,7 +93,7 @@ struct math_ops_msvc : public Base
 
 #if defined(VX_DETAIL_MATH_MSVC_COPYSIGND)
 
-    static double copysignd(double x, double y) noexcept
+    static double copysign_d(double x, double y) noexcept
     {
         return VX_DETAIL_MATH_MSVC_COPYSIGND(x, y);
     }

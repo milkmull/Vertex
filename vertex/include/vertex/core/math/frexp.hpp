@@ -9,18 +9,18 @@ namespace math {
 
 inline float frexp(float x, int* exp) noexcept
 {
-    return detail::math_ops::frexpf(x, exp);
+    return detail::math_ops::frexp_f(x, exp);
 }
 
 inline double frexp(double x, int* exp) noexcept
 {
-    return detail::math_ops::frexpd(x, exp);
+    return detail::math_ops::frexp_d(x, exp);
 }
 
 template <typename I, VX_REQUIRES(traits::is_integral<I>::value)>
 inline double frexp(I x, int* exp) noexcept
 {
-    return detail::math_ops::frexpd(static_cast<double>(x), exp);
+    return detail::math_ops::frexp_d(static_cast<double>(x), exp);
 }
 
 } // namespace math

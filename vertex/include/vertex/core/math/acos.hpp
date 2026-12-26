@@ -9,18 +9,18 @@ namespace math {
 
 inline float acos(float x) noexcept
 {
-    return detail::math_ops::acosf(x);
+    return detail::math_ops::acos_f(x);
 }
 
 inline double acos(double x) noexcept
 {
-    return detail::math_ops::acosd(x);
+    return detail::math_ops::acos_d(x);
 }
 
 template <typename I, VX_REQUIRES(traits::is_integral<I>::value)>
 inline double acos(I x) noexcept
 {
-    return detail::math_ops::acosd(static_cast<double>(x));
+    return detail::math_ops::acos_d(static_cast<double>(x));
 }
 
 } // namespace math

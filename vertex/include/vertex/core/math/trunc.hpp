@@ -9,18 +9,18 @@ namespace math {
 
 inline float trunc(float x) noexcept
 {
-    return detail::math_ops::truncf(x);
+    return detail::math_ops::trunc_f(x);
 }
 
 inline double trunc(double x) noexcept
 {
-    return detail::math_ops::truncd(x);
+    return detail::math_ops::trunc_d(x);
 }
 
 template <typename I, VX_REQUIRES(traits::is_integral<I>::value)>
 inline double trunc(I x) noexcept
 {
-    return detail::math_ops::truncd(static_cast<double>(x));
+    return detail::math_ops::trunc_d(static_cast<double>(x));
 }
 
 } // namespace math

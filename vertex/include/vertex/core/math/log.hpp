@@ -9,18 +9,18 @@ namespace math {
 
 inline float log(float x) noexcept
 {
-    return detail::math_ops::logf(x);
+    return detail::math_ops::log_f(x);
 }
 
 inline double log(double x) noexcept
 {
-    return detail::math_ops::logd(x);
+    return detail::math_ops::log_d(x);
 }
 
 template <typename I, VX_REQUIRES(traits::is_integral<I>::value)>
 inline double log(I x) noexcept
 {
-    return detail::math_ops::logd(static_cast<double>(x));
+    return detail::math_ops::log_d(static_cast<double>(x));
 }
 
 } // namespace math

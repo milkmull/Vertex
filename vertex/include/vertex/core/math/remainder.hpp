@@ -9,12 +9,12 @@ namespace math {
 
 inline float remainder(float x, float y) noexcept
 {
-    return detail::math_ops::remainderf(x, y);
+    return detail::math_ops::remainder_f(x, y);
 }
 
 inline double remainder(double x, double y) noexcept
 {
-    return detail::math_ops::remainderd(x, y);
+    return detail::math_ops::remainder_d(x, y);
 }
 
 template <typename A, typename B, VX_REQUIRES(detail::is_mixed<A, B>::value)>

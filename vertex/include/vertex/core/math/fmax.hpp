@@ -16,7 +16,7 @@ constexpr float fmax(float x, float y) noexcept
         return (x != x) ? y : ((y != y) ? x : ((x < y) ? y : x));
     }
 
-    return detail::math_ops::maxf(x, y);
+    return detail::math_ops::max_f(x, y);
 }
 
 constexpr double fmax(double x, double y) noexcept
@@ -26,7 +26,7 @@ constexpr double fmax(double x, double y) noexcept
         return (x != x) ? y : ((y != y) ? x : ((x < y) ? y : x));
     }
 
-    return detail::math_ops::maxd(x, y);
+    return detail::math_ops::max_d(x, y);
 }
 
 template <typename A, typename B, VX_REQUIRES(detail::is_mixed<A, B>::value)>

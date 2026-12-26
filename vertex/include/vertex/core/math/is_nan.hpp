@@ -17,7 +17,7 @@ VX_DETAIL_BIT_CAST_CONSTEXPR bool is_nan(float x) noexcept
     }
     else
     {
-        return detail::math_ops::isnanf(x);
+        return detail::math_ops::isnan_f(x);
     }
 }
 
@@ -29,7 +29,7 @@ VX_DETAIL_BIT_CAST_CONSTEXPR bool is_nan(double x) noexcept
     }
     else
     {
-        return detail::math_ops::isnand(x);
+        return detail::math_ops::isnan_d(x);
     }
 }
 

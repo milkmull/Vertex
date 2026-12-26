@@ -9,18 +9,18 @@ namespace math {
 
 inline float atan(float x) noexcept
 {
-    return detail::math_ops::atanf(x);
+    return detail::math_ops::atan_f(x);
 }
 
 inline double atan(double x) noexcept
 {
-    return detail::math_ops::atand(x);
+    return detail::math_ops::atan_d(x);
 }
 
 template <typename I, VX_REQUIRES(traits::is_integral<I>::value)>
 inline double atan(I x) noexcept
 {
-    return detail::math_ops::atand(static_cast<double>(x));
+    return detail::math_ops::atan_d(static_cast<double>(x));
 }
 
 } // namespace math

@@ -9,18 +9,18 @@ namespace math {
 
 inline float ceil(float x) noexcept
 {
-    return detail::math_ops::ceilf(x);
+    return detail::math_ops::ceil_f(x);
 }
 
 inline double ceil(double x) noexcept
 {
-    return detail::math_ops::ceild(x);
+    return detail::math_ops::ceil_d(x);
 }
 
 template <typename I, VX_REQUIRES(traits::is_integral<I>::value)>
 inline double ceil(I x) noexcept
 {
-    return detail::math_ops::ceild(static_cast<double>(x));
+    return detail::math_ops::ceil_d(static_cast<double>(x));
 }
 
 } // namespace math

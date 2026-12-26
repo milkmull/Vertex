@@ -17,7 +17,7 @@ VX_DETAIL_BIT_CAST_CONSTEXPR bool is_inf(float x) noexcept
     }
     else
     {
-        return detail::math_ops::isinff(x);
+        return detail::math_ops::isinf_f(x);
     }
 }
 
@@ -29,7 +29,7 @@ VX_DETAIL_BIT_CAST_CONSTEXPR bool is_inf(double x) noexcept
     }
     else
     {
-        return detail::math_ops::isinfd(x);
+        return detail::math_ops::isinf_d(x);
     }
 }
 

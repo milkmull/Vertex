@@ -16,7 +16,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ABSF)
 
-    static float absf(float x) noexcept
+    static float abs_f(float x) noexcept
     {
         return VX_DETAIL_MATH_GCC_ABSF(x);
     }
@@ -25,7 +25,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ABSD)
 
-    static double absd(double x) noexcept
+    static double abs_d(double x) noexcept
     {
         return VX_DETAIL_MATH_GCC_ABSD(x);
     }
@@ -34,7 +34,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_FMODF)
 
-    static float fmodf(float x, float y) noexcept
+    static float fmod_f(float x, float y) noexcept
     {
         return VX_DETAIL_MATH_GCC_FMODF(x, y);
     }
@@ -43,7 +43,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_FMODD)
 
-    static double fmodd(double x, double y) noexcept
+    static double fmod_d(double x, double y) noexcept
     {
         return VX_DETAIL_MATH_GCC_FMODD(x, y);
     }
@@ -52,7 +52,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_REMAINDERF)
 
-    static float remainderf(float x, float y) noexcept
+    static float remainder_f(float x, float y) noexcept
     {
         return VX_DETAIL_MATH_GCC_REMAINDERF(x, y);
     }
@@ -61,7 +61,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_REMAINDERD)
 
-    static double remainderd(double x, double y) noexcept
+    static double remainder_d(double x, double y) noexcept
     {
         return VX_DETAIL_MATH_GCC_REMAINDERD(x, y);
     }
@@ -70,7 +70,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_FMAF)
 
-    static float fmaf(float x, float y, float z) noexcept
+    static float fma_f(float x, float y, float z) noexcept
     {
         return VX_DETAIL_MATH_GCC_FMAF(x, y, z);
     }
@@ -79,7 +79,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_FMAD)
 
-    static double fmad(double x, double y, double z) noexcept
+    static double fma_d(double x, double y, double z) noexcept
     {
         return VX_DETAIL_MATH_GCC_FMAD(x, y, z);
     }
@@ -88,7 +88,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_MAXF)
 
-    static float maxf(float x, float y) noexcept
+    static float max_f(float x, float y) noexcept
     {
         return VX_DETAIL_MATH_GCC_MAXF(x, y);
     }
@@ -97,7 +97,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_MAXD)
 
-    static double maxd(double x, double y) noexcept
+    static double max_d(double x, double y) noexcept
     {
         return VX_DETAIL_MATH_GCC_MAXD(x, y);
     }
@@ -106,7 +106,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_MINF)
 
-    static float minf(float x, float y) noexcept
+    static float min_f(float x, float y) noexcept
     {
         return VX_DETAIL_MATH_GCC_MINF(x, y);
     }
@@ -115,7 +115,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_MIND)
 
-    static double mind(double x, double y) noexcept
+    static double min_d(double x, double y) noexcept
     {
         return VX_DETAIL_MATH_GCC_MIND(x, y);
     }
@@ -124,7 +124,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_COPYSIGNF)
 
-    static float copysignf(float x, float y) noexcept
+    static float copysign_f(float x, float y) noexcept
     {
         return VX_DETAIL_MATH_GCC_COPYSIGNF(x, y);
     }
@@ -133,7 +133,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_COPYSIGND)
 
-    static double copysignd(double x, double y) noexcept
+    static double copysign_d(double x, double y) noexcept
     {
         return VX_DETAIL_MATH_GCC_COPYSIGND(x, y);
     }
@@ -146,7 +146,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_EXPF)
 
-    static float expf(float x) noexcept
+    static float exp_f(float x) noexcept
     {
         return VX_DETAIL_MATH_GCC_EXPF(x);
     }
@@ -155,7 +155,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_EXPD)
 
-    static double expd(double x) noexcept
+    static double exp_d(double x) noexcept
     {
         return VX_DETAIL_MATH_GCC_EXPD(x);
     }
@@ -164,7 +164,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_EXP2F)
 
-    static float exp2f(float x) noexcept
+    static float exp2_f(float x) noexcept
     {
         return VX_DETAIL_MATH_GCC_EXP2F(x);
     }
@@ -173,7 +173,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_EXP2D)
 
-    static double exp2d(double x) noexcept
+    static double exp2_d(double x) noexcept
     {
         return VX_DETAIL_MATH_GCC_EXP2D(x);
     }
@@ -182,7 +182,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_EXPM1F)
 
-    static float expm1f(float x) noexcept
+    static float expm1_f(float x) noexcept
     {
         return VX_DETAIL_MATH_GCC_EXPM1F(x);
     }
@@ -191,7 +191,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_EXPM1D)
 
-    static double expm1d(double x) noexcept
+    static double expm1_d(double x) noexcept
     {
         return VX_DETAIL_MATH_GCC_EXPM1D(x);
     }
@@ -200,7 +200,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_LOGF)
 
-    static float logf(float x) noexcept
+    static float log_f(float x) noexcept
     {
         return VX_DETAIL_MATH_GCC_LOGF(x);
     }
@@ -209,7 +209,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_LOGD)
 
-    static double logd(double x) noexcept
+    static double log_d(double x) noexcept
     {
         return VX_DETAIL_MATH_GCC_LOGD(x);
     }
@@ -218,7 +218,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_LOG2F)
 
-    static float log2f(float x) noexcept
+    static float log2_f(float x) noexcept
     {
         return VX_DETAIL_MATH_GCC_LOG2F(x);
     }
@@ -227,7 +227,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_LOG2D)
 
-    static double log2d(double x) noexcept
+    static double log2_d(double x) noexcept
     {
         return VX_DETAIL_MATH_GCC_LOG2D(x);
     }
@@ -236,7 +236,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_LOG10F)
 
-    static float log10f(float x) noexcept
+    static float log10_f(float x) noexcept
     {
         return VX_DETAIL_MATH_GCC_LOG10F(x);
     }
@@ -245,7 +245,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_LOG10D)
 
-    static double log10d(double x) noexcept
+    static double log10_d(double x) noexcept
     {
         return VX_DETAIL_MATH_GCC_LOG10D(x);
     }
@@ -254,7 +254,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_LOG1PF)
 
-    static float log1pf(float x) noexcept
+    static float log1p_f(float x) noexcept
     {
         return VX_DETAIL_MATH_GCC_LOG1PF(x);
     }
@@ -263,7 +263,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_LOG1PD)
 
-    static double log1pd(double x) noexcept
+    static double log1p_d(double x) noexcept
     {
         return VX_DETAIL_MATH_GCC_LOG1PD(x);
     }
@@ -276,7 +276,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_POWF)
 
-    static float powf(float x, float y) noexcept
+    static float pow_f(float x, float y) noexcept
     {
         return VX_DETAIL_MATH_GCC_POWF(x, y);
     }
@@ -285,7 +285,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_POWD)
 
-    static double powd(double x, double y) noexcept
+    static double pow_d(double x, double y) noexcept
     {
         return VX_DETAIL_MATH_GCC_POWD(x, y);
     }
@@ -294,7 +294,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_SQRTF)
 
-    static float sqrtf(float x) noexcept
+    static float sqrt_f(float x) noexcept
     {
         return VX_DETAIL_MATH_GCC_SQRTF(x);
     }
@@ -303,7 +303,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_SQRTD)
 
-    static double sqrtd(double x) noexcept
+    static double sqrt_d(double x) noexcept
     {
         return VX_DETAIL_MATH_GCC_SQRTD(x);
     }
@@ -312,7 +312,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_CBRTF)
 
-    static float cbrtf(float x) noexcept
+    static float cbrt_f(float x) noexcept
     {
         return VX_DETAIL_MATH_GCC_CBRTF(x);
     }
@@ -321,7 +321,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_CBRTD)
 
-    static double cbrtd(double x) noexcept
+    static double cbrt_d(double x) noexcept
     {
         return VX_DETAIL_MATH_GCC_CBRTD(x);
     }
@@ -330,7 +330,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_HYPOTF)
 
-    static float hypotf(float x, float y) noexcept
+    static float hypot_f(float x, float y) noexcept
     {
         return VX_DETAIL_MATH_GCC_HYPOTF(x, y);
     }
@@ -339,7 +339,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_HYPOTD)
 
-    static double hypotd(double x, double y) noexcept
+    static double hypot_d(double x, double y) noexcept
     {
         return VX_DETAIL_MATH_GCC_HYPOTD(x, y);
     }
@@ -352,7 +352,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_SINF)
 
-    static float sinf(float x) noexcept
+    static float sin_f(float x) noexcept
     {
         return VX_DETAIL_MATH_GCC_SINF(x);
     }
@@ -361,7 +361,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_SIND)
 
-    static double sind(double x) noexcept
+    static double sin_d(double x) noexcept
     {
         return VX_DETAIL_MATH_GCC_SIND(x);
     }
@@ -370,7 +370,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_COSF)
 
-    static float cosf(float x) noexcept
+    static float cos_f(float x) noexcept
     {
         return VX_DETAIL_MATH_GCC_COSF(x);
     }
@@ -379,7 +379,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_COSD)
 
-    static double cosd(double x) noexcept
+    static double cos_d(double x) noexcept
     {
         return VX_DETAIL_MATH_GCC_COSD(x);
     }
@@ -388,7 +388,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_TANF)
 
-    static float tanf(float x) noexcept
+    static float tan_f(float x) noexcept
     {
         return VX_DETAIL_MATH_GCC_TANF(x);
     }
@@ -397,7 +397,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_TAND)
 
-    static double tand(double x) noexcept
+    static double tan_d(double x) noexcept
     {
         return VX_DETAIL_MATH_GCC_TAND(x);
     }
@@ -406,7 +406,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ASINF)
 
-    static float asinf(float x) noexcept
+    static float asin_f(float x) noexcept
     {
         return VX_DETAIL_MATH_GCC_ASINF(x);
     }
@@ -415,7 +415,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ASIND)
 
-    static double asind(double x) noexcept
+    static double asin_d(double x) noexcept
     {
         return VX_DETAIL_MATH_GCC_ASIND(x);
     }
@@ -424,7 +424,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ACOSF)
 
-    static float acosf(float x) noexcept
+    static float acos_f(float x) noexcept
     {
         return VX_DETAIL_MATH_GCC_ACOSF(x);
     }
@@ -433,7 +433,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ACOSD)
 
-    static double acosd(double x) noexcept
+    static double acos_d(double x) noexcept
     {
         return VX_DETAIL_MATH_GCC_ACOSD(x);
     }
@@ -442,7 +442,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ATANF)
 
-    static float atanf(float x) noexcept
+    static float atan_f(float x) noexcept
     {
         return VX_DETAIL_MATH_GCC_ATANF(x);
     }
@@ -451,7 +451,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ATAND)
 
-    static double atand(double x) noexcept
+    static double atan_d(double x) noexcept
     {
         return VX_DETAIL_MATH_GCC_ATAND(x);
     }
@@ -460,7 +460,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ATAN2F)
 
-    static float atan2f(float x, float y) noexcept
+    static float atan2_f(float x, float y) noexcept
     {
         return VX_DETAIL_MATH_GCC_ATAN2F(x, y);
     }
@@ -469,7 +469,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ATAN2D)
 
-    static double atan2d(double x, double y) noexcept
+    static double atan2_d(double x, double y) noexcept
     {
         return VX_DETAIL_MATH_GCC_ATAN2D(x, y);
     }
@@ -482,7 +482,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_SINHF)
 
-    static float sinhf(float x) noexcept
+    static float sinh_f(float x) noexcept
     {
         return VX_DETAIL_MATH_GCC_SINHF(x);
     }
@@ -491,7 +491,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_SINHD)
 
-    static double sinhd(double x) noexcept
+    static double sinh_d(double x) noexcept
     {
         return VX_DETAIL_MATH_GCC_SINHD(x);
     }
@@ -500,7 +500,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_COSHF)
 
-    static float coshf(float x) noexcept
+    static float cosh_f(float x) noexcept
     {
         return VX_DETAIL_MATH_GCC_COSHF(x);
     }
@@ -509,7 +509,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_COSHD)
 
-    static double coshd(double x) noexcept
+    static double cosh_d(double x) noexcept
     {
         return VX_DETAIL_MATH_GCC_COSHD(x);
     }
@@ -518,7 +518,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_TANHF)
 
-    static float tanhf(float x) noexcept
+    static float tanh_f(float x) noexcept
     {
         return VX_DETAIL_MATH_GCC_TANHF(x);
     }
@@ -527,7 +527,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_TANHD)
 
-    static double tanhd(double x) noexcept
+    static double tanh_d(double x) noexcept
     {
         return VX_DETAIL_MATH_GCC_TANHD(x);
     }
@@ -536,7 +536,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ASINHF)
 
-    static float asinhf(float x) noexcept
+    static float asinh_f(float x) noexcept
     {
         return VX_DETAIL_MATH_GCC_ASINHF(x);
     }
@@ -545,7 +545,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ASINHD)
 
-    static double asinhd(double x) noexcept
+    static double asinh_d(double x) noexcept
     {
         return VX_DETAIL_MATH_GCC_ASINHD(x);
     }
@@ -554,7 +554,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ACOSHF)
 
-    static float acoshf(float x) noexcept
+    static float acosh_f(float x) noexcept
     {
         return VX_DETAIL_MATH_GCC_ACOSHF(x);
     }
@@ -563,7 +563,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ACOSHD)
 
-    static double acoshd(double x) noexcept
+    static double acosh_d(double x) noexcept
     {
         return VX_DETAIL_MATH_GCC_ACOSHD(x);
     }
@@ -572,7 +572,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ATANHF)
 
-    static float atanhf(float x) noexcept
+    static float atanh_f(float x) noexcept
     {
         return VX_DETAIL_MATH_GCC_ATANHF(x);
     }
@@ -581,7 +581,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ATANHD)
 
-    static double atanhd(double x) noexcept
+    static double atanh_d(double x) noexcept
     {
         return VX_DETAIL_MATH_GCC_ATANHD(x);
     }
@@ -594,7 +594,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_CEILF)
 
-    static float ceilf(float x) noexcept
+    static float ceil_f(float x) noexcept
     {
         return VX_DETAIL_MATH_GCC_CEILF(x);
     }
@@ -603,7 +603,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_CEILD)
 
-    static double ceild(double x) noexcept
+    static double ceil_d(double x) noexcept
     {
         return VX_DETAIL_MATH_GCC_CEILD(x);
     }
@@ -612,7 +612,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_FLOORF)
 
-    static float floorf(float x) noexcept
+    static float floor_f(float x) noexcept
     {
         return VX_DETAIL_MATH_GCC_FLOORF(x);
     }
@@ -621,7 +621,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_FLOORD)
 
-    static double floord(double x) noexcept
+    static double floor_d(double x) noexcept
     {
         return VX_DETAIL_MATH_GCC_FLOORD(x);
     }
@@ -630,7 +630,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_TRUNCF)
 
-    static float truncf(float x) noexcept
+    static float trunc_f(float x) noexcept
     {
         return VX_DETAIL_MATH_GCC_TRUNCF(x);
     }
@@ -639,7 +639,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_TRUNCD)
 
-    static double truncd(double x) noexcept
+    static double trunc_d(double x) noexcept
     {
         return VX_DETAIL_MATH_GCC_TRUNCD(x);
     }
@@ -648,7 +648,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ROUNDF)
 
-    static float roundf(float x) noexcept
+    static float round_f(float x) noexcept
     {
         return VX_DETAIL_MATH_GCC_ROUNDF(x);
     }
@@ -657,7 +657,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ROUNDD)
 
-    static double roundd(double x) noexcept
+    static double round_d(double x) noexcept
     {
         return VX_DETAIL_MATH_GCC_ROUNDD(x);
     }
@@ -670,7 +670,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_FREXPF)
 
-    static float frexpf(float x, int* exp) noexcept
+    static float frexp_f(float x, int* exp) noexcept
     {
         return VX_DETAIL_MATH_GCC_FREXPF(x, exp);
     }
@@ -679,7 +679,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_FREXPD)
 
-    static double frexpd(double x, int* exp) noexcept
+    static double frexp_d(double x, int* exp) noexcept
     {
         return VX_DETAIL_MATH_GCC_FREXPD(x, exp);
     }
@@ -688,7 +688,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_LDEXPF)
 
-    static float ldexpf(float x, int exp) noexcept
+    static float ldexp_f(float x, int exp) noexcept
     {
         return VX_DETAIL_MATH_GCC_LDEXPF(x, exp);
     }
@@ -697,7 +697,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_LDEXPD)
 
-    static double ldexpd(double x, int exp) noexcept
+    static double ldexp_d(double x, int exp) noexcept
     {
         return VX_DETAIL_MATH_GCC_LDEXPD(x, exp);
     }
@@ -706,7 +706,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_MODFF)
 
-    static float modff(float x, float* iptr) noexcept
+    static float modf_f(float x, float* iptr) noexcept
     {
         return VX_DETAIL_MATH_GCC_MODFF(x, iptr);
     }
@@ -715,7 +715,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_MODFD)
 
-    static double modfd(double x, double* iptr) noexcept
+    static double modf_d(double x, double* iptr) noexcept
     {
         return VX_DETAIL_MATH_GCC_MODFD(x, iptr);
     }
@@ -728,7 +728,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ISINFF)
 
-    static bool isinff(float x) noexcept
+    static bool isinf_f(float x) noexcept
     {
         return VX_DETAIL_MATH_GCC_ISINFF(x);
     }
@@ -737,7 +737,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ISINFD)
 
-    static bool isinfd(double x) noexcept
+    static bool isinf_d(double x) noexcept
     {
         return VX_DETAIL_MATH_GCC_ISINFD(x);
     }
@@ -746,7 +746,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ISFINITEF)
 
-    static bool isfinitef(float x) noexcept
+    static bool isfinite_f(float x) noexcept
     {
         return VX_DETAIL_MATH_GCC_ISFINITEF(x);
     }
@@ -755,7 +755,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ISFINITED)
 
-    static bool isfinited(double x) noexcept
+    static bool isfinite_d(double x) noexcept
     {
         return VX_DETAIL_MATH_GCC_ISFINITED(x);
     }
@@ -764,7 +764,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ISNANF)
 
-    static bool isnanf(float x) noexcept
+    static bool isnan_f(float x) noexcept
     {
         return VX_DETAIL_MATH_GCC_ISNANF(x);
     }
@@ -773,7 +773,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ISNAND)
 
-    static bool isnand(double x) noexcept
+    static bool isnan_d(double x) noexcept
     {
         return VX_DETAIL_MATH_GCC_ISNAND(x);
     }
@@ -782,7 +782,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_SIGNBITF)
 
-    static bool signbitf(float x) noexcept
+    static bool signbit_f(float x) noexcept
     {
         return VX_DETAIL_MATH_GCC_SIGNBITF(x);
     }
@@ -791,7 +791,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_SIGNBITD)
 
-    static bool signbitd(double x) noexcept
+    static bool signbit_d(double x) noexcept
     {
         return VX_DETAIL_MATH_GCC_SIGNBITD(x);
     }
@@ -804,7 +804,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ISGREATERF)
 
-    static bool isgreaterf(float x, float y) noexcept
+    static bool isgreater_f(float x, float y) noexcept
     {
         return VX_DETAIL_MATH_GCC_ISGREATERF(x, y);
     }
@@ -813,7 +813,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ISGREATERD)
 
-    static bool isgreaterd(double x, double y) noexcept
+    static bool isgreater_d(double x, double y) noexcept
     {
         return VX_DETAIL_MATH_GCC_ISGREATERD(x, y);
     }
@@ -822,7 +822,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ISGREATEREQUALF)
 
-    static bool isgreaterequalf(float x, float y) noexcept
+    static bool isgreaterequal_f(float x, float y) noexcept
     {
         return VX_DETAIL_MATH_GCC_ISGREATEREQUALF(x, y);
     }
@@ -831,7 +831,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ISGREATEREQUALD)
 
-    static bool isgreaterequald(double x, double y) noexcept
+    static bool isgreaterequal_d(double x, double y) noexcept
     {
         return VX_DETAIL_MATH_GCC_ISGREATEREQUALD(x, y);
     }
@@ -840,7 +840,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ISLESSF)
 
-    static bool islessf(float x, float y) noexcept
+    static bool isless_f(float x, float y) noexcept
     {
         return VX_DETAIL_MATH_GCC_ISLESSF(x, y);
     }
@@ -849,7 +849,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ISLESSD)
 
-    static bool islessd(double x, double y) noexcept
+    static bool isless_d(double x, double y) noexcept
     {
         return VX_DETAIL_MATH_GCC_ISLESSD(x, y);
     }
@@ -858,7 +858,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ISLESSEQUALF)
 
-    static bool islessequalf(float x, float y) noexcept
+    static bool islessequal_f(float x, float y) noexcept
     {
         return VX_DETAIL_MATH_GCC_ISLESSEQUALF(x, y);
     }
@@ -867,7 +867,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ISLESSEQUALD)
 
-    static bool islessequald(double x, double y) noexcept
+    static bool islessequal_d(double x, double y) noexcept
     {
         return VX_DETAIL_MATH_GCC_ISLESSEQUALD(x, y);
     }
@@ -876,7 +876,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ISLESSGREATERF)
 
-    static bool islessgreaterf(float x, float y) noexcept
+    static bool islessgreater_f(float x, float y) noexcept
     {
         return VX_DETAIL_MATH_GCC_ISLESSGREATERF(x, y);
     }
@@ -885,7 +885,7 @@ struct math_ops_gcc : public Base
 
 #if defined(VX_DETAIL_MATH_GCC_ISLESSGREATERD)
 
-    static bool islessgreaterd(double x, double y) noexcept
+    static bool islessgreater_d(double x, double y) noexcept
     {
         return VX_DETAIL_MATH_GCC_ISLESSGREATERD(x, y);
     }

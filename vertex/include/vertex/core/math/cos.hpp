@@ -9,18 +9,18 @@ namespace math {
 
 inline float cos(float x) noexcept
 {
-    return detail::math_ops::cosf(x);
+    return detail::math_ops::cos_f(x);
 }
 
 inline double cos(double x) noexcept
 {
-    return detail::math_ops::cosd(x);
+    return detail::math_ops::cos_d(x);
 }
 
 template <typename I, VX_REQUIRES(traits::is_integral<I>::value)>
 inline double cos(I x) noexcept
 {
-    return detail::math_ops::cosd(static_cast<double>(x));
+    return detail::math_ops::cos_d(static_cast<double>(x));
 }
 
 } // namespace math

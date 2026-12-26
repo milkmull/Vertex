@@ -16,14 +16,14 @@ constexpr bool is_less_greater(float x, float y) noexcept
 {
     return VX_IS_CONSTANT_EVALUATED()
         ? (x < y || x > y)
-        : detail::math_ops::islessgreaterf(x, y);
+        : detail::math_ops::islessgreater_f(x, y);
 }
 
 constexpr bool is_less_greater(double x, double y) noexcept
 {
     return VX_IS_CONSTANT_EVALUATED()
         ? (x < y || x > y)
-        : detail::math_ops::islessgreaterd(x, y);
+        : detail::math_ops::islessgreater_d(x, y);
 }
 
 template <typename A, typename B, VX_REQUIRES(detail::is_mixed<A, B>::value)>

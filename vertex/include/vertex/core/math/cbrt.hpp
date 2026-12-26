@@ -9,18 +9,18 @@ namespace math {
 
 inline float cbrt(float x) noexcept
 {
-    return detail::math_ops::cbrtf(x);
+    return detail::math_ops::cbrt_f(x);
 }
 
 inline double cbrt(double x) noexcept
 {
-    return detail::math_ops::cbrtd(x);
+    return detail::math_ops::cbrt_d(x);
 }
 
 template <typename I, VX_REQUIRES(traits::is_integral<I>::value)>
 inline double cbrt(I x) noexcept
 {
-    return detail::math_ops::cbrtd(static_cast<double>(x));
+    return detail::math_ops::cbrt_d(static_cast<double>(x));
 }
 
 } // namespace math

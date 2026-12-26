@@ -9,18 +9,18 @@ namespace math {
 
 inline float exp(float x) noexcept
 {
-    return detail::math_ops::expf(x);
+    return detail::math_ops::exp_f(x);
 }
 
 inline double exp(double x) noexcept
 {
-    return detail::math_ops::expd(x);
+    return detail::math_ops::exp_d(x);
 }
 
 template <typename I, VX_REQUIRES(traits::is_integral<I>::value)>
 inline double exp(I x) noexcept
 {
-    return detail::math_ops::expd(static_cast<double>(x));
+    return detail::math_ops::exp_d(static_cast<double>(x));
 }
 
 } // namespace math

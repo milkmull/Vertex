@@ -14,12 +14,12 @@ namespace math {
 
 constexpr bool is_less_equal(float x, float y) noexcept
 {
-    return VX_IS_CONSTANT_EVALUATED() ? (x <= y) : detail::math_ops::islessequalf(x, y);
+    return VX_IS_CONSTANT_EVALUATED() ? (x <= y) : detail::math_ops::islessequal_f(x, y);
 }
 
 constexpr bool is_less_equal(double x, double y) noexcept
 {
-    return VX_IS_CONSTANT_EVALUATED() ? (x <= y) : detail::math_ops::islessequald(x, y);
+    return VX_IS_CONSTANT_EVALUATED() ? (x <= y) : detail::math_ops::islessequal_d(x, y);
 }
 
 template <typename A, typename B, VX_REQUIRES(detail::is_mixed<A, B>::value)>

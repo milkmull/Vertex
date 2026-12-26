@@ -9,12 +9,12 @@ namespace math {
 
 inline float fmod(float x, float y) noexcept
 {
-    return detail::math_ops::fmodf(x, y);
+    return detail::math_ops::fmod_f(x, y);
 }
 
 inline double fmod(double x, double y) noexcept
 {
-    return detail::math_ops::fmodd(x, y);
+    return detail::math_ops::fmod_d(x, y);
 }
 
 template <typename A, typename B, VX_REQUIRES(detail::is_mixed<A, B>::value)>

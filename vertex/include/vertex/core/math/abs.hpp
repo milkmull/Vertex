@@ -29,7 +29,7 @@ VX_DETAIL_BIT_CAST_CONSTEXPR float abs(float x) noexcept
         return detail::abs_constexpr<float>(x);
     }
 
-    return detail::math_ops::absf(x);
+    return detail::math_ops::abs_f(x);
 }
 
 VX_DETAIL_BIT_CAST_CONSTEXPR double abs(double x) noexcept
@@ -39,7 +39,7 @@ VX_DETAIL_BIT_CAST_CONSTEXPR double abs(double x) noexcept
         return detail::abs_constexpr<double>(x);
     }
 
-    return detail::math_ops::absd(x);
+    return detail::math_ops::abs_d(x);
 }
 
 // abs of the minimum value of a signed integer type is undefined.

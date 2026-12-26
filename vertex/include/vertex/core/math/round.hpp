@@ -9,18 +9,18 @@ namespace math {
 
 inline float round(float x) noexcept
 {
-    return detail::math_ops::roundf(x);
+    return detail::math_ops::round_f(x);
 }
 
 inline double round(double x) noexcept
 {
-    return detail::math_ops::roundd(x);
+    return detail::math_ops::round_d(x);
 }
 
 template <typename I, VX_REQUIRES(traits::is_integral<I>::value)>
 inline double round(I x) noexcept
 {
-    return detail::math_ops::roundd(static_cast<double>(x));
+    return detail::math_ops::round_d(static_cast<double>(x));
 }
 
 } // namespace math

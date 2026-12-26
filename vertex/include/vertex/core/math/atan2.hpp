@@ -11,12 +11,12 @@ namespace math {
 
 inline float atan2(float y, float x) noexcept
 {
-    return detail::math_ops::atan2f(y, x);
+    return detail::math_ops::atan2_f(y, x);
 }
 
 inline double atan2(double y, double x) noexcept
 {
-    return detail::math_ops::atan2d(y, x);
+    return detail::math_ops::atan2_d(y, x);
 }
 
 template <typename A, typename B, VX_REQUIRES(detail::is_mixed<A, B>::value)>

@@ -9,18 +9,18 @@ namespace math {
 
 inline float asinh(float x) noexcept
 {
-    return detail::math_ops::asinhf(x);
+    return detail::math_ops::asinh_f(x);
 }
 
 inline double asinh(double x) noexcept
 {
-    return detail::math_ops::asinhd(x);
+    return detail::math_ops::asinh_d(x);
 }
 
 template <typename I, VX_REQUIRES(traits::is_integral<I>::value)>
 inline double asinh(I x) noexcept
 {
-    return detail::math_ops::asinhd(static_cast<double>(x));
+    return detail::math_ops::asinh_d(static_cast<double>(x));
 }
 
 } // namespace math

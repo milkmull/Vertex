@@ -9,12 +9,12 @@ namespace math {
 
 inline float hypot(float x, float y) noexcept
 {
-    return detail::math_ops::hypotf(x, y);
+    return detail::math_ops::hypot_f(x, y);
 }
 
 inline double hypot(double x, double y) noexcept
 {
-    return detail::math_ops::hypotd(x, y);
+    return detail::math_ops::hypot_d(x, y);
 }
 
 template <typename A, typename B, VX_REQUIRES(detail::is_mixed<A, B>::value)>

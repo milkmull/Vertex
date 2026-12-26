@@ -9,12 +9,12 @@ namespace math {
 
 inline float pow(float x, float y) noexcept
 {
-    return detail::math_ops::powf(x, y);
+    return detail::math_ops::pow_f(x, y);
 }
 
 inline double pow(double x, double y) noexcept
 {
-    return detail::math_ops::powd(x, y);
+    return detail::math_ops::pow_d(x, y);
 }
 
 template <typename A, typename B, VX_REQUIRES(detail::is_mixed<A, B>::value)>
