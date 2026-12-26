@@ -4,12 +4,13 @@
 #include <type_traits>
 #include <utility>
 
-#include "vertex/core/aligned_storage.hpp"
+#include "vertex/core/memory/aligned_storage.hpp"
 #include "vertex_test/test.hpp"
 
 namespace {
 
 using namespace vx;
+using namespace vx::mem;
 
 //=========================================================================
 // helpers

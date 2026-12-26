@@ -2,7 +2,7 @@
 #include <new>
 #include <type_traits>
 
-#include "vertex/core/launder.hpp"
+#include "vertex/core/memory/launder.hpp"
 #include "vertex_test/test.hpp"
 
 namespace {

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vertex/core/_utility/invoke_helpers.hpp"
+#include "vertex/core/traits/_common/invoke_helpers.hpp"
 #include "vertex/core/traits/declval.hpp"
 #include "vertex/core/traits/result_types.hpp"
 

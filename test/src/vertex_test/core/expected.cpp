@@ -4,7 +4,7 @@
 #include <type_traits>
 #include <utility>
 
-#include "vertex/core/expected.hpp"
+#include "vertex/core/error/expected.hpp"
 #include "vertex_test/test.hpp"
 
 namespace {
@@ -104,8 +104,8 @@ VX_STATIC_CHECK((std::is_same<detail::storage_traits<int&>::stored_type, int*>::
 VX_STATIC_CHECK((std::is_same<detail::storage_traits<const int&>::stored_type, const int*>::value));
 
 // expected_storage: variant of the stored types
-VX_STATIC_CHECK((std::is_same<detail::expected_storage<int, short>::type, variant_storage<int, short>>::value));
-VX_STATIC_CHECK((std::is_same<detail::expected_storage<int&, short>::type, variant_storage<int*, short>>::value));
+VX_STATIC_CHECK((std::is_same<detail::expected_storage<int, short>::type, mem::variant_storage<int, short>>::value));
+VX_STATIC_CHECK((std::is_same<detail::expected_storage<int&, short>::type, mem::variant_storage<int*, short>>::value));
 
 // is_trivial selects the destructor strategy
 VX_STATIC_CHECK((detail::expected_storage_traits<int, short>::is_trivial));

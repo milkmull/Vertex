@@ -22,8 +22,6 @@ file(GLOB VX_CORE_MATH_HEADER_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/traits.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/constants.hpp"
 
-    # umbrella header (includes every function header below)
-    "${CMAKE_CURRENT_SOURCE_DIR}/math.hpp"
 
     # basic
     "${CMAKE_CURRENT_SOURCE_DIR}/abs.hpp"

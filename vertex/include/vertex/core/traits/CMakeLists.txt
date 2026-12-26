@@ -5,6 +5,7 @@
 set(VX_CORE_TRAITS_HEADER_FILES
 
     "${CMAKE_CURRENT_SOURCE_DIR}/_config/intrinsics.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/_common/invoke_helpers.hpp"
 
     #----------------------------------------------------------------
     # Foundation and metaprogramming helpers

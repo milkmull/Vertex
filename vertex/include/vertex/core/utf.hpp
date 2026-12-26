@@ -1,7 +1,7 @@
 #pragma once
 
 #include "vertex/config/attributes.hpp"
-#include "vertex/core/assert.hpp"
+#include "vertex/core/error/assert.hpp"
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/types.hpp"

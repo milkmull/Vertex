@@ -3,7 +3,7 @@
 #include <type_traits>
 #include <utility>
 
-#include "vertex/core/aligned_allocator.hpp"
+#include "vertex/core/memory/aligned_allocator.hpp"
 #include "vertex_test/test.hpp"
 
 namespace {

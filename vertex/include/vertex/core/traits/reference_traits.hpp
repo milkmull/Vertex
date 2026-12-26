@@ -5,7 +5,7 @@
 
 namespace vx {
 
-// Defined in vertex/core/reference.hpp
+// Defined in vertex/core/functional/reference.hpp
 template <typename T>
 class reference_wrapper;
 

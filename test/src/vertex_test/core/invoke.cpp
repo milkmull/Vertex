@@ -4,7 +4,7 @@
 #include <type_traits>
 #include <utility>
 
-#include "vertex/core/invoke.hpp"
+#include "vertex/core/functional/invoke.hpp"
 #include "vertex_test/test.hpp"
 
 namespace {

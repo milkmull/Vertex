@@ -4,7 +4,7 @@
 #include <type_traits>
 #include <utility>
 
-#include "vertex/core/error_code.hpp"
+#include "vertex/core/error/error_code.hpp"
 #include "vertex_test/test.hpp"
 
 namespace {

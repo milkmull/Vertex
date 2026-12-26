@@ -6,7 +6,7 @@
 #include <vector>
 #include <limits>
 
-#include "vertex/core/functional.hpp"
+#include "vertex/core/functional/functional.hpp"
 #include "vertex_test/test.hpp"
 
 namespace {

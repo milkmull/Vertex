@@ -3,7 +3,7 @@
 #include "vertex/config/cxx_features.hpp"
 #include "vertex/core/algorithm/_common/trivial_copy.hpp"
 #include "vertex/core/memory.hpp"
-#include "vertex/core/object_lifetime.hpp"
+#include "vertex/core/memory/object_lifetime.hpp"
 #include "vertex/core/types.hpp"
 #include "vertex/core/utility.hpp"
 

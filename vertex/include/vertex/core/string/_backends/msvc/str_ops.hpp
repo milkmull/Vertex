@@ -1,0 +1,130 @@
+#pragma once
+
+#include "vertex/config/warnings.hpp"
+#include "vertex/core/string/_backends/generic/str_ops.hpp"
+#include "vertex/core/string/_backends/msvc/intrinsics.hpp"
+#include "vertex/core/types.hpp"
+
+namespace vx {
+namespace str {
+namespace detail {
+
+template <typename Base>
+struct str_ops_msvc : public Base
+{
+    //=========================================================================
+    // char
+    //=========================================================================
+
+#if defined(VX_DETAIL_STR_MSVC_STRCMP)
+    static int compare(const char* a, const char* b) noexcept
+    {
+        return VX_DETAIL_STR_MSVC_STRCMP(a, b);
+    }
+#endif
+
+#if defined(VX_DETAIL_STR_MSVC_STRNCMP)
+    static int compare_n(const char* a, const char* b, const size_t n) noexcept
+    {
+        return VX_DETAIL_STR_MSVC_STRNCMP(a, b, n);
+    }
+#endif
+
+#if defined(VX_DETAIL_STR_MSVC_STRCPY)
+    static char* copy(char* dst, const char* src) noexcept
+    {
+        VX_WARNING_PUSH();
+        VX_WARNING_DISABLE("-Wdeprecated-declarations", 4996);
+        char* const out = VX_DETAIL_STR_MSVC_STRCPY(dst, src);
+        VX_WARNING_POP();
+        return out;
+    }
+#endif
+
+#if defined(VX_DETAIL_STR_MSVC_STRLEN)
+    static size_t length(const char* s) noexcept
+    {
+        return VX_DETAIL_STR_MSVC_STRLEN(s);
+    }
+#endif
+
+#if defined(VX_DETAIL_STR_MSVC_STRCHR)
+    static const char* find(const char* s, const char c) noexcept
+    {
+        return VX_DETAIL_STR_MSVC_STRCHR(s, c);
+    }
+#endif
+
+
+    //=========================================================================
+    // wchar_t
+    //=========================================================================
+
+#if defined(VX_DETAIL_STR_MSVC_WCSCMP)
+    static int compare_wc(const wchar_t* a, const wchar_t* b) noexcept
+    {
+        return VX_DETAIL_STR_MSVC_WCSCMP(a, b);
+    }
+#endif
+
+#if defined(VX_DETAIL_STR_MSVC_WCSNCMP)
+    static int compare_n_wc(const wchar_t* a, const wchar_t* b, const size_t n) noexcept
+    {
+        return VX_DETAIL_STR_MSVC_WCSNCMP(a, b, n);
+    }
+#endif
+
+#if defined(VX_DETAIL_STR_MSVC_WCSCPY)
+    static wchar_t* copy_wc(wchar_t* dst, const wchar_t* src) noexcept
+    {
+        VX_WARNING_PUSH();
+        VX_WARNING_DISABLE("-Wdeprecated-declarations", 4996);
+        wchar_t* const out = VX_DETAIL_STR_MSVC_WCSCPY(dst, src);
+        VX_WARNING_POP();
+        return out;
+    }
+#endif
+
+#if defined(VX_DETAIL_STR_MSVC_WMEMCPY)
+    static wchar_t* copy_n_wc(wchar_t* dst, const wchar_t* src, const size_t n) noexcept
+    {
+        return VX_DETAIL_STR_MSVC_WMEMCPY(dst, src, n);
+    }
+#endif
+
+#if defined(VX_DETAIL_STR_MSVC_WCSLEN)
+    static size_t length_wc(const wchar_t* s) noexcept
+    {
+        return VX_DETAIL_STR_MSVC_WCSLEN(s);
+    }
+#endif
+
+#if defined(VX_DETAIL_STR_MSVC_WCSCHR)
+    static const wchar_t* find_wc(const wchar_t* s, const wchar_t c) noexcept
+    {
+        return VX_DETAIL_STR_MSVC_WCSCHR(s, c);
+    }
+#endif
+
+#if defined(VX_DETAIL_STR_MSVC_WMEMCHR)
+    static const wchar_t* find_n_wc(const wchar_t* s, const size_t n, const wchar_t c) noexcept
+    {
+        return VX_DETAIL_STR_MSVC_WMEMCHR(s, c, n);
+    }
+#endif
+
+#if defined(VX_DETAIL_STR_MSVC_WMEMSET)
+    static wchar_t* fill_n_wc(wchar_t* s, const size_t n, const wchar_t c) noexcept
+    {
+        return VX_DETAIL_STR_MSVC_WMEMSET(s, c, n);
+    }
+#endif
+};
+
+template <typename Base>
+struct str_compiler_ops : public str_ops_msvc<Base>
+{};
+
+} // namespace detail
+} // namespace str
+} // namespace vx

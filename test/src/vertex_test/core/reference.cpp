@@ -3,7 +3,7 @@
 #include <type_traits>
 #include <utility>
 
-#include "vertex/core/reference.hpp"
+#include "vertex/core/functional/reference.hpp"
 #include "vertex_test/test.hpp"
 
 namespace {

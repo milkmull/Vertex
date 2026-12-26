@@ -1,8 +1,8 @@
 #pragma once
 
-#include "vertex/core/functional.hpp"
+#include "vertex/core/functional/functional.hpp"
 #include "vertex/core/iterator.hpp"
-#include "vertex/core/min_max.hpp"
+#include "vertex/core/algorithm/min_max.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/types.hpp"

@@ -6,7 +6,7 @@
 #include "vertex/core/algorithm/lifetime.hpp"
 #include "vertex/core/algorithm/reorder.hpp"
 #include "vertex/core/iterator.hpp"
-#include "vertex/core/object_lifetime.hpp"
+#include "vertex/core/memory/object_lifetime.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/traits/value_type.hpp"

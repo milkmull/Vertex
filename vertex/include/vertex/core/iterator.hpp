@@ -3,8 +3,8 @@
 #include <iterator>
 
 #include "vertex/config/attributes.hpp"
-#include "vertex/core/addressof.hpp"
-#include "vertex/core/assert.hpp"
+#include "vertex/core/memory/addressof.hpp"
+#include "vertex/core/error/assert.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/traits/conditional.hpp"
 #include "vertex/core/traits/declval.hpp"

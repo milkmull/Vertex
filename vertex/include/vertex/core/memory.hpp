@@ -4,10 +4,10 @@
 
 #include "vertex/config/attributes.hpp"
 #include "vertex/config/build.hpp"
-#include "vertex/core/_mem/_common/mem_ops.hpp"
-#include "vertex/core/assert.hpp"
+#include "vertex/core/memory/_common/mem_ops.hpp"
+#include "vertex/core/error/assert.hpp"
 #include "vertex/core/types.hpp"
-#include "vertex/core/verify.hpp"
+#include "vertex/core/error/verify.hpp"
 
 // Optional user header that declares the functions and defines the macros
 #if defined(VX_MEM_USER_CONFIG)

@@ -3,7 +3,7 @@
 
 #include "vertex/config/attributes.hpp"
 #include "vertex/config/feature_detection.hpp"
-#include "vertex/core/_str/_common/str_ops.hpp"
+#include "vertex/core/string/_common/str_ops.hpp"
 #include "vertex/core/memory.hpp"
 #include "vertex/core/types.hpp"
 

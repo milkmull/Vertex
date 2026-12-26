@@ -1,7 +1,7 @@
 #include <cstddef>
 #include <utility>
 
-#include "vertex/core/addressof.hpp" // adjust to the real header path
+#include "vertex/core/memory/addressof.hpp" // adjust to the real header path
 #include "vertex_test/test.hpp"      // adjust to the header that defines VX_TEST_CASE
 
 namespace {

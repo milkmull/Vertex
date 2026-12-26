@@ -3,8 +3,8 @@
 #include <type_traits>
 #include <utility>
 
-#include "vertex/core/allocator_traits.hpp" // header under test
-#include "vertex/core/default_allocator.hpp"
+#include "vertex/core/memory/allocator_traits.hpp" // header under test
+#include "vertex/core/memory/default_allocator.hpp"
 #include "vertex_test/test.hpp"
 
 namespace {

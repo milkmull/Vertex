@@ -3,7 +3,7 @@
 #include <cstring>
 #include <type_traits>
 
-#include "vertex/core/object_lifetime.hpp"
+#include "vertex/core/memory/object_lifetime.hpp"
 #include "vertex_test/test.hpp"
 
 namespace {

@@ -3,7 +3,7 @@
 #include <utility>
 
 #include "vertex/config/feature_detection.hpp"
-#include "vertex/core/character.hpp"
+#include "vertex/core/string/character.hpp"
 #include "vertex_test/test.hpp"
 
 namespace {

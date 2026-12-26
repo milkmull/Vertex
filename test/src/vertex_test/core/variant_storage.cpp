@@ -4,12 +4,13 @@
 #include <type_traits>
 #include <utility>
 
-#include "vertex/core/variant_storage.hpp"
+#include "vertex/core/memory/variant_storage.hpp"
 #include "vertex_test/test.hpp"
 
 namespace {
 
 using namespace vx;
+using namespace vx::mem;
 
 //=========================================================================
 // helpers

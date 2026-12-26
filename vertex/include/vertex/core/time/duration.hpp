@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vertex/core/expected.hpp"
+#include "vertex/core/error/expected.hpp"
 #include "vertex/core/limits.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/traits/is_arithmetic.hpp"

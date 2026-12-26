@@ -4,7 +4,7 @@
 
 #include "vertex/config/warnings.hpp"
 #include "vertex/core/algorithm/_common/trivial_copy.hpp"
-#include "vertex/core/functional.hpp"
+#include "vertex/core/functional/functional.hpp"
 #include "vertex/core/traits/bool_constant.hpp"
 #include "vertex/core/traits/declval.hpp"
 #include "vertex/core/traits/is_integral.hpp"

@@ -22,6 +22,7 @@ set(VX_CORE_ALGORITHM_HEADER_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/heap.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/lifetime.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/merge.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/min_max.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/minmax.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/numeric.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/partition.hpp"

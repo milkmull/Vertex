@@ -7,7 +7,7 @@
 #include "vertex/core/algorithm/_common/temp_buffer.hpp"
 #include "vertex/core/algorithm/_common/unwrap.hpp"
 #include "vertex/core/algorithm/copy.hpp"
-#include "vertex/core/functional.hpp"
+#include "vertex/core/functional/functional.hpp"
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"

@@ -3,7 +3,7 @@
 #include "vertex/config/cxx_features.hpp"
 #include "vertex/core/algorithm/compare.hpp"
 #include "vertex/core/algorithm/find.hpp"
-#include "vertex/core/functional.hpp"
+#include "vertex/core/functional/functional.hpp"
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/traits/is_integral.hpp"

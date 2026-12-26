@@ -2,7 +2,7 @@
 #include <cstdint>
 #include <set>
 
-#include "vertex/core/hash.hpp"
+#include "vertex/core/functional/hash.hpp"
 #include "vertex_test/test.hpp"
 
 using namespace vx::hashing;
