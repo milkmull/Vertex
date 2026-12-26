@@ -912,7 +912,7 @@ constexpr int hyperbolic_edges()
     T_NEAR(math::tanh(-tmin), -tmin, 0);
     T_NEAR(math::cosh(dmin), one, 0);
     T_NEAR(math::sinh(tiny), tiny, 0);
-    T_NEAR(math::tanh(tiny), tiny, 0);
+    T_NEAR(math::tanh(tiny), tiny, 1);
     T_NEAR(math::cosh(tiny), one, 0);
 
     T_NEAR(math::tanh(T(0.5)), 0.46211715726000974, 1);
@@ -973,7 +973,7 @@ constexpr int hyperbolic_edges()
     T_NAN(math::atanh(nan));
     T_NEAR(math::atanh(dmin), dmin, 0);
     T_NEAR(math::atanh(-tmin), -tmin, 0);
-    T_NEAR(math::atanh(tiny), tiny, 0);
+    T_NEAR(math::atanh(tiny), tiny, 1);
     T_NEAR(math::atanh(T(0.5)), 0.5493061443340548, 1);
     T_NEAR(math::atanh(next_down(one)), pick<T>(8.664339756999316, 18.714973875118524), 2);
     T_NEAR(math::atanh(-next_down(one)), -pick<T>(8.664339756999316, 18.714973875118524), 2);

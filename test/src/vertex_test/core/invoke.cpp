@@ -263,6 +263,18 @@ struct can_invoke_impl<typename make_void<decltype(vx::invoke(std::declval<Fn>()
 template <typename Fn, typename... Args>
 using can_invoke = can_invoke_impl<void, Fn, Args...>;
 
+// Whether the compiler itself accepts (obj.*fn)().
+template <typename Void, typename Fn, typename Obj>
+struct can_dot_star_impl : std::false_type
+{};
+
+template <typename Fn, typename Obj>
+struct can_dot_star_impl<typename make_void<decltype((std::declval<Obj>().*std::declval<Fn>())())>::type, Fn, Obj> : std::true_type
+{};
+
+template <typename Fn, typename Obj>
+using can_dot_star = can_dot_star_impl<void, Fn, Obj>;
+
 template <typename Void, typename Ret, typename Fn, typename... Args>
 struct can_invoke_r_impl : std::false_type
 {};
@@ -469,8 +481,10 @@ VX_TEST_CASE(test_invoke_member_function_qualifiers)
     VX_CHECK(vx::invoke(&qualifiers::rref, std::move(q)) == 2);
     VX_CHECK(vx::invoke(&qualifiers::cref, q) == 3);
     VX_CHECK(vx::invoke(&qualifiers::cref, cq) == 3);
-    // const& member functions cannot be called on an rvalue through .*
-    VX_STATIC_CHECK((!can_invoke<decltype(&qualifiers::cref), qualifiers>::value));
+    // Calling a const& member function on an rvalue through .* is only valid
+    // since C++20, and some compilers allow it earlier, so match the compiler.
+    VX_STATIC_CHECK((can_invoke<decltype(&qualifiers::cref), qualifiers>::value ==
+        can_dot_star<decltype(&qualifiers::cref), qualifiers>::value));
     VX_STATIC_CHECK((can_invoke<decltype(&qualifiers::cref), const qualifiers&>::value));
     VX_CHECK(vx::invoke(&qualifiers::vol, vq) == 4);
     VX_CHECK(vx::invoke(&qualifiers::vol, q) == 4);
