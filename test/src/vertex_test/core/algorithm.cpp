@@ -300,13 +300,19 @@ VX_TEST_CASE(test_min_max_values)
     const keyed y{ 5, 2 };
     VX_CHECK(vx::min(x, y).id == 1);
     VX_CHECK(vx::max(x, y).id == 1);
-    VX_CHECK(vx::min(x, keyed{ 9, 3 }, by_key_greater{}).id == 3);
+    VX_CHECK(vx::min_by(x, keyed{ 9, 3 }, by_key_greater{}).id == 3);
 
     const auto mm = vx::minmax(b, a);
     VX_CHECK(&mm.min == &a && &mm.max == &b);
 
     VX_STATIC_CHECK(vx::min(3, 4) == 3);
     VX_STATIC_CHECK(vx::max(3, 4) == 4);
+    VX_STATIC_CHECK(vx::min(7) == 7);
+    VX_STATIC_CHECK(vx::max(7) == 7);
+    VX_STATIC_CHECK(vx::min(5, 2, 8) == 2);
+    VX_STATIC_CHECK(vx::max(5, 2, 8) == 8);
+    VX_STATIC_CHECK(vx::min(6, 4, 9, 1, 3) == 1);
+    VX_STATIC_CHECK(vx::max(6, 4, 9, 1, 3) == 9);
 }
 
 VX_TEST_CASE(test_clamp)

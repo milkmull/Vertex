@@ -18,14 +18,29 @@ struct minmax_result
     T max;
 };
 
+// min(a, b, c, ...): any number of arguments, compared with operator<.
+// Ties return the earliest argument.
+template <typename T>
+constexpr const T& min(const T& a) noexcept
+{
+    return a;
+}
+
 template <typename T>
 constexpr const T& min(const T& a, const T& b) noexcept(noexcept(b < a))
 {
     return (b < a) ? b : a;
 }
 
+template <typename T, typename... Rest>
+constexpr const T& min(const T& a, const T& b, const T& c, const Rest&... rest) noexcept(noexcept(b < a))
+{
+    return vx::min(vx::min(a, b), c, rest...);
+}
+
+// Custom comparator. Named separately so it is never mistaken for a third value.
 template <typename T, typename Compare>
-constexpr const T& min(const T& a, const T& b, Compare comp) noexcept(noexcept(comp(b, a)))
+constexpr const T& min_by(const T& a, const T& b, Compare comp) noexcept(noexcept(comp(b, a)))
 {
     return comp(b, a) ? b : a;
 }
@@ -72,14 +87,29 @@ constexpr const T* min(const T* ptr, size_t count)
 
 } // namespace range
 
+// max(a, b, c, ...): any number of arguments, compared with operator<.
+// Ties return the earliest argument.
+template <typename T>
+constexpr const T& max(const T& a) noexcept
+{
+    return a;
+}
+
 template <typename T>
 constexpr const T& max(const T& a, const T& b) noexcept(noexcept(a < b))
 {
     return (a < b) ? b : a;
 }
 
+template <typename T, typename... Rest>
+constexpr const T& max(const T& a, const T& b, const T& c, const Rest&... rest) noexcept(noexcept(a < b))
+{
+    return vx::max(vx::max(a, b), c, rest...);
+}
+
+// Custom comparator. Named separately so it is never mistaken for a third value.
 template <typename T, typename Compare>
-constexpr const T& max(const T& a, const T& b, Compare comp) noexcept(noexcept(comp(a, b)))
+constexpr const T& max_by(const T& a, const T& b, Compare comp) noexcept(noexcept(comp(a, b)))
 {
     return comp(a, b) ? b : a;
 }
