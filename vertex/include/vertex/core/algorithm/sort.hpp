@@ -7,7 +7,6 @@
 #include "vertex/core/algorithm/_common/temp_buffer.hpp"
 #include "vertex/core/algorithm/_common/unwrap.hpp"
 #include "vertex/core/algorithm/copy.hpp"
-#include "vertex/core/bit.hpp"
 #include "vertex/core/functional.hpp"
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/requires.hpp"
@@ -19,6 +18,17 @@
 namespace vx {
 namespace range {
 namespace detail {
+
+// floor(log2(n)), or 0 when n is 0. Used for the introsort depth limit.
+constexpr size_t floor_log2(size_t n) noexcept
+{
+    size_t result = 0;
+    while (n >>= 1)
+    {
+        ++result;
+    }
+    return result;
+}
 
 // Puts the (middle - first) smallest elements of [first, last) in a heap at
 // the front (the largest of them at first).
@@ -287,7 +297,7 @@ constexpr void introsort_loop(IT first, IT last, size_t depth, Compare comp)
 template <typename IT, typename Compare>
 constexpr void sort_impl(IT first, IT last, Compare comp)
 {
-    detail::introsort_loop(first, last, 2 * bit::log2_floor(static_cast<size_t>(last - first)), comp);
+    detail::introsort_loop(first, last, 2 * detail::floor_log2(static_cast<size_t>(last - first)), comp);
     detail::final_insertion_sort(first, last, comp);
 }
 
@@ -299,7 +309,7 @@ constexpr void nth_element_impl(IT first, IT nth, IT last, Compare comp)
         return;
     }
 
-    size_t depth = 2 * bit::log2_floor_nz(static_cast<size_t>(last - first));
+    size_t depth = 2 * detail::floor_log2(static_cast<size_t>(last - first));
 
     while (static_cast<size_t>(last - first) > 3)
     {
