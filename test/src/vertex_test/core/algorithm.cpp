@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <forward_list>
 #include <iterator>
 #include <list>
@@ -285,6 +286,15 @@ ints shuffled(ints v, unsigned seed)
 // empty, tiny, around small-sort thresholds, and large
 const size_t sizes[] = { 0, 1, 2, 3, 7, 15, 16, 17, 31, 32, 33, 100, 1000 };
 
+// n copies of value followed by a -1 sentinel. Built by inserting in front of the
+// sentinel so GCC doesn't warn about `n + 1` wrapping to an empty vector.
+std::vector<int> with_sentinel(size_t n, int value)
+{
+    std::vector<int> v(1, -1);
+    v.insert(v.begin(), n, value);
+    return v;
+}
+
 } // namespace
 
 //=============================================================================
@@ -544,8 +554,8 @@ VX_TEST_CASE(test_partition_family)
         ints a = v;
         const auto mid = rng::partition(a.begin(), a.end(), is_even);
         VX_CHECK(mid == a.begin() + as_diff(split));
-        VX_CHECK(ref::count_where(ints(a.begin(), mid), is_odd) == 0);
-        VX_CHECK(ref::count_where(ints(mid, a.end()), is_even) == 0);
+        VX_CHECK(std::none_of(a.begin(), mid, is_odd));
+        VX_CHECK(std::none_of(mid, a.end(), is_even));
         VX_CHECK(ref::tally(a) == ref::tally(v));
         VX_CHECK(rng::is_partitioned(a.begin(), a.end(), is_even));
         VX_CHECK(rng::partition_point(a.begin(), a.end(), is_even) == mid);
@@ -660,13 +670,9 @@ VX_TEST_CASE(test_fill_and_generate)
     {
         // one extra element at the end to catch overruns
         const auto filled = [n](int value)
-        {
-            ints e(n, value);
-            e.push_back(-1);
-            return e;
-        };
+        { return with_sentinel(n, value); };
 
-        ints v(n + 1, -1);
+        ints v = with_sentinel(n, -1);
         rng::fill(v.data(), n, 5);
         VX_CHECK(v == filled(5));
 
@@ -752,7 +758,7 @@ VX_TEST_CASE(test_remove_and_unique)
         a.erase(rng::unique(a.begin(), a.end()), a.end());
         VX_CHECK(a == deduped);
 
-        ints out(n);
+        ints out = with_sentinel(n, 0); // never empty
         out.erase(rng::unique_copy(out.begin(), v.begin(), v.end()), out.end());
         VX_CHECK(out == deduped);
 
