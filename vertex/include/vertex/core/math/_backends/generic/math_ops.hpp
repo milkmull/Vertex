@@ -162,7 +162,7 @@ struct math_ops_generic
 
     static float powf(float x, float y) noexcept
     {
-        return std::powf(x, y);
+        return std::pow(x, y);
     }
 
     static double powd(double x, double y) noexcept

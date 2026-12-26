@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vertex/core/algorithm/minmax.hpp"
+#include "vertex/core/min_max.hpp"
 #include "vertex/core/aligned_storage.hpp"
 #include "vertex/core/type_traits.hpp"
 

@@ -19,6 +19,8 @@
 #endif
 
 #include "vertex/core/iterator.hpp"
+#include "vertex/core/traits/range_traits.hpp"
+#include "vertex/core/traits/size_data.hpp"
 #include "vertex_test/test.hpp"
 #include "vertex/core/type_traits.hpp"
 

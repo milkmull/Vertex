@@ -2,6 +2,7 @@
 
 #include "vertex/core/functional.hpp"
 #include "vertex/core/iterator.hpp"
+#include "vertex/core/min_max.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/types.hpp"
@@ -17,26 +18,6 @@ struct minmax_result
     T min;
     T max;
 };
-
-// min(a, b, c, ...): any number of arguments, compared with operator<.
-// Ties return the earliest argument.
-template <typename T>
-constexpr const T& min(const T& a) noexcept
-{
-    return a;
-}
-
-template <typename T>
-constexpr const T& min(const T& a, const T& b) noexcept(noexcept(b < a))
-{
-    return (b < a) ? b : a;
-}
-
-template <typename T, typename... Rest>
-constexpr const T& min(const T& a, const T& b, const T& c, const Rest&... rest) noexcept(noexcept(b < a))
-{
-    return vx::min(vx::min(a, b), c, rest...);
-}
 
 // Custom comparator. Named separately so it is never mistaken for a third value.
 template <typename T, typename Compare>
@@ -86,26 +67,6 @@ constexpr const T* min(const T* ptr, size_t count)
 }
 
 } // namespace range
-
-// max(a, b, c, ...): any number of arguments, compared with operator<.
-// Ties return the earliest argument.
-template <typename T>
-constexpr const T& max(const T& a) noexcept
-{
-    return a;
-}
-
-template <typename T>
-constexpr const T& max(const T& a, const T& b) noexcept(noexcept(a < b))
-{
-    return (a < b) ? b : a;
-}
-
-template <typename T, typename... Rest>
-constexpr const T& max(const T& a, const T& b, const T& c, const Rest&... rest) noexcept(noexcept(a < b))
-{
-    return vx::max(vx::max(a, b), c, rest...);
-}
 
 // Custom comparator. Named separately so it is never mistaken for a third value.
 template <typename T, typename Compare>
@@ -272,12 +233,6 @@ constexpr minmax_result<const T*> minmax(const T* ptr, size_t count)
 }
 
 } // namespace range
-
-template <typename T>
-constexpr const T& clamp(const T& value, const T& low, const T& high) noexcept(noexcept(value < low) && noexcept(high < value))
-{
-    return (value < low) ? low : ((high < value) ? high : value);
-}
 
 template <typename T, typename Compare>
 constexpr const T& clamp(const T& value, const T& low, const T& high, Compare comp) noexcept(noexcept(comp(value, low)) && noexcept(comp(high, value)))

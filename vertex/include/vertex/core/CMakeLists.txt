@@ -4,6 +4,7 @@ file(GLOB_RECURSE VX_CORE_HEADER_FILES CONFIGURE_DEPENDS
     # Type support
     "${CMAKE_CURRENT_SOURCE_DIR}/byte.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/types.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/min_max.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/to_address.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/addressof.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/offsetof.hpp"
