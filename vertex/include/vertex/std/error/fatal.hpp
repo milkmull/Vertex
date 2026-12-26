@@ -5,7 +5,7 @@
 #include "vertex/config/attributes.hpp"
 #include "vertex/config/build.hpp"
 #include "vertex/config/os.hpp"
-#include "vertex/core/termination.hpp"
+#include "vertex/core/fail_fast.hpp"
 #include "vertex/os/error_code.hpp"
 #include "vertex/os/stream.hpp"
 

@@ -52,7 +52,7 @@ file(GLOB_RECURSE VX_CORE_HEADER_FILES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/assert.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/error_code.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/expected.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/termination.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/fail_fast.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/verify.hpp"
 )
 
@@ -80,4 +80,4 @@ add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/_str")
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/_mem")
 
 # Error handling
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/_term")
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/_fail_fast")

@@ -1,12 +1,12 @@
 #pragma once
 
 #include "vertex/config/attributes.hpp"
-#include "vertex/core/termination.hpp"
+#include "vertex/core/fail_fast.hpp"
 
 #define VX_FATAL() \
     do \
     { \
-        ::vx::term::fail_fast(); \
+        ::vx::err::fail_fast(); \
         VX_UNREACHABLE(); \
     } while (0)
 
