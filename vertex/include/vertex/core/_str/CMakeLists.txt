@@ -23,6 +23,9 @@ file(GLOB VX_CORE_STR_HEADER_FILES
 
     # Generic backend
     "${CMAKE_CURRENT_SOURCE_DIR}/_backends/generic/str_ops.hpp"
+
+    #utilities
+    "${CMAKE_CURRENT_SOURCE_DIR}/_backends/generic/str_ops.hpp"
 )
 
 target_sources(Vertex PRIVATE ${VX_CORE_STR_HEADER_FILES})
