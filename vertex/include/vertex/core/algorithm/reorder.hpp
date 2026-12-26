@@ -229,7 +229,7 @@ constexpr IT rotate(IT first, IT middle, IT last)
             const size_t num = static_cast<size_t>(vx::distance(first, last));
             const size_t mid = static_cast<size_t>(vx::distance(first, middle));
             range::rotate(mem::to_address(first), num, mid);
-            return last - mid; // first + (num - mid)
+            return last - static_cast<traits::iter_difference_t<IT>>(mid); // first + (num - mid)
         }
     }
 

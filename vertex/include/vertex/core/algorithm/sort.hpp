@@ -114,7 +114,7 @@ void stable_sort_rec(IT first, IT last, T* buf, size_t cap, Compare comp)
     }
 
     const size_t half = len / 2;
-    const IT mid = first + half;
+    const IT mid = first + static_cast<traits::iter_difference_t<IT>>(half);
 
     detail::stable_sort_rec(first, mid, buf, cap, comp);
     detail::stable_sort_rec(mid, last, buf, cap, comp);

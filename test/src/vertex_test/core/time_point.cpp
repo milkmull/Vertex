@@ -104,6 +104,12 @@ VX_TEST_CASE(time_point_numeric_limits)
     VX_CHECK(limits::epsilon() == time_point());
 }
 
+VX_TEST_CASE(test_limits_zero_members)
+{
+    VX_STATIC_CHECK(limits::round_error() == time_point());
+    VX_STATIC_CHECK(limits::signaling_NaN() == time_point());
+}
+
 int main(int argc, char** argv)
 {
     return VX_RUN_TESTS(argc, argv);

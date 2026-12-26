@@ -37,7 +37,9 @@ vx_add_test(test_core_object_lifetime "core" "${CMAKE_CURRENT_SOURCE_DIR}/object
 vx_add_test(test_core_launder "core" "${CMAKE_CURRENT_SOURCE_DIR}/launder.cpp")
 vx_add_test(test_core_aligned_storage "core" "${CMAKE_CURRENT_SOURCE_DIR}/aligned_storage.cpp")
 vx_add_test(test_core_variant_storage "core" "${CMAKE_CURRENT_SOURCE_DIR}/variant_storage.cpp")
+vx_add_test(test_core_byte "core" "${CMAKE_CURRENT_SOURCE_DIR}/byte.cpp")
 vx_add_test(test_core_default_allocator "core" "${CMAKE_CURRENT_SOURCE_DIR}/default_allocator.cpp")
+vx_add_test(test_core_to_address "core" "${CMAKE_CURRENT_SOURCE_DIR}/to_address.cpp")
 vx_add_test(test_core_aligned_allocator "core" "${CMAKE_CURRENT_SOURCE_DIR}/aligned_allocator.cpp")
 vx_add_test(test_core_allocator_traits "core" "${CMAKE_CURRENT_SOURCE_DIR}/allocator_traits.cpp")
 

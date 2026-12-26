@@ -40,7 +40,7 @@ constexpr void push_heap(IT first, IT last, Compare comp)
     const auto f = detail::unwrap(first);
     const size_t n = static_cast<size_t>(last - first);
 
-    T value = vx::move(f[n - 1]);
+    T value = vx::move(f[static_cast<traits::iter_difference_t<IT>>(n - 1)]);
     detail::heap_sift_up(f, n - 1, 0, value, comp);
 }
 
@@ -61,7 +61,7 @@ constexpr void pop_heap(IT first, IT last, Compare comp)
 
     if (n >= 2) // needed: n == 1 would self-move
     {
-        detail::heap_pop_to(f, n - 1, f + (n - 1), comp);
+        detail::heap_pop_to(f, n - 1, f + static_cast<traits::iter_difference_t<IT>>(n - 1), comp);
     }
 }
 

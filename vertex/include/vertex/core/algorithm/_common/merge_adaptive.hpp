@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/algorithm/binary_search.hpp"
 #include "vertex/core/algorithm/copy.hpp"
 #include "vertex/core/algorithm/lifetime.hpp"
@@ -95,14 +96,14 @@ void merge_adaptive(IT first, IT mid, IT last, size_t len1, size_t len2, T* buf,
     if (len1 > len2)
     {
         d1 = len1 / 2;
-        cut1 = first + d1;
+        cut1 = first + static_cast<traits::iter_difference_t<IT>>(d1);
         cut2 = range::lower_bound(mid, last, *cut1, comp);
         d2 = static_cast<size_t>(cut2 - mid);
     }
     else
     {
         d2 = len2 / 2;
-        cut2 = mid + d2;
+        cut2 = mid + static_cast<traits::iter_difference_t<IT>>(d2);
         cut1 = range::upper_bound(first, mid, *cut2, comp);
         d1 = static_cast<size_t>(cut1 - first);
     }

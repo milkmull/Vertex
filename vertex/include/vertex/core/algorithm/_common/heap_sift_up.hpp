@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/types.hpp"
 #include "vertex/core/utility.hpp"
 
@@ -15,16 +16,16 @@ constexpr void heap_sift_up(IT first, size_t hole, size_t top, T& value, Compare
     {
         const size_t parent = (hole - 1) / 2;
 
-        if (!comp(first[parent], value))
+        if (!comp(first[static_cast<traits::iter_difference_t<IT>>(parent)], value))
         {
             break;
         }
 
-        first[hole] = vx::move(first[parent]);
+        first[static_cast<traits::iter_difference_t<IT>>(hole)] = vx::move(first[static_cast<traits::iter_difference_t<IT>>(parent)]);
         hole = parent;
     }
 
-    first[hole] = vx::move(value);
+    first[static_cast<traits::iter_difference_t<IT>>(hole)] = vx::move(value);
 }
 
 } // namespace detail

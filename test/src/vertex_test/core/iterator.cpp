@@ -2258,6 +2258,16 @@ VX_TEST_CASE(traits_size_and_data)
     }
 }
 
+VX_TEST_CASE(test_advance)
+{
+    std::list<int> l = { 1, 2, 3 };
+    auto it = l.begin();
+    vx::advance(it, 2);
+    VX_CHECK(*it == 3);
+    vx::advance(it, -1);
+    VX_CHECK(*it == 2);
+}
+
 int main(int argc, char** argv)
 {
     return VX_RUN_TESTS(argc, argv);

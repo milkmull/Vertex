@@ -84,7 +84,7 @@ IT destroy_n(IT first, size_t count) noexcept
 
     if constexpr (traits::is_trivially_destructible<T>::value && traits::is_random_access_iterator<IT>::value)
     {
-        return first + count;
+        return first + static_cast<traits::iter_difference_t<IT>>(count);
     }
     else
     {

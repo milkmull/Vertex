@@ -3,6 +3,7 @@
 
 #include "vertex/core/time/duration.hpp"
 #include "vertex_test/test.hpp"
+#include <limits>
 
 using namespace vx::time;
 
@@ -200,6 +201,13 @@ VX_TEST_CASE(duration_constants)
     VX_CHECK(seconds_per_hour == 3600);
     VX_CHECK(seconds_per_day == 86400);
     VX_CHECK(seconds(1) * seconds_per_minute == minutes(1));
+}
+
+VX_TEST_CASE(test_limits_zero_members)
+{
+    using lim = std::numeric_limits<duration>;
+    VX_STATIC_CHECK(lim::round_error() == duration());
+    VX_STATIC_CHECK(lim::signaling_NaN() == duration());
 }
 
 int main(int argc, char** argv)

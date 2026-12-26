@@ -120,7 +120,7 @@ constexpr IT fill_n(IT dst, size_t count, const U& value)
         if constexpr ((traits::is_fill_memset_safe<IT, U>::value || traits::is_fill_zero_memset_safe<IT, U>::value))
         {
             range::fill(mem::to_address(dst), count, value);
-            return dst + count;
+            return dst + static_cast<traits::iter_difference_t<IT>>(count);
         }
     }
 

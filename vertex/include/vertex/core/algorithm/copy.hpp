@@ -48,7 +48,7 @@ constexpr IT1 copy(IT1 dst, IT2 first, IT2 last)
         {
             const size_t count = static_cast<size_t>(vx::distance(first, last));
             mem::move(mem::to_address(dst), mem::to_address(first), count * sizeof(T));
-            return dst + count;
+            return dst + static_cast<traits::iter_difference_t<IT1>>(count);
         }
     }
 
@@ -69,7 +69,7 @@ constexpr IT1 copy_n(IT1 dst, IT2 first, size_t count)
         if constexpr ((traits::memmove_is_safe<IT1, IT2>::value))
         {
             range::copy(mem::to_address(dst), mem::to_address(first), count);
-            return dst + count;
+            return dst + static_cast<traits::iter_difference_t<IT1>>(count);
         }
     }
 
@@ -110,7 +110,7 @@ IT1 copy_uninitialized(IT1 dst, IT2 first, IT2 last)
     {
         const size_t count = static_cast<size_t>(vx::distance(first, last));
         range::copy_uninitialized(mem::to_address(dst), mem::to_address(first), count);
-        return dst + count;
+        return dst + static_cast<traits::iter_difference_t<IT1>>(count);
     }
     else
     {
@@ -131,7 +131,7 @@ IT1 copy_uninitialized_n(IT1 dst, IT2 first, size_t count)
     if constexpr ((traits::memmove_is_safe<IT1, IT2>::value))
     {
         range::copy_uninitialized(mem::to_address(dst), mem::to_address(first), count);
-        return dst + count;
+        return dst + static_cast<traits::iter_difference_t<IT1>>(count);
     }
     else
     {
@@ -177,7 +177,7 @@ constexpr IT1 move(IT1 dst, IT2 first, IT2 last)
         {
             const size_t count = static_cast<size_t>(vx::distance(first, last));
             mem::move(mem::to_address(dst), mem::to_address(first), count * sizeof(T));
-            return dst + count;
+            return dst + static_cast<traits::iter_difference_t<IT1>>(count);
         }
     }
 
@@ -197,7 +197,7 @@ constexpr IT1 move_n(IT1 dst, IT2 first, size_t count)
         if constexpr ((traits::memmove_is_safe<IT1, IT2>::value))
         {
             range::move(mem::to_address(dst), mem::to_address(first), count);
-            return dst + count;
+            return dst + static_cast<traits::iter_difference_t<IT1>>(count);
         }
     }
 
@@ -238,7 +238,7 @@ IT1 move_uninitialized(IT1 dst, IT2 first, IT2 last)
     {
         const size_t count = static_cast<size_t>(vx::distance(first, last));
         range::move_uninitialized(mem::to_address(dst), mem::to_address(first), count);
-        return dst + count;
+        return dst + static_cast<traits::iter_difference_t<IT1>>(count);
     }
     else
     {
@@ -311,7 +311,7 @@ constexpr IT1 copy_backward(IT1 dst_last, IT2 first, IT2 last)
         {
             const size_t count = static_cast<size_t>(vx::distance(first, last));
             range::copy_backward(mem::to_address(dst_last), mem::to_address(first), count);
-            return dst_last - count;
+            return dst_last - static_cast<traits::iter_difference_t<IT1>>(count);
         }
     }
 
@@ -359,7 +359,7 @@ constexpr IT1 move_backward(IT1 dst_last, IT2 first, IT2 last)
         {
             const size_t count = static_cast<size_t>(vx::distance(first, last));
             range::move_backward(mem::to_address(dst_last), mem::to_address(first), count);
-            return dst_last - count;
+            return dst_last - static_cast<traits::iter_difference_t<IT1>>(count);
         }
     }
 
@@ -416,7 +416,7 @@ IT1 relocate(IT1 dst, IT2 first, IT2 last) noexcept
     {
         const size_t count = static_cast<size_t>(vx::distance(first, last));
         range::relocate(mem::to_address(dst), mem::to_address(first), count);
-        return dst + count;
+        return dst + static_cast<traits::iter_difference_t<IT1>>(count);
     }
     else
     {

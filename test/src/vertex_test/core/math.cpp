@@ -2304,6 +2304,59 @@ VX_TEST_CASE(math_constexpr_matches_runtime)
 }
 #endif
 
+//=============================================================================
+// pow2, integer and mixed type overloads
+//=============================================================================
+
+VX_TEST_CASE(test_pow2)
+{
+    VX_STATIC_CHECK(vx::math::pow2(0) == 1);
+    VX_STATIC_CHECK(vx::math::pow2(10) == 1024);
+
+    VX_CHECK(vx::math::pow2(std::uint64_t{ 40 }) == (std::uint64_t{ 1 } << 40));
+    VX_CHECK(vx::math::pow2(3.0f) == 8.0f);
+    VX_CHECK(vx::math::pow2(-1.0) == 0.5);
+}
+
+VX_TEST_CASE(test_integer_classification)
+{
+    VX_STATIC_CHECK(!vx::math::is_nan(1));
+    VX_STATIC_CHECK(!vx::math::is_inf(1));
+    VX_STATIC_CHECK(vx::math::is_finite(1));
+    VX_STATIC_CHECK(vx::math::signbit(-1));
+    VX_STATIC_CHECK(!vx::math::signbit(1));
+    VX_STATIC_CHECK(!vx::math::signbit(1u));
+}
+
+VX_TEST_CASE(test_integer_decomposition)
+{
+    int exp = 0;
+    VX_CHECK(vx::math::frexp(8, &exp) == 0.5);
+    VX_CHECK(exp == 4);
+    VX_CHECK(vx::math::ldexp(3, 2) == 12.0);
+
+    double whole = 0.0;
+    VX_CHECK(vx::math::modf(5, &whole) == 0.0);
+    VX_CHECK(whole == 5.0);
+}
+
+VX_TEST_CASE(test_mixed_type_fma_and_compare)
+{
+    VX_CHECK(vx::math::fma(2, 3.0f, 4.0) == 10.0);
+
+    VX_STATIC_CHECK(vx::math::is_greater(2, 1.5));
+    VX_STATIC_CHECK(vx::math::is_greater_equal(2.0f, 2));
+    VX_STATIC_CHECK(vx::math::is_less(1.5f, 2));
+    VX_STATIC_CHECK(vx::math::is_less_equal(2, 2.0));
+    VX_STATIC_CHECK(vx::math::is_less_greater(1, 2.0f));
+
+    VX_CHECK(vx::math::is_greater(2, 1.5));
+    VX_CHECK(vx::math::is_greater_equal(2.0f, 2));
+    VX_CHECK(vx::math::is_less(1.5f, 2));
+    VX_CHECK(vx::math::is_less_equal(2, 2.0));
+    VX_CHECK(vx::math::is_less_greater(1, 2.0f));
+}
+
 int main(int argc, char** argv)
 {
     return VX_RUN_TESTS(argc, argv);

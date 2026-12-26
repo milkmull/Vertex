@@ -550,7 +550,10 @@ VX_TEST_CASE(test_extract_first_discards_rest)
     {
         std::unique_ptr<int> p(new int(5));
         int* raw = p.get();
-        std::unique_ptr<int>&& r = vx::extract_first(vx::move(p), 1, 2);
+        // named arguments: GCC warns about a dangling reference with temporaries
+        const int x = 1;
+        const int y = 2;
+        std::unique_ptr<int>&& r = vx::extract_first(vx::move(p), x, y);
         VX_CHECK(p.get() == raw); // still not moved until the caller does so
         std::unique_ptr<int> q = vx::move(r);
         VX_CHECK(q.get() == raw);

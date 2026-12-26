@@ -112,7 +112,7 @@ IT stable_partition_inplace(IT first, IT last, size_t len, Pred pred)
     }
 
     const size_t half = len / 2;
-    const IT mid = first + half;
+    const IT mid = first + static_cast<traits::iter_difference_t<IT>>(half);
     const IT left = detail::stable_partition_inplace(first, mid, half, pred);
     const IT right = detail::stable_partition_inplace(mid, last, len - half, pred);
     return range::rotate(left, mid, right);

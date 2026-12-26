@@ -20,7 +20,7 @@ constexpr IT partition_point_n(IT first, size_t n, Pred pred)
         while (n > 1)
         {
             const size_t half = n / 2;
-            first += pred(*(first + (half - 1))) ? half : 0;
+            first += pred(*(first + static_cast<traits::iter_difference_t<IT>>(half - 1))) ? static_cast<traits::iter_difference_t<IT>>(half) : 0;
             n -= half;
         }
 
@@ -119,7 +119,7 @@ template <typename T, typename U, typename Compare>
 constexpr equal_range_result<T*> equal_range(T* ptr, size_t n, const U& value, Compare comp)
 {
     T* const lo = range::lower_bound(ptr, n, value, comp);
-    return equal_range_result<T*>(lo, range::upper_bound(lo, n - static_cast<size_t>(lo - ptr), value, comp));
+    return equal_range_result<T*>{ lo, range::upper_bound(lo, n - static_cast<size_t>(lo - ptr), value, comp) };
 }
 
 template <typename T, typename U>
