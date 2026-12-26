@@ -35,9 +35,9 @@ bool has_avalanche()
         std::uint64_t flipped = 0;
         for (int i = 1; i <= samples; ++i)
         {
-            const U x = static_cast<U>(static_cast<std::uint64_t>(i) * 0x9e3779b97f4a7c15ull);
+            const U x = static_cast<U>(static_cast<std::uint64_t>(i) * static_cast<std::uint64_t>(0x9e3779b97f4a7c15ull));
             const U y = static_cast<U>(x ^ (U(1) << bit));
-            flipped += count_bits(mixer<sizeof(U)>::mix(x) ^ mixer<sizeof(U)>::mix(y));
+            flipped += static_cast<std::uint64_t>(count_bits(mixer<sizeof(U)>::mix(x) ^ mixer<sizeof(U)>::mix(y)));
         }
 
         const double ratio = static_cast<double>(flipped) / (samples * bits);
