@@ -50,6 +50,7 @@ file(GLOB VX_CORE_MATH_HEADER_FILES
     # trigonometric
     "${CMAKE_CURRENT_SOURCE_DIR}/sin.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/cos.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/sincos.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/tan.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/asin.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/acos.hpp"
@@ -69,6 +70,12 @@ file(GLOB VX_CORE_MATH_HEADER_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/floor.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/trunc.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/round.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/rint.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/nearbyint.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/lround.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/llround.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/lrint.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/llrint.hpp"
 
     # float_manip
     "${CMAKE_CURRENT_SOURCE_DIR}/frexp.hpp"

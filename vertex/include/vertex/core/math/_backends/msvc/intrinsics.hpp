@@ -45,3 +45,19 @@
 #if defined(VX_DETAIL_MATH_MSVC_HAVE_COPYSIGND)
     #define VX_DETAIL_MATH_MSVC_COPYSIGND(x, y) __copysign((x), (y))
 #endif
+
+#if defined(VX_DETAIL_MATH_MSVC_HAVE_LRINTF)
+    #define VX_DETAIL_MATH_MSVC_LRINTF(x) static_cast<long>(_mm_cvtss_si32(_mm_set_ss(x)))
+#endif
+
+#if defined(VX_DETAIL_MATH_MSVC_HAVE_LRINTD)
+    #define VX_DETAIL_MATH_MSVC_LRINTD(x) static_cast<long>(_mm_cvtsd_si32(_mm_set_sd(x)))
+#endif
+
+#if defined(VX_DETAIL_MATH_MSVC_HAVE_LLRINTF)
+    #define VX_DETAIL_MATH_MSVC_LLRINTF(x) _mm_cvtss_si64(_mm_set_ss(x))
+#endif
+
+#if defined(VX_DETAIL_MATH_MSVC_HAVE_LLRINTD)
+    #define VX_DETAIL_MATH_MSVC_LLRINTD(x) _mm_cvtsd_si64(_mm_set_sd(x))
+#endif

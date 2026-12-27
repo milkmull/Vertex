@@ -218,6 +218,14 @@
     #define VX_DETAIL_MATH_GCC_ATAN2D(x, y) __builtin_atan2((x), (y))
 #endif
 
+#if defined(VX_DETAIL_MATH_GCC_HAVE_SINCOSF)
+    #define VX_DETAIL_MATH_GCC_SINCOSF(x, s, c) __builtin_sincosf((x), (s), (c))
+#endif
+
+#if defined(VX_DETAIL_MATH_GCC_HAVE_SINCOSD)
+    #define VX_DETAIL_MATH_GCC_SINCOSD(x, s, c) __builtin_sincos((x), (s), (c))
+#endif
+
 //=========================================================================
 // Hyperbolic
 //=========================================================================
@@ -304,6 +312,54 @@
 
 #if defined(VX_DETAIL_MATH_GCC_HAVE_ROUNDD)
     #define VX_DETAIL_MATH_GCC_ROUNDD(x) __builtin_round((x))
+#endif
+
+#if defined(VX_DETAIL_MATH_GCC_HAVE_RINTF)
+    #define VX_DETAIL_MATH_GCC_RINTF(x) __builtin_rintf((x))
+#endif
+
+#if defined(VX_DETAIL_MATH_GCC_HAVE_RINTD)
+    #define VX_DETAIL_MATH_GCC_RINTD(x) __builtin_rint((x))
+#endif
+
+#if defined(VX_DETAIL_MATH_GCC_HAVE_NEARBYINTF)
+    #define VX_DETAIL_MATH_GCC_NEARBYINTF(x) __builtin_nearbyintf((x))
+#endif
+
+#if defined(VX_DETAIL_MATH_GCC_HAVE_NEARBYINTD)
+    #define VX_DETAIL_MATH_GCC_NEARBYINTD(x) __builtin_nearbyint((x))
+#endif
+
+#if defined(VX_DETAIL_MATH_GCC_HAVE_LROUNDF)
+    #define VX_DETAIL_MATH_GCC_LROUNDF(x) __builtin_lroundf((x))
+#endif
+
+#if defined(VX_DETAIL_MATH_GCC_HAVE_LROUNDD)
+    #define VX_DETAIL_MATH_GCC_LROUNDD(x) __builtin_lround((x))
+#endif
+
+#if defined(VX_DETAIL_MATH_GCC_HAVE_LLROUNDF)
+    #define VX_DETAIL_MATH_GCC_LLROUNDF(x) __builtin_llroundf((x))
+#endif
+
+#if defined(VX_DETAIL_MATH_GCC_HAVE_LLROUNDD)
+    #define VX_DETAIL_MATH_GCC_LLROUNDD(x) __builtin_llround((x))
+#endif
+
+#if defined(VX_DETAIL_MATH_GCC_HAVE_LRINTF)
+    #define VX_DETAIL_MATH_GCC_LRINTF(x) __builtin_lrintf((x))
+#endif
+
+#if defined(VX_DETAIL_MATH_GCC_HAVE_LRINTD)
+    #define VX_DETAIL_MATH_GCC_LRINTD(x) __builtin_lrint((x))
+#endif
+
+#if defined(VX_DETAIL_MATH_GCC_HAVE_LLRINTF)
+    #define VX_DETAIL_MATH_GCC_LLRINTF(x) __builtin_llrintf((x))
+#endif
+
+#if defined(VX_DETAIL_MATH_GCC_HAVE_LLRINTD)
+    #define VX_DETAIL_MATH_GCC_LLRINTD(x) __builtin_llrint((x))
 #endif
 
 //=========================================================================

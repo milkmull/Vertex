@@ -2357,6 +2357,127 @@ VX_TEST_CASE(test_mixed_type_fma_and_compare)
     VX_CHECK(vx::math::is_less_greater(1, 2.0f));
 }
 
+namespace {
+
+template <typename T>
+void check_sincos(const T x)
+{
+    T s = 0;
+    T c = 0;
+    vx::math::sincos(x, &s, &c);
+    VX_CHECK(ulp_close(s, std::sin(x), 1));
+    VX_CHECK(ulp_close(c, std::cos(x), 1));
+}
+
+template <typename T>
+void sincos_edges()
+{
+    using L = std::numeric_limits<T>;
+    const T pi = static_cast<T>(3.14159265358979323846);
+
+    const T inputs[] = {
+        T(0), T(0.5), T(1), pi / 4, pi / 2, pi, 2 * pi, T(100), T(12345.678), T(1e22),
+        L::denorm_min(), L::min(), L::epsilon(), L::max(), L::infinity(), L::quiet_NaN()
+    };
+
+    for (const T x : inputs)
+    {
+        check_sincos(x);
+        check_sincos(-x);
+    }
+}
+
+// expects finite input that fits in long
+template <typename T>
+void check_to_integer(const T x)
+{
+    VX_CHECK(vx::math::lround(x) == std::lround(x));
+    VX_CHECK(vx::math::llround(x) == std::llround(x));
+    VX_CHECK(vx::math::lrint(x) == std::lrint(x));
+    VX_CHECK(vx::math::llrint(x) == std::llrint(x));
+}
+
+template <typename T>
+void check_rint(const T x)
+{
+    VX_CHECK(ulp_close(vx::math::rint(x), std::rint(x), 0));
+    VX_CHECK(ulp_close(vx::math::nearbyint(x), std::nearbyint(x), 0));
+}
+
+template <typename T>
+void rint_family_edges()
+{
+    using L = std::numeric_limits<T>;
+
+    // small enough for a 32 bit long, includes ties and their neighbors
+    const T small[] = {
+        T(0), L::denorm_min(), L::min(), T(0.4), std::nextafter(T(0.5), T(0)), T(0.5),
+        std::nextafter(T(0.5), T(1)), T(1), T(1.5), T(2.5), T(3.5), T(1000000.5), T(1073741824)
+    };
+
+    for (const T x : small)
+    {
+        check_rint(x);
+        check_rint(-x);
+        check_to_integer(x);
+        check_to_integer(-x);
+    }
+
+    // values with no fraction bits left, and non-finite values
+    const T integral = std::ldexp(T(1), L::digits - 1);
+    const T large[] = { integral - T(0.5), integral, integral + T(1), L::max(), L::infinity(), L::quiet_NaN() };
+
+    for (const T x : large)
+    {
+        check_rint(x);
+        check_rint(-x);
+    }
+}
+
+} // namespace
+
+VX_TEST_CASE(math_sincos)
+{
+    VX_SECTION("float");
+    sincos_edges<float>();
+
+    VX_SECTION("double");
+    sincos_edges<double>();
+
+    VX_SECTION("integral");
+    double s = 0.0;
+    double c = 0.0;
+    vx::math::sincos(1, &s, &c);
+    VX_CHECK(ulp_close(s, std::sin(1.0), 1));
+    VX_CHECK(ulp_close(c, std::cos(1.0), 1));
+}
+
+VX_TEST_CASE(math_rint_family)
+{
+    VX_SECTION("float");
+    rint_family_edges<float>();
+
+    VX_SECTION("double");
+    rint_family_edges<double>();
+
+    VX_SECTION("ties");
+    // round goes away from zero, rint goes to even
+    VX_CHECK(vx::math::lround(2.5) == 3);
+    VX_CHECK(vx::math::lround(-2.5) == -3);
+    VX_CHECK(vx::math::llround(2.5f) == 3);
+    VX_CHECK(vx::math::lrint(2.5) == 2);
+    VX_CHECK(vx::math::lrint(-2.5) == -2);
+    VX_CHECK(vx::math::llrint(3.5f) == 4);
+
+    VX_SECTION("integral");
+    VX_CHECK(vx::math::rint(7) == 7.0);
+    VX_CHECK(vx::math::nearbyint(-7) == -7.0);
+    VX_CHECK(vx::math::lround(7) == 7);
+    VX_CHECK(vx::math::llround(-7) == -7);
+    VX_CHECK(vx::math::lrint(7) == 7);
+    VX_CHECK(vx::math::llrint(-7) == -7);
+}
+
 int main(int argc, char** argv)
 {
     return VX_RUN_TESTS(argc, argv);

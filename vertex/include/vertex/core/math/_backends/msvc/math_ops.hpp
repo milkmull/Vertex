@@ -99,6 +99,42 @@ struct math_ops_msvc : public Base
     }
 
 #endif
+
+#if defined(VX_DETAIL_MATH_MSVC_LRINTF)
+
+    static long lrint_f(float x) noexcept
+    {
+        return VX_DETAIL_MATH_MSVC_LRINTF(x);
+    }
+
+#endif
+
+#if defined(VX_DETAIL_MATH_MSVC_LRINTD)
+
+    static long lrint_d(double x) noexcept
+    {
+        return VX_DETAIL_MATH_MSVC_LRINTD(x);
+    }
+
+#endif
+
+#if defined(VX_DETAIL_MATH_MSVC_LLRINTF)
+
+    static long long llrint_f(float x) noexcept
+    {
+        return VX_DETAIL_MATH_MSVC_LLRINTF(x);
+    }
+
+#endif
+
+#if defined(VX_DETAIL_MATH_MSVC_LLRINTD)
+
+    static long long llrint_d(double x) noexcept
+    {
+        return VX_DETAIL_MATH_MSVC_LLRINTD(x);
+    }
+
+#endif
 };
 
 template <typename Base>

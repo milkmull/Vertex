@@ -68,3 +68,18 @@
 #if defined(VX_DETAIL_MATH_MSVC_INTRINSICS_SUPPORTED)
     #define VX_DETAIL_MATH_MSVC_HAVE_COPYSIGND 1
 #endif
+
+// SSE conversion intrinsics, not available on ARM64EC or x86 without SSE2
+#if defined(VX_DETAIL_MATH_MSVC_INTRINSICS_SUPPORTED) && !defined(_M_ARM64EC)
+
+    #if defined(_M_X64) || (defined(_M_IX86_FP) && _M_IX86_FP >= 2)
+        #define VX_DETAIL_MATH_MSVC_HAVE_LRINTF 1
+        #define VX_DETAIL_MATH_MSVC_HAVE_LRINTD 1
+    #endif
+
+    #if defined(_M_X64)
+        #define VX_DETAIL_MATH_MSVC_HAVE_LLRINTF 1
+        #define VX_DETAIL_MATH_MSVC_HAVE_LLRINTD 1
+    #endif
+
+#endif

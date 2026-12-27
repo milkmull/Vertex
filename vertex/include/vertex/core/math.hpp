@@ -35,6 +35,7 @@
 #include "vertex/core/math/atan2.hpp"
 #include "vertex/core/math/cos.hpp"
 #include "vertex/core/math/sin.hpp"
+#include "vertex/core/math/sincos.hpp"
 #include "vertex/core/math/tan.hpp"
 
 // hyperbolic
@@ -49,6 +50,12 @@
 #include "vertex/core/math/ceil.hpp"
 #include "vertex/core/math/floor.hpp"
 #include "vertex/core/math/round.hpp"
+#include "vertex/core/math/rint.hpp"
+#include "vertex/core/math/nearbyint.hpp"
+#include "vertex/core/math/lround.hpp"
+#include "vertex/core/math/llround.hpp"
+#include "vertex/core/math/lrint.hpp"
+#include "vertex/core/math/llrint.hpp"
 #include "vertex/core/math/trunc.hpp"
 
 // float_manip

@@ -274,6 +274,18 @@ struct math_ops_generic
         return std::atan2(x, y);
     }
 
+    static void sincos_f(float x, float* s, float* c) noexcept
+    {
+        *s = std::sin(x);
+        *c = std::cos(x);
+    }
+
+    static void sincos_d(double x, double* s, double* c) noexcept
+    {
+        *s = std::sin(x);
+        *c = std::cos(x);
+    }
+
     //=========================================================================
     // Hyperbolic
     //=========================================================================
@@ -380,6 +392,66 @@ struct math_ops_generic
     static double round_d(double x) noexcept
     {
         return std::round(x);
+    }
+
+    static float rint_f(float x) noexcept
+    {
+        return std::rint(x);
+    }
+
+    static double rint_d(double x) noexcept
+    {
+        return std::rint(x);
+    }
+
+    static float nearbyint_f(float x) noexcept
+    {
+        return std::nearbyint(x);
+    }
+
+    static double nearbyint_d(double x) noexcept
+    {
+        return std::nearbyint(x);
+    }
+
+    static long lround_f(float x) noexcept
+    {
+        return std::lround(x);
+    }
+
+    static long lround_d(double x) noexcept
+    {
+        return std::lround(x);
+    }
+
+    static long long llround_f(float x) noexcept
+    {
+        return std::llround(x);
+    }
+
+    static long long llround_d(double x) noexcept
+    {
+        return std::llround(x);
+    }
+
+    static long lrint_f(float x) noexcept
+    {
+        return std::lrint(x);
+    }
+
+    static long lrint_d(double x) noexcept
+    {
+        return std::lrint(x);
+    }
+
+    static long long llrint_f(float x) noexcept
+    {
+        return std::llrint(x);
+    }
+
+    static long long llrint_d(double x) noexcept
+    {
+        return std::llrint(x);
     }
 
     //=========================================================================

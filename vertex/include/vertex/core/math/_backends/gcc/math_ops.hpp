@@ -476,6 +476,24 @@ struct math_ops_gcc : public Base
 
 #endif
 
+#if defined(VX_DETAIL_MATH_GCC_SINCOSF)
+
+    static void sincos_f(float x, float* s, float* c) noexcept
+    {
+        VX_DETAIL_MATH_GCC_SINCOSF(x, s, c);
+    }
+
+#endif
+
+#if defined(VX_DETAIL_MATH_GCC_SINCOSD)
+
+    static void sincos_d(double x, double* s, double* c) noexcept
+    {
+        VX_DETAIL_MATH_GCC_SINCOSD(x, s, c);
+    }
+
+#endif
+
     //=========================================================================
     // Hyperbolic
     //=========================================================================
@@ -660,6 +678,114 @@ struct math_ops_gcc : public Base
     static double round_d(double x) noexcept
     {
         return VX_DETAIL_MATH_GCC_ROUNDD(x);
+    }
+
+#endif
+
+#if defined(VX_DETAIL_MATH_GCC_RINTF)
+
+    static float rint_f(float x) noexcept
+    {
+        return VX_DETAIL_MATH_GCC_RINTF(x);
+    }
+
+#endif
+
+#if defined(VX_DETAIL_MATH_GCC_RINTD)
+
+    static double rint_d(double x) noexcept
+    {
+        return VX_DETAIL_MATH_GCC_RINTD(x);
+    }
+
+#endif
+
+#if defined(VX_DETAIL_MATH_GCC_NEARBYINTF)
+
+    static float nearbyint_f(float x) noexcept
+    {
+        return VX_DETAIL_MATH_GCC_NEARBYINTF(x);
+    }
+
+#endif
+
+#if defined(VX_DETAIL_MATH_GCC_NEARBYINTD)
+
+    static double nearbyint_d(double x) noexcept
+    {
+        return VX_DETAIL_MATH_GCC_NEARBYINTD(x);
+    }
+
+#endif
+
+#if defined(VX_DETAIL_MATH_GCC_LROUNDF)
+
+    static long lround_f(float x) noexcept
+    {
+        return VX_DETAIL_MATH_GCC_LROUNDF(x);
+    }
+
+#endif
+
+#if defined(VX_DETAIL_MATH_GCC_LROUNDD)
+
+    static long lround_d(double x) noexcept
+    {
+        return VX_DETAIL_MATH_GCC_LROUNDD(x);
+    }
+
+#endif
+
+#if defined(VX_DETAIL_MATH_GCC_LLROUNDF)
+
+    static long long llround_f(float x) noexcept
+    {
+        return VX_DETAIL_MATH_GCC_LLROUNDF(x);
+    }
+
+#endif
+
+#if defined(VX_DETAIL_MATH_GCC_LLROUNDD)
+
+    static long long llround_d(double x) noexcept
+    {
+        return VX_DETAIL_MATH_GCC_LLROUNDD(x);
+    }
+
+#endif
+
+#if defined(VX_DETAIL_MATH_GCC_LRINTF)
+
+    static long lrint_f(float x) noexcept
+    {
+        return VX_DETAIL_MATH_GCC_LRINTF(x);
+    }
+
+#endif
+
+#if defined(VX_DETAIL_MATH_GCC_LRINTD)
+
+    static long lrint_d(double x) noexcept
+    {
+        return VX_DETAIL_MATH_GCC_LRINTD(x);
+    }
+
+#endif
+
+#if defined(VX_DETAIL_MATH_GCC_LLRINTF)
+
+    static long long llrint_f(float x) noexcept
+    {
+        return VX_DETAIL_MATH_GCC_LLRINTF(x);
+    }
+
+#endif
+
+#if defined(VX_DETAIL_MATH_GCC_LLRINTD)
+
+    static long long llrint_d(double x) noexcept
+    {
+        return VX_DETAIL_MATH_GCC_LLRINTD(x);
     }
 
 #endif

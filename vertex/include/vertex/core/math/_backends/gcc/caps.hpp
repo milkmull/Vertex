@@ -218,6 +218,15 @@
     #define VX_DETAIL_MATH_GCC_HAVE_ATAN2D 1
 #endif
 
+// sincos needs a libm with sincos(), which Windows and Apple do not provide
+#if VX_HAS_BUILTIN(__builtin_sincosf) && !defined(_WIN32) && !defined(__APPLE__)
+    #define VX_DETAIL_MATH_GCC_HAVE_SINCOSF 1
+#endif
+
+#if VX_HAS_BUILTIN(__builtin_sincos) && !defined(_WIN32) && !defined(__APPLE__)
+    #define VX_DETAIL_MATH_GCC_HAVE_SINCOSD 1
+#endif
+
 //=========================================================================
 // Hyperbolic
 //=========================================================================
@@ -304,6 +313,54 @@
 
 #if VX_HAS_BUILTIN(__builtin_round)
     #define VX_DETAIL_MATH_GCC_HAVE_ROUNDD 1
+#endif
+
+#if VX_HAS_BUILTIN(__builtin_rintf)
+    #define VX_DETAIL_MATH_GCC_HAVE_RINTF 1
+#endif
+
+#if VX_HAS_BUILTIN(__builtin_rint)
+    #define VX_DETAIL_MATH_GCC_HAVE_RINTD 1
+#endif
+
+#if VX_HAS_BUILTIN(__builtin_nearbyintf)
+    #define VX_DETAIL_MATH_GCC_HAVE_NEARBYINTF 1
+#endif
+
+#if VX_HAS_BUILTIN(__builtin_nearbyint)
+    #define VX_DETAIL_MATH_GCC_HAVE_NEARBYINTD 1
+#endif
+
+#if VX_HAS_BUILTIN(__builtin_lroundf)
+    #define VX_DETAIL_MATH_GCC_HAVE_LROUNDF 1
+#endif
+
+#if VX_HAS_BUILTIN(__builtin_lround)
+    #define VX_DETAIL_MATH_GCC_HAVE_LROUNDD 1
+#endif
+
+#if VX_HAS_BUILTIN(__builtin_llroundf)
+    #define VX_DETAIL_MATH_GCC_HAVE_LLROUNDF 1
+#endif
+
+#if VX_HAS_BUILTIN(__builtin_llround)
+    #define VX_DETAIL_MATH_GCC_HAVE_LLROUNDD 1
+#endif
+
+#if VX_HAS_BUILTIN(__builtin_lrintf)
+    #define VX_DETAIL_MATH_GCC_HAVE_LRINTF 1
+#endif
+
+#if VX_HAS_BUILTIN(__builtin_lrint)
+    #define VX_DETAIL_MATH_GCC_HAVE_LRINTD 1
+#endif
+
+#if VX_HAS_BUILTIN(__builtin_llrintf)
+    #define VX_DETAIL_MATH_GCC_HAVE_LLRINTF 1
+#endif
+
+#if VX_HAS_BUILTIN(__builtin_llrint)
+    #define VX_DETAIL_MATH_GCC_HAVE_LLRINTD 1
 #endif
 
 //=========================================================================
