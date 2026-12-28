@@ -5,6 +5,7 @@ file(GLOB VX_CORE_ERROR_HEADER_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/expected.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/fail_fast.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/verify.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/return_macros.hpp"
 )
 
 target_sources(Vertex PRIVATE ${VX_CORE_ERROR_HEADER_FILES})

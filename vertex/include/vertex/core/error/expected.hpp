@@ -1,11 +1,15 @@
 #pragma once
 
-#include "vertex/core/memory/addressof.hpp"
-#include "vertex/core/requires.hpp"
-#include "vertex/core/type_traits.hpp"
-#include "vertex/core/utility.hpp"
-#include "vertex/core/memory/variant_storage.hpp"
 #include "vertex/core/error/verify.hpp"
+#include "vertex/core/memory/addressof.hpp"
+#include "vertex/core/memory/variant_storage.hpp"
+#include "vertex/core/requires.hpp"
+#include "vertex/core/traits/bool_constant.hpp"
+#include "vertex/core/traits/decay.hpp"
+#include "vertex/core/traits/is_constructible.hpp"
+#include "vertex/core/traits/is_same.hpp"
+#include "vertex/core/traits/is_trivially_destructible.hpp"
+#include "vertex/core/utility.hpp"
 
 namespace vx {
 

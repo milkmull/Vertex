@@ -193,6 +193,7 @@ set(VX_CORE_TRAITS_HEADER_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/range_traits.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/size_data.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/is_character_iterator.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/string_traits.hpp"
 
     #----------------------------------------------------------------
     # Macros
