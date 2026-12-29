@@ -78,4 +78,4 @@ file(GLOB VX_TEST_STRING_CONVERT_FILES
 )
 vx_add_test(test_core_string_convert "core" "${VX_TEST_STRING_CONVERT_FILES}")
 
-vx_add_test(test_core_string_convert_edge "core" "${CMAKE_CURRENT_SOURCE_DIR}/string_convert_edge.cpp")
+vx_add_test(test_core_profile_string_convert "core" "${CMAKE_CURRENT_SOURCE_DIR}/string_convert/profile_string_convert.cpp")

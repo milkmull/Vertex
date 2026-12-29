@@ -166,6 +166,7 @@ F random_float(
 
     switch (static_cast<float_category>(dist(rng)))
     {
+        default:
         case float_category::normalized:
         {
             return random_normalized<F>(rng);

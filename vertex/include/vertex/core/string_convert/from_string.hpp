@@ -1,5 +1,8 @@
 #pragma once
 
+#include "vertex/config/attributes.hpp"
+#include <cfloat>
+
 #include "vertex/core/algorithm/min_max.hpp"
 #include "vertex/core/float/float_traits.hpp"
 #include "vertex/core/hex.hpp"
@@ -119,14 +122,12 @@ constexpr unsigned char char_to_digit(C c, int base = 10) noexcept
 
 namespace detail {
 
-template <typename I, typename C, bool Sign = true>
-constexpr from_string_result parse_integer_base10_impl(const C* s, size_t size, I& value) noexcept
+// consumes a leading '+' or '-', returns false if the sign is not allowed
+template <bool Sign, bool Signed>
+struct integer_sign_reader
 {
-    using U = typename traits::make_unsigned<I>::type;
-    VX_MAYBE_UNUSED bool is_negative = false;
-    size_t i = 0;
-
-    if constexpr (Sign)
+    template <typename C>
+    static VX_FORCE_INLINE constexpr bool read(const C* s, size_t size, size_t& i, bool& is_negative) noexcept
     {
         if (size != 0 && s[0] == C('+'))
         {
@@ -134,43 +135,108 @@ constexpr from_string_result parse_integer_base10_impl(const C* s, size_t size, 
         }
         else if (size != 0 && s[0] == C('-'))
         {
-            if constexpr (!traits::is_signed<I>::value)
-            {
-                return { 0, from_string_error::invalid_argument };
-            }
-            else
-            {
-                is_negative = true;
-                ++i;
-            }
+            is_negative = true;
+            ++i;
         }
+
+        return true;
     }
+};
 
-    constexpr U uint_max = static_cast<U>(-1);
-    constexpr U int_max = static_cast<U>(uint_max >> 1);
-    constexpr U abs_int_min = static_cast<U>(int_max + 1);
-
-    U risky_value;
-    U max_digit;
-
-    if constexpr (traits::is_signed<I>::value)
+template <>
+struct integer_sign_reader<true, false>
+{
+    template <typename C>
+    static VX_FORCE_INLINE constexpr bool read(const C* s, size_t size, size_t& i, bool&) noexcept
     {
-        if (is_negative)
+        if (size != 0 && s[0] == C('-'))
         {
-            risky_value = static_cast<U>(abs_int_min / 10);
-            max_digit = static_cast<U>(abs_int_min % 10);
+            return false;
         }
-        else
+        if (size != 0 && s[0] == C('+'))
         {
-            risky_value = static_cast<U>(int_max / 10);
-            max_digit = static_cast<U>(int_max % 10);
+            ++i;
         }
+
+        return true;
     }
-    else
+};
+
+template <bool Signed>
+struct integer_sign_reader<false, Signed>
+{
+    template <typename C>
+    static VX_FORCE_INLINE constexpr bool read(const C*, size_t, size_t&, bool&) noexcept
     {
-        risky_value = static_cast<U>(uint_max / 10);
-        max_digit = static_cast<U>(uint_max % 10);
+        return true;
     }
+};
+
+// largest value and digit that can still be appended without overflow
+template <typename U, bool Signed>
+struct integer_limits
+{
+    static VX_FORCE_INLINE constexpr void get(bool is_negative, U base, U& risky_value, U& max_digit) noexcept
+    {
+        constexpr U int_max = static_cast<U>(static_cast<U>(-1) >> 1);
+        const U limit = is_negative ? static_cast<U>(int_max + 1) : int_max;
+        risky_value = static_cast<U>(limit / base);
+        max_digit = static_cast<U>(limit % base);
+    }
+};
+
+template <typename U>
+struct integer_limits<U, false>
+{
+    static VX_FORCE_INLINE constexpr void get(bool, U base, U& risky_value, U& max_digit) noexcept
+    {
+        constexpr U uint_max = static_cast<U>(-1);
+        risky_value = static_cast<U>(uint_max / base);
+        max_digit = static_cast<U>(uint_max % base);
+    }
+};
+
+template <bool Prefix>
+struct integer_prefix_reader
+{
+    template <typename C>
+    static VX_FORCE_INLINE constexpr void skip(const C* s, size_t size, size_t& i, int base) noexcept
+    {
+        if ((size - i >= 2) && s[i] == C('0'))
+        {
+            const C x = s[i + 1];
+
+            if ((base == 2 && (x == C('b') || x == C('B'))) ||
+                (base == 16 && (x == C('x') || x == C('X'))))
+            {
+                i += 2;
+            }
+        }
+    }
+};
+
+template <>
+struct integer_prefix_reader<false>
+{
+    template <typename C>
+    static VX_FORCE_INLINE constexpr void skip(const C*, size_t, size_t&, int) noexcept {}
+};
+
+template <typename I, typename C, bool Sign = true>
+constexpr from_string_result parse_integer_base10_impl(const C* s, size_t size, I& value) noexcept
+{
+    using U = typename traits::make_unsigned<I>::type;
+    VX_MAYBE_UNUSED bool is_negative = false;
+    size_t i = 0;
+
+    if (!integer_sign_reader<Sign, traits::is_signed<I>::value>::read(s, size, i, is_negative))
+    {
+        return { 0, from_string_error::invalid_argument };
+    }
+
+    U risky_value{};
+    U max_digit{};
+    integer_limits<U, traits::is_signed<I>::value>::get(is_negative, static_cast<U>(10), risky_value, max_digit);
 
     const size_t start = i;
     bool overflow = false;
@@ -233,79 +299,16 @@ constexpr from_string_result parse_integer_impl(const C* s, size_t size, I& valu
     VX_MAYBE_UNUSED bool is_negative = false;
     size_t i = 0;
 
-    if constexpr (Sign)
+    if (!integer_sign_reader<Sign, traits::is_signed<I>::value>::read(s, size, i, is_negative))
     {
-        if (size != 0 && s[0] == C('+'))
-        {
-            ++i;
-        }
-        else if (size != 0 && s[0] == C('-'))
-        {
-            if constexpr (!traits::is_signed<I>::value)
-            {
-                return { 0, from_string_error::invalid_argument };
-            }
-            else
-            {
-                is_negative = true;
-                ++i;
-            }
-        }
+        return { 0, from_string_error::invalid_argument };
     }
 
-    if constexpr (Prefix)
-    {
-        if ((size - i >= 2) && s[i] == C('0'))
-        {
-            const C x = s[i + 1];
+    integer_prefix_reader<Prefix>::skip(s, size, i, base);
 
-            switch (base)
-            {
-                case 2:
-                {
-                    if (x == C('b') || x == C('B'))
-                    {
-                        i += 2;
-                    }
-                    break;
-                }
-                case 16:
-                {
-                    if (x == C('x') || x == C('X'))
-                    {
-                        i += 2;
-                    }
-                    break;
-                }
-            }
-        }
-    }
-
-    constexpr U uint_max = static_cast<U>(-1);
-    constexpr U int_max = static_cast<U>(uint_max >> 1);
-    constexpr U abs_int_min = static_cast<U>(int_max + 1);
-
-    U risky_value;
-    U max_digit;
-
-    if constexpr (traits::is_signed<I>::value)
-    {
-        if (is_negative)
-        {
-            risky_value = static_cast<U>(abs_int_min / base);
-            max_digit = static_cast<U>(abs_int_min % base);
-        }
-        else
-        {
-            risky_value = static_cast<U>(int_max / base);
-            max_digit = static_cast<U>(int_max % base);
-        }
-    }
-    else
-    {
-        risky_value = static_cast<U>(uint_max / base);
-        max_digit = static_cast<U>(uint_max % base);
-    }
+    U risky_value{};
+    U max_digit{};
+    integer_limits<U, traits::is_signed<I>::value>::get(is_negative, static_cast<U>(base), risky_value, max_digit);
 
     const size_t start = i;
     bool overflow = false;
@@ -359,6 +362,10 @@ constexpr from_string_result parse_integer_impl(const C* s, size_t size, I& valu
 template <typename I, typename C = char, VX_REQUIRES(traits::is_integral<I>::value&& traits::is_char<C>::value)>
 constexpr from_string_result parse_integer(const C* s, size_t size, I& value, const int base = 10) noexcept
 {
+    if (base == 10)
+    {
+        return detail::parse_integer_base10_impl<I, C>(s, size, value);
+    }
     return detail::parse_integer_impl<I, C>(s, size, value, base);
 }
 
@@ -712,6 +719,49 @@ constexpr from_string_error assemble_float_shifted(
     return err;
 }
 
+// reads a uint_type out of a big integer; FitsLimb: uint_type is no wider than a limb
+template <bool FitsLimb, typename uint_type>
+struct mantissa_reader
+{
+    template <typename I>
+    static VX_FORCE_INLINE constexpr uint_type low(const I& v) noexcept
+    {
+        return static_cast<uint_type>(v.bits[0]);
+    }
+
+    // occupies either 1 full limb in the middle, or 2 partial limbs
+    template <typename I>
+    static VX_FORCE_INLINE constexpr uint_type window(const I& v, uint32_t top, uint32_t bottom, uint32_t top_bits, uint32_t top_mask) noexcept
+    {
+        const uint32_t top_shift = static_cast<uint32_t>(sizeof(uint_type) * CHAR_BIT) - top_bits;
+
+        return (top_bits ? static_cast<uint_type>(v.bits[top] & top_mask) << top_shift : uint_type{ 0 }) +
+            (static_cast<uint_type>(v.bits[bottom] & ~top_mask) >> top_bits);
+    }
+};
+
+template <typename uint_type>
+struct mantissa_reader<false, uint_type>
+{
+    template <typename I>
+    static VX_FORCE_INLINE constexpr uint_type low(const I& v) noexcept
+    {
+        return static_cast<uint_type>(v.bits[0]) + (static_cast<uint_type>(v.bits[1]) << I::limb_bits);
+    }
+
+    // occupies either 2 full limbs, or 1 full middle limb and 2 partial limbs
+    template <typename I>
+    static VX_FORCE_INLINE constexpr uint_type window(const I& v, uint32_t top, uint32_t bottom, uint32_t top_bits, uint32_t top_mask) noexcept
+    {
+        const uint32_t top_shift = static_cast<uint32_t>(sizeof(uint_type) * CHAR_BIT) - top_bits;
+        const uint32_t middle_shift = top_shift - static_cast<uint32_t>(I::limb_bits);
+
+        return (top_bits ? static_cast<uint_type>(v.bits[top] & top_mask) << top_shift : uint_type{ 0 }) +
+            (static_cast<uint_type>(v.bits[top - 1]) << middle_shift) +
+            (static_cast<uint_type>(v.bits[bottom] & ~top_mask) >> top_bits);
+    }
+};
+
 template <typename F, typename I>
 constexpr from_string_error assemble_float_integer(
     const I& integer_value,
@@ -733,16 +783,7 @@ constexpr from_string_error assemble_float_integer(
 
     if (precision_bits <= mantissa_bits)
     {
-        if constexpr (mantissa_bits <= limb_bits)
-        {
-            mantissa = static_cast<uint_type>(integer_value.bits[0]);
-        }
-        else
-        {
-            const auto lo = integer_value.bits[0];
-            const auto hi = integer_value.bits[1];
-            mantissa = static_cast<uint_type>(lo) + (static_cast<uint_type>(hi) << limb_bits);
-        }
+        mantissa = mantissa_reader<(mantissa_bits <= limb_bits), uint_type>::low(integer_value);
     }
     else
     {
@@ -750,33 +791,10 @@ constexpr from_string_error assemble_float_integer(
         const uint32_t top_element_index = precision_bits / limb_bits;
 
         const uint32_t top_mask = (1u << top_element_bits) - 1;
-        const uint32_t top_shift = static_cast<uint32_t>(mantissa_bits) - top_element_bits; // Left
-
-        const uint32_t bottom_bits = static_cast<uint32_t>(limb_bits) - top_element_bits;
-        const uint32_t bottom_mask = ~top_mask;
-        const uint32_t bottom_shift = static_cast<uint32_t>(limb_bits) - bottom_bits; // Right
-
         constexpr size_t bottom_index_offset = mantissa_bits / limb_bits;
         const uint32_t bottom_element_index = top_element_index - bottom_index_offset;
 
-        if constexpr (mantissa_bits <= limb_bits)
-        {
-            // occupies either 1 full limb in the middle, or 2 partial limbs
-            mantissa =
-                (top_element_bits ? static_cast<uint_type>(integer_value.bits[top_element_index] & top_mask) << top_shift : uint_type{ 0 }) +
-                (static_cast<uint_type>(integer_value.bits[bottom_element_index] & bottom_mask) >> bottom_shift);
-        }
-        else
-        {
-            // occupies either 2 full limbs, or 1 full middle limb and 2 partial limbs
-            const uint32_t middle_element_index = top_element_index - 1;
-            const uint32_t middle_shift = top_shift - static_cast<uint32_t>(limb_bits); // Left
-
-            mantissa =
-                (top_element_bits ? static_cast<uint_type>(integer_value.bits[top_element_index] & top_mask) << top_shift : uint_type{ 0 }) +
-                (static_cast<uint_type>(integer_value.bits[middle_element_index]) << middle_shift) +
-                (static_cast<uint_type>(integer_value.bits[bottom_element_index] & bottom_mask) >> bottom_shift);
-        }
+        mantissa = mantissa_reader<(mantissa_bits <= limb_bits), uint_type>::window(integer_value, top_element_index, bottom_element_index, top_element_bits, top_mask);
 
         exponent += static_cast<int>(bottom_element_index * limb_bits + top_element_bits);
 
@@ -845,6 +863,28 @@ struct float_digit_stream
     }
 };
 
+template <typename C, typename B>
+constexpr void append_digits(float_digit_stream<C>& stream, B& out, uint32_t count) noexcept
+{
+    size_t used = 0;
+
+    while (count)
+    {
+        const uint32_t n = count < 9 ? count : 9;
+        uint32_t chunk = 0;
+        uint32_t scale = 1;
+
+        for (uint32_t i = 0; i < n; ++i)
+        {
+            chunk = chunk * 10 + static_cast<uint32_t>(stream.next_digit());
+            scale *= 10;
+        }
+
+        out.mul_add(scale, chunk, used);
+        count -= n;
+    }
+}
+
 template <typename F, typename C>
 constexpr from_string_error string_to_float_decimal(float_digit_stream<C>& stream, F& value, bool is_negative, int exponent, bool has_zero_tail) noexcept
 {
@@ -862,6 +902,39 @@ constexpr from_string_error string_to_float_decimal(float_digit_stream<C>& strea
     // or all present digits if there are fewer digits. If the exponent is zero or negative, then the integer part
     // is empty. In either case, the remaining digits form the fractional part of the mantissa.
     const uint32_t total_digits = stream.total_digits();
+
+#if defined(FLT_EVAL_METHOD) && FLT_EVAL_METHOD == 0
+    // Exact fast path (Clinger): mantissa and power of ten are both exactly
+    // representable, so a single multiply or divide is correctly rounded.
+    if (has_zero_tail && total_digits <= 19)
+    {
+        constexpr int max_exact_pow10 = sizeof(F) == 4 ? 10 : 22;
+        const int e10 = exponent - static_cast<int>(total_digits);
+
+        if (e10 >= -max_exact_pow10 && e10 <= max_exact_pow10)
+        {
+            uint64_t m = 0;
+            for (uint32_t i = 0; i < total_digits; ++i)
+            {
+                m = m * 10 + static_cast<uint64_t>(stream.get_digit(i));
+            }
+
+            if (m <= (uint64_t{ 1 } << traits::digits))
+            {
+                F scale = 1;
+                for (int i = e10 < 0 ? -e10 : e10; i > 0; --i)
+                {
+                    scale *= 10;
+                }
+
+                const F result = e10 < 0 ? static_cast<F>(m) / scale : static_cast<F>(m) * scale;
+                value = is_negative ? -result : result;
+                return from_string_error::none;
+            }
+        }
+    }
+#endif
+
     const uint32_t positive_exponent = static_cast<uint32_t>(vx::max(0, exponent));
     const uint32_t int_digit_count = vx::min(positive_exponent, total_digits);
     const uint32_t int_digits_missing = positive_exponent - int_digit_count;
@@ -894,11 +967,7 @@ constexpr from_string_error string_to_float_decimal(float_digit_stream<C>& strea
     }
 
     big_int_type int_value{};
-    for (uint32_t i = 0; i < int_digit_count; ++i)
-    {
-        const auto digit = static_cast<limb_type>(stream.next_digit());
-        int_value.insert_digit(digit);
-    }
+    append_digits(stream, int_value, int_digit_count);
 
     if (int_digits_missing > 0)
     {
@@ -916,7 +985,11 @@ constexpr from_string_error string_to_float_decimal(float_digit_stream<C>& strea
     // then the fractional digits can't change the result — assemble now.
     const uint32_t int_precision_bits = int_value.bit_width();
     {
-        const bool has_zero_fractional_part = frac_digit_count == 0 && has_zero_tail;
+        bool has_zero_fractional_part = has_zero_tail;
+        for (uint32_t i = int_digit_count; has_zero_fractional_part && i < total_digits; ++i)
+        {
+            has_zero_fractional_part = stream.get_digit(i) == 0;
+        }
         if (int_precision_bits >= required_precision_bits || has_zero_fractional_part)
         {
             return assemble_float_integer(int_value, int_precision_bits, is_negative, !has_zero_fractional_part, value);
@@ -929,11 +1002,7 @@ constexpr from_string_error string_to_float_decimal(float_digit_stream<C>& strea
     // fractional part, and the denominator M is computed as the power of 10 such that N/M is equal to the value
     // of the fractional part of the mantissa.
     big_int_type frac_numerator{};
-    for (uint32_t i = 0; i < frac_digit_count; ++i)
-    {
-        const auto digit = static_cast<limb_type>(stream.next_digit());
-        frac_numerator.insert_digit(digit);
-    }
+    append_digits(stream, frac_numerator, frac_digit_count);
 
     const uint32_t frac_denominator_exponent = (exponent < 0)
         ? frac_digit_count + static_cast<uint32_t>(-exponent)
@@ -974,7 +1043,7 @@ constexpr from_string_error string_to_float_decimal(float_digit_stream<C>& strea
         // Thus, we need to do the division to correctly round the result.
         if (fractional_shift > remaining_precision_bits_needed)
         {
-            return assemble_float_integer(int_value, int_precision_bits, is_negative, frac_digit_count != 0 || !has_zero_tail, value);
+            return assemble_float_integer(int_value, int_precision_bits, is_negative, frac_numerator.bit_width() != 0 || !has_zero_tail, value);
         }
 
         remaining_precision_bits_needed -= fractional_shift;
@@ -1549,6 +1618,28 @@ constexpr from_string_result parse_float_body(
     return { 0, from_string_error::invalid_argument };
 }
 
+template <bool Prefix>
+struct float_prefix_reader
+{
+    template <typename C>
+    static VX_FORCE_INLINE constexpr void skip(const C* str, size_t str_size, size_t& i) noexcept
+    {
+        if ((str_size - i >= 2) &&
+            (str[i] == C('0')) &&
+            (str[i + 1] == C('x') || str[i + 1] == C('X')))
+        {
+            i += 2;
+        }
+    }
+};
+
+template <>
+struct float_prefix_reader<false>
+{
+    template <typename C>
+    static VX_FORCE_INLINE constexpr void skip(const C*, size_t, size_t&) noexcept {}
+};
+
 template <typename F, typename C, bool Prefix>
 constexpr from_string_result parse_float_start(
     const C* str,
@@ -1575,15 +1666,7 @@ constexpr from_string_result parse_float_start(
         is_negative = str[0] == C('-');
     }
 
-    if constexpr (Prefix)
-    {
-        if ((str_size - i >= 2) &&
-            (str[i] == C('0')) &&
-            (str[i + 1] == C('x') || str[i + 1] == C('X')))
-        {
-            i += 2;
-        }
-    }
+    float_prefix_reader<Prefix>::skip(str, str_size, i);
 
     return parse_float_body(str, str_size, i, is_negative, value, fmt);
 }

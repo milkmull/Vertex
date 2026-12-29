@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vertex/config/attributes.hpp"
 #include "vertex/core/float/float_traits.hpp"
 #include "vertex/core/hex.hpp"
 #include "vertex/core/requires.hpp"
@@ -104,15 +105,7 @@ constexpr to_string_result write_integer_base10_impl(I value, C* buf, const size
     U uvalue = static_cast<U>(value);
     char sign = force_sign ? '+' : 0;
 
-    if constexpr (traits::is_signed<I>::value)
-    {
-        if (value < 0)
-        {
-            // cast through unsigned to avoid UB on min value (-value would overflow)
-            uvalue = ~uvalue + 1;
-            sign = '-';
-        }
-    }
+    integer_sign<traits::is_signed<I>::value>::apply(value, uvalue, sign);
 
     const size_t n_digits = digit_count_unsigned(uvalue);
     const size_t needed = static_cast<size_t>(sign != 0) + n_digits;
@@ -139,6 +132,49 @@ constexpr to_string_result write_integer_base10_impl(I value, C* buf, const size
     return { needed, to_string_error::none };
 }
 
+template <bool Prefix>
+struct integer_prefix
+{
+    static VX_FORCE_INLINE constexpr size_t size(int base) noexcept
+    {
+        return (base == 2 || base == 16) ? 2 : (base == 8 ? 1 : 0);
+    }
+
+    template <typename C>
+    static VX_FORCE_INLINE constexpr void write(C* buf, bool has_sign, size_t prefix_size, const integer_to_string_format_options& fmt) noexcept
+    {
+        if (!prefix_size)
+        {
+            return;
+        }
+
+        const size_t pos = has_sign ? 1 : 0;
+        buf[pos] = static_cast<C>('0');
+        const C case_mask = make_case_mask<C>(fmt.uppercase);
+
+        if (fmt.base == 2)
+        {
+            buf[pos + 1] = static_cast<C>('b') & case_mask;
+        }
+        else // if (fmt.base == 16)
+        {
+            buf[pos + 1] = static_cast<C>('x') & case_mask;
+        }
+    }
+};
+
+template <>
+struct integer_prefix<false>
+{
+    static VX_FORCE_INLINE constexpr size_t size(int) noexcept
+    {
+        return 0;
+    }
+
+    template <typename C>
+    static VX_FORCE_INLINE constexpr void write(C*, bool, size_t, const integer_to_string_format_options&) noexcept {}
+};
+
 template <typename I, typename C, bool Prefix = false>
 constexpr to_string_result write_integer_impl(I value, C* buf, const size_t buf_size, const integer_to_string_format_options& fmt) noexcept
 {
@@ -154,40 +190,11 @@ constexpr to_string_result write_integer_impl(I value, C* buf, const size_t buf_
     const U ubase = static_cast<U>(fmt.base);
     char sign = fmt.force_sign ? '+' : 0;
 
-    if constexpr (traits::is_signed<I>::value)
-    {
-        if (value < 0)
-        {
-            // cast through unsigned to avoid UB on min value (-value would overflow)
-            uvalue = ~uvalue + 1;
-            sign = '-';
-        }
-    }
+    integer_sign<traits::is_signed<I>::value>::apply(value, uvalue, sign);
 
-    size_t prefix_size = 0;
-    if constexpr (Prefix)
-    {
-        switch (fmt.base)
-        {
-            case 2:
-            case 16:
-            {
-                prefix_size = 2;
-                break;
-            }
-            case 8:
-            {
-                prefix_size = 1;
-                break;
-            }
-            default:
-            {
-                break;
-            }
-        }
-    }
+    const size_t prefix_size = integer_prefix<Prefix>::size(fmt.base);
 
-    const size_t n_digits = digit_count(uvalue, ubase);
+    const size_t n_digits = ubase == 10 ? digit_count_unsigned(static_cast<uint64_t>(uvalue)) : digit_count(uvalue, ubase);
     const size_t needed = static_cast<size_t>(sign != 0) + prefix_size + n_digits;
     if (buf_size < needed)
     {
@@ -196,32 +203,27 @@ constexpr to_string_result write_integer_impl(I value, C* buf, const size_t buf_
 
     size_t i = needed;
 
-    do
+    if (ubase == 10)
     {
-        const char c = get_integer_digit(uvalue % ubase);
-        buf[--i] = static_cast<C>(fmt.uppercase ? alnum_to_upper(c) : c);
-        uvalue /= ubase;
-
-    } while (uvalue);
-
-    if constexpr (Prefix)
-    {
-        if (prefix_size)
+        do
         {
-            const size_t pos = sign ? 1 : 0;
-            buf[pos] = static_cast<C>('0');
-            const C case_mask = make_case_mask<C>(fmt.uppercase);
+            buf[--i] = static_cast<C>('0' + uvalue % 10);
+            uvalue /= 10;
 
-            if (fmt.base == 2)
-            {
-                buf[pos + 1] = static_cast<C>('b') & case_mask;
-            }
-            else // if (fmt.base == 16)
-            {
-                buf[pos + 1] = static_cast<C>('x') & case_mask;
-            }
-        }
+        } while (uvalue);
     }
+    else
+    {
+        do
+        {
+            const char c = get_integer_digit(uvalue % ubase);
+            buf[--i] = static_cast<C>(fmt.uppercase ? alnum_to_upper(c) : c);
+            uvalue /= ubase;
+
+        } while (uvalue);
+    }
+
+    integer_prefix<Prefix>::write(buf, sign != 0, prefix_size, fmt);
 
     if (sign)
     {
@@ -357,6 +359,29 @@ public:
         return mul_extract(pow10_u32(digits));
     }
 
+    // writes count digits and returns the last one (or fallback if count == 0)
+    template <typename C>
+    constexpr limb_type write_digits(C* out, size_t count, limb_type last) noexcept
+    {
+        while (count)
+        {
+            const size_t n = count < 9 ? count : 9;
+            limb_type chunk = n == 9 ? extract_chunk() : extract_small_chunk(n);
+            last = chunk % 10;
+
+            for (size_t i = n; i-- > 0;)
+            {
+                out[i] = static_cast<C>('0' + chunk % 10);
+                chunk /= 10;
+            }
+
+            out += n;
+            count -= n;
+        }
+
+        return last;
+    }
+
     constexpr bool has_zero_tail() const noexcept
     {
         // any limb strictly below the current extraction point
@@ -403,11 +428,8 @@ public:
 
 //==============================================================================
 
-template <typename F, bool is_small>
-struct float_int_digit_extractor;
-
 template <typename F>
-struct float_int_digit_extractor<F, false>
+struct float_int_digit_extractor
 {
     using traits = float_traits<F>;
     using base = float_writing_traits<F>;
@@ -487,74 +509,6 @@ public:
         return bits.bits[0];
     }
 };
-
-template <typename F>
-struct float_int_digit_extractor<F, true>
-{
-    using traits = float_traits<F>;
-    using base = float_writing_traits<F>;
-    using uint_type = typename base::uint_type;
-    using limb_type = typename base::limb_type;
-    using big_int_type = typename base::big_int_type;
-
-    big_int_type bits;
-
-    constexpr float_int_digit_extractor(const uint_type m2, const int shift) noexcept
-        : bits(m2, shift)
-    {}
-
-public:
-
-    constexpr bool shave_digits(size_t count) noexcept
-    {
-        limb_type remainder = 0;
-        bool zero_remainder = true;
-
-        while (count >= 9)
-        {
-            remainder = bits.div_extract(1000000000u);
-            zero_remainder = zero_remainder && (remainder == 0);
-            count -= 9;
-        }
-
-        if (count)
-        {
-            remainder = bits.div_extract(pow10_u32(count));
-            zero_remainder = zero_remainder && (remainder == 0);
-        }
-
-        return zero_remainder;
-    }
-
-    constexpr limb_type extract_digit() noexcept
-    {
-        return bits.div_extract(10);
-    }
-
-    constexpr limb_type extract_chunk() noexcept
-    {
-        return bits.div_extract(1000000000u);
-    }
-
-    constexpr limb_type extract_small_chunk(size_t digits) noexcept
-    {
-        return bits.div_extract(pow10_u32(digits));
-    }
-
-    constexpr bool has_last_digit() noexcept
-    {
-        return bits.bits[0] != 0;
-    }
-
-    constexpr limb_type extract_last_digit() noexcept
-    {
-        VX_ASSERT(bits.bits[0] <= 9);
-        return bits.bits[0];
-    }
-};
-
-template <typename F>
-using float_int_digit_extractor_selector = float_int_digit_extractor<F, (sizeof(F) <= sizeof(float))>;
 
 //==============================================================================
 
@@ -641,23 +595,33 @@ constexpr bool write_float_sign(
     return true;
 }
 
-template <typename F, typename C>
-constexpr bool write_float_prefix(
-    C* buf,
-    const size_t buf_size,
-    bool uppercase,
-    size_t& n) noexcept
+template <bool Prefix>
+struct float_prefix
 {
-    if (buf_size - n < 3)
+    template <typename C>
+    static VX_FORCE_INLINE constexpr bool write(C* buf, const size_t buf_size, bool uppercase, size_t& n) noexcept
     {
-        return false;
+        if (buf_size - n < 3)
+        {
+            return false;
+        }
+
+        buf[n++] = static_cast<C>('0');
+        buf[n++] = static_cast<C>(uppercase ? 'X' : 'x');
+
+        return true;
     }
+};
 
-    buf[n++] = static_cast<C>('0');
-    buf[n++] = static_cast<C>(uppercase ? 'X' : 'x');
-
-    return true;
-}
+template <>
+struct float_prefix<false>
+{
+    template <typename C>
+    static VX_FORCE_INLINE constexpr bool write(C*, size_t, bool, size_t&) noexcept
+    {
+        return true;
+    }
+};
 
 template <typename F, typename C>
 constexpr float_write_status write_float_start(
@@ -858,12 +822,7 @@ constexpr size_t write_fixed_normal(
             ext.shave_digits(leading_zero_count);
         }
 
-        const size_t remaining = precision - leading_zero_count;
-        for (size_t i = 0; i < remaining; ++i)
-        {
-            last_digit = ext.extract_digit();
-            *ptr++ = static_cast<C>(hex::digits[last_digit]);
-        }
+        last_digit = ext.write_digits(ptr, precision - leading_zero_count, last_digit);
     }
 
     if (fmt.round)
@@ -895,52 +854,41 @@ constexpr size_t write_fixed_large(
         return 0;
     }
 
-    using extractor = float_int_digit_extractor<F, false>;
+    using extractor = float_int_digit_extractor<F>;
     extractor ext(m2, shift);
 
     C* ptr = buf + int_digit_count;
 
-    if constexpr (sizeof(F) <= 4)
+    using chunk_tracker = chunk_buffer<F, extractor>;
+    chunk_tracker chunks(ext);
+
+    size_t digits = int_digit_count;
+
+    while (digits >= 9)
     {
-        for (size_t i = 0; i < int_digit_count; ++i)
+        chunks.extract_chunk();
+        digits -= 9;
+    }
+
+    for (size_t i = 0; i < chunks.count(); ++i)
+    {
+        uint32_t chunk = chunks.get(i);
+        for (size_t j = 0; j < 9; ++j)
         {
-            const auto digit = ext.extract_digit();
+            const auto digit = chunk % 10;
             *(--ptr) = static_cast<C>(hex::digits[digit]);
+            chunk /= 10;
         }
     }
-    else
+
+    if (digits)
     {
-        using chunk_tracker = chunk_buffer<F, extractor>;
-        chunk_tracker chunks(ext);
-
-        size_t digits = int_digit_count;
-
-        while (digits >= 9)
+        auto chunk = chunks.get_last_chunk(digits);
+        for (size_t i = 0; i < digits; ++i)
         {
-            chunks.extract_chunk();
-            digits -= 9;
-        }
-
-        for (size_t i = 0; i < chunks.count(); ++i)
-        {
-            uint32_t chunk = chunks.get(i);
-            for (size_t j = 0; j < 9; ++j)
-            {
-                const auto digit = chunk % 10;
-                *(--ptr) = static_cast<C>(hex::digits[digit]);
-                chunk /= 10;
-            }
-        }
-
-        if (digits)
-        {
-            auto chunk = chunks.get_last_chunk(digits);
-            for (size_t i = 0; i < digits; ++i)
-            {
-                const auto digit = chunk % 10;
-                *(--ptr) = static_cast<C>(hex::digits[digit]);
-                chunk /= 10;
-            }
+            const auto digit = chunk % 10;
+            *(--ptr) = static_cast<C>(hex::digits[digit]);
+            chunk /= 10;
         }
     }
 
@@ -1015,11 +963,8 @@ constexpr size_t write_fixed_mixed(
     {
         *ptr++ = fmt.decimal_point;
 
-        for (size_t i = 0; i < precision; ++i)
-        {
-            last_digit = ext.extract_digit();
-            *ptr++ = static_cast<C>(hex::digits[last_digit]);
-        }
+        last_digit = ext.write_digits(ptr, precision, last_digit);
+        ptr += precision;
     }
 
     // round
@@ -1274,11 +1219,8 @@ constexpr size_t write_scientific_normal(
     {
         *ptr++ = fmt.decimal_point;
 
-        for (size_t i = 0; i < precision; ++i)
-        {
-            last_digit = ext.extract_digit();
-            *ptr++ = static_cast<C>(hex::digits[last_digit]);
-        }
+        last_digit = ext.write_digits(ptr, precision, last_digit);
+        ptr += precision;
     }
 
     if (fmt.round)
@@ -1359,7 +1301,7 @@ constexpr size_t write_scientific_large(
     const float_to_string_format_options<C>& fmt,
     const size_t precision) noexcept
 {
-    using extractor = float_int_digit_extractor_selector<F>;
+    using extractor = float_int_digit_extractor<F>;
     using digit_type = typename extractor::limb_type;
 
     const size_t leading_char_count = 1 + static_cast<size_t>(precision > 0) + precision;
@@ -1517,6 +1459,9 @@ constexpr size_t write_scientific_mixed(
 
             round_digit = int_bits % 10;
             int_bits /= 10;
+
+            // the fraction is part of the discarded tail too
+            has_zero_tail = has_zero_tail && ((m2 & ((uint_type{ 1 } << frac_bit_count) - 1)) == 0);
         }
 
         const size_t int_digit_end = int_digits_needed + static_cast<size_t>(precision > 0);
@@ -1554,11 +1499,7 @@ constexpr size_t write_scientific_mixed(
 
         C* ptr = buf + int_digits_needed + 1;
 
-        for (size_t i = 0; i < frac_digits_needed; ++i)
-        {
-            last_digit = ext.extract_digit();
-            *ptr++ = static_cast<C>(hex::digits[last_digit]);
-        }
+        last_digit = ext.write_digits(ptr, frac_digits_needed, last_digit);
 
         if (fmt.round)
         {
@@ -1697,6 +1638,21 @@ constexpr void hex_carry_round(C* ptr, size_t leading_char_count, bool uppercase
     ++ptr[0];
 }
 
+template <typename F>
+struct hex_default_precision;
+
+template <>
+struct hex_default_precision<float>
+{
+    static constexpr uint32_t value = float_hex_default_precision;
+};
+
+template <>
+struct hex_default_precision<double>
+{
+    static constexpr uint32_t value = double_hex_default_precision;
+};
+
 template <typename F, typename C>
 constexpr size_t write_float_hex_impl(const float_bits<F>& fb, C* buf, const size_t buf_size, const float_to_string_format_options<C>& fmt) noexcept
 {
@@ -1705,18 +1661,9 @@ constexpr size_t write_float_hex_impl(const float_bits<F>& fb, C* buf, const siz
     using f_traits = float_traits<F>;
     using uint_type = typename f_traits::uint_type;
 
-    size_t precision = fmt.precision;
-    if (precision == precision_unspecified)
-    {
-        if constexpr (traits::is_same<F, float>::value)
-        {
-            precision = float_hex_default_precision;
-        }
-        else if constexpr (traits::is_same<F, double>::value)
-        {
-            precision = double_hex_default_precision;
-        }
-    }
+    const size_t precision = fmt.precision == precision_unspecified
+        ? static_cast<size_t>(hex_default_precision<F>::value)
+        : fmt.precision;
 
     const bool subnormal = (fb.e_bits == 0 && fb.m_bits != 0);
 
@@ -1839,6 +1786,37 @@ constexpr float_format resolve_general_format(const float_bits<F>& fb) noexcept
     return (e10 < -4 || e10 >= float_scientific_default_precision) ? float_format::scientific : float_format::fixed;
 }
 
+constexpr const float_bits<double>& widen_bits(const float_bits<double>& fb) noexcept
+{
+    return fb;
+}
+
+constexpr float_bits<double> widen_bits(const float_bits<float>& fb) noexcept
+{
+    float_bits<double> out{ 0.0 };
+    out.sign_bit = fb.sign_bit;
+
+    uint64_t m = fb.m_bits;
+    int e = static_cast<int>(fb.e_bits);
+
+    if (e == 0)
+    {
+        if (m == 0)
+        {
+            return out;
+        }
+        for (e = 1; !(m & 0x800000u); --e)
+        {
+            m <<= 1;
+        }
+        m &= 0x7FFFFFu;
+    }
+
+    out.e_bits = static_cast<uint64_t>(e - 127 + 1023);
+    out.m_bits = m << 29;
+    return out;
+}
+
 } // namespace detail
 
 //==============================================================================
@@ -1872,7 +1850,7 @@ constexpr to_string_result write_float_fixed(const F value, C* buf, size_t buf_s
     buf += n;
     buf_size -= n;
 
-    const size_t written = detail::write_float_fixed_impl<F, C>(bits, buf, buf_size, fmt);
+    const size_t written = detail::write_float_fixed_impl<double, C>(detail::widen_bits(bits), buf, buf_size, fmt);
     if (written == 0)
     {
         return { 0, to_string_error::buffer_too_small };
@@ -1908,7 +1886,7 @@ constexpr to_string_result write_float_scientific(const F value, C* buf, size_t 
     buf += n;
     buf_size -= n;
 
-    const size_t written = detail::write_float_scientific_impl<F, C>(bits, buf, buf_size, fmt);
+    const size_t written = detail::write_float_scientific_impl<double, C>(detail::widen_bits(bits), buf, buf_size, fmt);
     if (written == 0)
     {
         return { 0, to_string_error::buffer_too_small };
@@ -1930,12 +1908,9 @@ constexpr to_string_result write_float_hex(const F value, C* buf, size_t buf_siz
         return { 0, to_string_error::buffer_too_small };
     }
 
-    if constexpr (Prefix)
+    if (!detail::float_prefix<Prefix>::write(buf, buf_size, fmt.uppercase, n))
     {
-        if (!detail::write_float_prefix(buf, buf_size, fmt.uppercase, n))
-        {
-            return { 0, to_string_error::buffer_too_small };
-        }
+        return { 0, to_string_error::buffer_too_small };
     }
 
     using float_write_status = detail::float_write_status;
@@ -1980,12 +1955,9 @@ constexpr to_string_result write_float(const F value, C* buf, size_t buf_size, c
         return { 0, to_string_error::buffer_too_small };
     }
 
-    if constexpr (Prefix)
+    if (!detail::float_prefix<Prefix>::write(buf, buf_size, fmt.uppercase, header))
     {
-        if (!detail::write_float_prefix(buf, buf_size, fmt.uppercase, header))
-        {
-            return { 0, to_string_error::buffer_too_small };
-        }
+        return { 0, to_string_error::buffer_too_small };
     }
 
     using float_write_status = detail::float_write_status;
@@ -2013,12 +1985,12 @@ constexpr to_string_result write_float(const F value, C* buf, size_t buf_size, c
         default:
         case float_format::fixed:
         {
-            body = detail::write_float_fixed_impl(bits, buf, buf_size, fmt);
+            body = detail::write_float_fixed_impl(detail::widen_bits(bits), buf, buf_size, fmt);
             break;
         }
         case float_format::scientific:
         {
-            body = detail::write_float_scientific_impl(bits, buf, buf_size, fmt);
+            body = detail::write_float_scientific_impl(detail::widen_bits(bits), buf, buf_size, fmt);
             break;
         }
         case float_format::hex:
@@ -2056,16 +2028,9 @@ to_string_result to_string(I value, S& out, const integer_to_string_format_optio
     const U ubase = static_cast<U>(fmt.base);
     char sign = fmt.force_sign ? '+' : 0;
 
-    if constexpr (traits::is_signed<I>::value)
-    {
-        if (value < 0)
-        {
-            uvalue = ~uvalue + 1;
-            sign = '-';
-        }
-    }
+    detail::integer_sign<traits::is_signed<I>::value>::apply(value, uvalue, sign);
 
-    size_t count = detail::digit_count(uvalue, ubase) + static_cast<size_t>(sign);
+    size_t count = detail::digit_count(uvalue, ubase) + static_cast<size_t>(sign != 0);
     out.resize(count, 0);
 
     do

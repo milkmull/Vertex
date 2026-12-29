@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vertex/config/attributes.hpp"
 #include "vertex/core/algorithm/copy.hpp"
 #include "vertex/core/algorithm/fill.hpp"
 #include "vertex/core/bit.hpp"
@@ -287,6 +288,47 @@ struct float_bits
     bool sign_bit;
 };
 
+// shifts only when the value is wider than a limb (shifting by the full width is UB)
+template <bool Wider>
+struct limb_shifter
+{
+    template <typename U>
+    static VX_FORCE_INLINE constexpr void shift(U& value, size_t bits) noexcept
+    {
+        value <<= bits;
+    }
+};
+
+template <>
+struct limb_shifter<false>
+{
+    template <typename U>
+    static VX_FORCE_INLINE constexpr void shift(U&, size_t) noexcept {}
+};
+
+// sign and magnitude of an integer, without negating unsigned types
+template <bool Signed>
+struct integer_sign
+{
+    template <typename I, typename U>
+    static VX_FORCE_INLINE constexpr void apply(I value, U& magnitude, char& sign) noexcept
+    {
+        if (value < 0)
+        {
+            // cast through unsigned to avoid UB on min value (-value would overflow)
+            magnitude = ~magnitude + 1;
+            sign = '-';
+        }
+    }
+};
+
+template <>
+struct integer_sign<false>
+{
+    template <typename I, typename U>
+    static VX_FORCE_INLINE constexpr void apply(I, U&, char&) noexcept {}
+};
+
 template <typename limb_type_, uint32_t limb_count_, typename wide_type_>
 struct big_int
 {
@@ -303,30 +345,9 @@ struct big_int
     {
     }
 
-    constexpr big_int(limb_type x) noexcept
-        : bits{ x }
-    {
-    }
-
     constexpr big_int(const wide_type x) noexcept
         : bits{ static_cast<limb_type>(x), static_cast<limb_type>(x >> limb_bits) }
     {
-    }
-
-    constexpr big_int(limb_type m, int shift) noexcept
-        : bits{}
-    {
-        const uint32_t base_limb = shift / limb_bits;
-        const uint32_t bit_offset = shift % limb_bits;
-
-        // 1. Store into the first limb
-        bits[base_limb] = static_cast<limb_type>(m << bit_offset);
-
-        // 2. Overflow into the second limb
-        if (bit_offset)
-        {
-            bits[base_limb + 1] = static_cast<limb_type>(m >> (limb_bits - bit_offset));
-        }
     }
 
     constexpr big_int(wide_type m, int shift) noexcept
@@ -372,7 +393,7 @@ struct big_int
 
     constexpr limb_type mul_extract(limb_type x, size_t top_limb, limb_type lower_bits) noexcept
     {
-        mul(x);
+        mul_low(x, top_limb + 2 < limb_count ? top_limb + 2 : limb_count);
         return extract_digit(top_limb, lower_bits);
     }
 
@@ -422,54 +443,13 @@ struct big_int
 
     constexpr limb_type div_extract(limb_type x, size_t start_index) noexcept
     {
-        constexpr uint32_t half = limb_bits / 2;
-        constexpr limb_type half_mask = (limb_type{ 1 } << half) - 1;
-
         limb_type remainder = 0;
 
         for (size_t i = start_index + 1; i-- > 0;)
         {
-            const limb_type limb = bits[i];
-            const limb_type hi = limb >> half;
-            const limb_type lo = limb & half_mask;
-
-            const wide_type d1 = (static_cast<wide_type>(remainder) << half) | hi;
-            const limb_type q1 = static_cast<limb_type>(d1 / x);
-            remainder = static_cast<limb_type>(d1 % x);
-
-            const wide_type d2 = (static_cast<wide_type>(remainder) << half) | lo;
-            const limb_type q2 = static_cast<limb_type>(d2 / x);
-            remainder = static_cast<limb_type>(d2 % x);
-
-            bits[i] = (q1 << half) | q2;
-        }
-
-        return remainder;
-    }
-
-    // don't track top limb to allow loop unrolling
-    constexpr limb_type div_extract(limb_type x) noexcept
-    {
-        constexpr uint32_t half = limb_bits / 2;
-        constexpr limb_type half_mask = (limb_type{ 1 } << half) - 1;
-
-        limb_type remainder = 0;
-
-        for (size_t i = limb_count; i-- > 0;)
-        {
-            const limb_type limb = bits[i];
-            const limb_type hi = limb >> half;
-            const limb_type lo = limb & half_mask;
-
-            const wide_type d1 = (static_cast<wide_type>(remainder) << half) | hi;
-            const limb_type q1 = static_cast<limb_type>(d1 / x);
-            remainder = static_cast<limb_type>(d1 % x);
-
-            const wide_type d2 = (static_cast<wide_type>(remainder) << half) | lo;
-            const limb_type q2 = static_cast<limb_type>(d2 / x);
-            remainder = static_cast<limb_type>(d2 % x);
-
-            bits[i] = (q1 << half) | q2;
+            const wide_type d = (static_cast<wide_type>(remainder) << limb_bits) | bits[i];
+            bits[i] = static_cast<limb_type>(d / x);
+            remainder = static_cast<limb_type>(d % x);
         }
 
         return remainder;
@@ -477,18 +457,34 @@ struct big_int
 
     //=========================================================================
 
-    constexpr limb_type insert_digit(limb_type x) noexcept
+    // this = this * mul + add, touching only the limbs in use
+    constexpr void mul_add(limb_type m, limb_type add, size_t& used) noexcept
     {
-        limb_type carry = x;
+        limb_type carry = add;
 
-        for (size_t j = 0; j < limb_count; ++j)
+        for (size_t j = 0; j < used; ++j)
         {
-            const wide_type product = (static_cast<wide_type>(bits[j]) * static_cast<wide_type>(10)) + static_cast<wide_type>(carry);
+            const wide_type product = static_cast<wide_type>(bits[j]) * m + carry;
             bits[j] = static_cast<limb_type>(product);
             carry = static_cast<limb_type>(product >> limb_bits);
         }
 
-        return carry;
+        if (carry && used < limb_count)
+        {
+            bits[used++] = carry;
+        }
+    }
+
+    // multiply only the first n limbs (the rest are known to be zero)
+    constexpr void mul_low(limb_type x, size_t n) noexcept
+    {
+        limb_type carry = 0;
+        for (size_t j = 0; j < n; ++j)
+        {
+            const wide_type product = static_cast<wide_type>(bits[j]) * x + carry;
+            bits[j] = static_cast<limb_type>(product);
+            carry = static_cast<limb_type>(product >> limb_bits);
+        }
     }
 
     constexpr void shl(uint32_t shift) noexcept
@@ -542,10 +538,7 @@ struct big_int
         U result = 0;
         for (size_t i = limbs_needed; i-- > 0;)
         {
-            if constexpr (sizeof(U) > sizeof(limb_type))
-            {
-                result <<= limb_bits;
-            }
+            limb_shifter<(sizeof(U) > sizeof(limb_type))>::shift(result, limb_bits);
             result |= static_cast<U>(bits[i]);
         }
 
