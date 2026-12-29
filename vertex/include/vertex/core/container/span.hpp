@@ -4,6 +4,7 @@
 #include "vertex/core/container/array.hpp"
 #include "vertex/core/error/assert.hpp"
 #include "vertex/core/error/expected.hpp"
+#include "vertex/core/error/return_macros.hpp"
 #include "vertex/core/initializer_list.hpp"
 #include "vertex/core/memory/to_address.hpp"
 #include "vertex/core/requires.hpp"

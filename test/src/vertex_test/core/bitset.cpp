@@ -1,21 +1,69 @@
 #include "vertex/core/container/bitset.hpp"
 #include "vertex_test/test.hpp"
-#include <bitset>
 #include <random>
 
 using vx::bitset;
 
 //=============================================================================
 
-// every observable property must agree with std::bitset
+// Reference model: one bool per bit, with each operation written the obvious way
 template <size_t N>
-static bool matches(const bitset<N>& v, const std::bitset<N>& s)
+struct model
 {
-    bool ok = v.size() == N && v.count() == s.count() && v.any() == s.any()
-        && v.none() == s.none() && v.all() == s.all();
+    bool bit[N]{};
+
+    void assign(const unsigned long long value)
+    {
+        for (size_t i = 0; i < N; ++i)
+        {
+            bit[i] = i < 64 && ((value >> i) & 1) != 0;
+        }
+    }
+
+    void fill(const bool value)
+    {
+        for (bool& x : bit) { x = value; }
+    }
+
+    void flip()
+    {
+        for (bool& x : bit) { x = !x; }
+    }
+
+    void shift_left(const size_t n)
+    {
+        for (size_t i = N; i-- > 0;)
+        {
+            bit[i] = i >= n && bit[i - n];
+        }
+    }
+
+    void shift_right(const size_t n)
+    {
+        for (size_t i = 0; i < N; ++i)
+        {
+            bit[i] = i + n < N && bit[i + n];
+        }
+    }
+
+    size_t count() const
+    {
+        size_t total = 0;
+        for (const bool x : bit) { total += x ? 1 : 0; }
+        return total;
+    }
+};
+
+// every observable property must agree with the model
+template <size_t N>
+static bool matches(const bitset<N>& v, const model<N>& m)
+{
+    const size_t set_bits = m.count();
+    bool ok = v.size() == N && v.count() == set_bits && v.any() == (set_bits != 0)
+        && v.none() == (set_bits == 0) && v.all() == (set_bits == N);
     for (size_t i = 0; i < N; ++i)
     {
-        ok = ok && v[i] == s[i] && v.test_unchecked(i) == s[i];
+        ok = ok && v[i] == m.bit[i] && v.test_unchecked(i) == m.bit[i];
     }
     return ok;
 }
@@ -23,9 +71,9 @@ static bool matches(const bitset<N>& v, const std::bitset<N>& s)
 template <size_t N>
 static bool fuzz()
 {
-    std::mt19937_64 rng(N);
+    std::mt19937_64 rng(N); // fixed seed, so failures reproduce
     bitset<N> v;
-    std::bitset<N> s;
+    model<N> m;
 
     for (int step = 0; step < 5000; ++step)
     {
@@ -33,26 +81,48 @@ static bool fuzz()
         const size_t shift = rng() % (N + 3);
         const unsigned long long bits = rng();
         const bool flag = (rng() & 1) != 0;
+        model<N> other;
+        other.assign(bits);
 
         switch (rng() % 14)
         {
-            case 0: v.set(pos, flag); s.set(pos, flag); break;
-            case 1: v.reset(pos); s.reset(pos); break;
-            case 2: v.flip(pos); s.flip(pos); break;
-            case 3: v.set(); s.set(); break;
-            case 4: v.reset(); s.reset(); break;
-            case 5: v.flip(); s.flip(); break;
-            case 6: v <<= shift; s <<= shift; break;
-            case 7: v >>= shift; s >>= shift; break;
-            case 8: v &= bitset<N>(bits); s &= std::bitset<N>(bits); break;
-            case 9: v |= bitset<N>(bits); s |= std::bitset<N>(bits); break;
-            case 10: v ^= bitset<N>(bits); s ^= std::bitset<N>(bits); break;
-            case 11: v = ~(v << shift); s = ~(s << shift); break;
-            case 12: v = (v >> shift) | v; s = (s >> shift) | s; break;
-            case 13: v[pos] = flag; s[pos] = flag; break;
+            case 0: v.set(pos, flag); m.bit[pos] = flag; break;
+            case 1: v.reset(pos); m.bit[pos] = false; break;
+            case 2: v.flip(pos); m.bit[pos] = !m.bit[pos]; break;
+            case 3: v.set(); m.fill(true); break;
+            case 4: v.reset(); m.fill(false); break;
+            case 5: v.flip(); m.flip(); break;
+            case 6: v <<= shift; m.shift_left(shift); break;
+            case 7: v >>= shift; m.shift_right(shift); break;
+            case 8:
+                v &= bitset<N>(bits);
+                for (size_t i = 0; i < N; ++i) { m.bit[i] = m.bit[i] && other.bit[i]; }
+                break;
+            case 9:
+                v |= bitset<N>(bits);
+                for (size_t i = 0; i < N; ++i) { m.bit[i] = m.bit[i] || other.bit[i]; }
+                break;
+            case 10:
+                v ^= bitset<N>(bits);
+                for (size_t i = 0; i < N; ++i) { m.bit[i] = m.bit[i] != other.bit[i]; }
+                break;
+            case 11:
+                v = ~(v << shift);
+                m.shift_left(shift);
+                m.flip();
+                break;
+            case 12:
+            {
+                v = (v >> shift) | v;
+                model<N> shifted = m;
+                shifted.shift_right(shift);
+                for (size_t i = 0; i < N; ++i) { m.bit[i] = m.bit[i] || shifted.bit[i]; }
+                break;
+            }
+            case 13: v[pos] = flag; m.bit[pos] = flag; break;
         }
 
-        if (!matches(v, s))
+        if (!matches(v, m))
         {
             return false;
         }
@@ -60,7 +130,7 @@ static bool fuzz()
     return true;
 }
 
-VX_TEST_CASE(test_random_operations_against_std)
+VX_TEST_CASE(test_random_operations)
 {
     VX_CHECK(fuzz<1>());
     VX_CHECK(fuzz<7>());
@@ -75,13 +145,29 @@ VX_TEST_CASE(test_random_operations_against_std)
     VX_CHECK(fuzz<200>());
 }
 
+// the low `ones` bits are set and all others are clear
+template <size_t N>
+static bool has_low_bits(const bitset<N>& v, const size_t ones)
+{
+    bool ok = v.count() == ones;
+    for (size_t i = 0; i < N; ++i)
+    {
+        ok = ok && v[i] == (i < ones);
+    }
+    return ok;
+}
+
 VX_TEST_CASE(test_construction)
 {
-    VX_CHECK(bitset<100>().none());
-    VX_CHECK(matches(bitset<4>(0xFF), std::bitset<4>(0xFF)));
-    VX_CHECK(matches(bitset<33>(~0ull), std::bitset<33>(~0ull)));
-    VX_CHECK(matches(bitset<64>(~0ull), std::bitset<64>(~0ull)));
-    VX_CHECK(matches(bitset<130>(~0ull), std::bitset<130>(~0ull)));
+    VX_CHECK(has_low_bits(bitset<100>(), 0));
+    VX_CHECK(has_low_bits(bitset<4>(0xFF), 4));
+    VX_CHECK(has_low_bits(bitset<33>(~0ull), 33));
+    VX_CHECK(has_low_bits(bitset<64>(~0ull), 64));
+    VX_CHECK(has_low_bits(bitset<130>(~0ull), 64));
+
+    const bitset<8> pattern(0xA5);
+    VX_CHECK(pattern[0] && !pattern[1] && pattern[2] && !pattern[3]);
+    VX_CHECK(!pattern[4] && pattern[5] && !pattern[6] && pattern[7]);
 }
 
 VX_TEST_CASE(test_checked_operations)

@@ -25,6 +25,7 @@
 #vx_add_test(test_core_float "core" "${CMAKE_CURRENT_SOURCE_DIR}/float.cpp")
 #vx_add_test(test_core_math "core" "${CMAKE_CURRENT_SOURCE_DIR}/math.cpp")
 #vx_add_test(test_core_hash "core" "${CMAKE_CURRENT_SOURCE_DIR}/hash.cpp")
+vx_add_test(test_core_hex "core" "${CMAKE_CURRENT_SOURCE_DIR}/hex.cpp")
 #
 ## String & character
 #vx_add_test(test_core_string "core" "${CMAKE_CURRENT_SOURCE_DIR}/string.cpp")
