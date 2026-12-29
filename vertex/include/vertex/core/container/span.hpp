@@ -128,7 +128,7 @@ public:
     // constructors
     //=========================================================================
 
-    VX_TRAITS_FN_REQUIRES(extent == 0 || extent == dynamic_extent)
+    VX_FN_REQUIRES(extent == 0 || extent == dynamic_extent)
     constexpr span() noexcept
     {
     }
@@ -175,7 +175,7 @@ public:
         : m_data(arr.data(), N)
     {}
 
-    VX_TRAITS_FN_REQUIRES(extent != dynamic_extent)
+    VX_FN_REQUIRES(extent != dynamic_extent)
     constexpr span(std::initializer_list<T> init) noexcept
         : m_data(init.begin(), init.size())
     {}

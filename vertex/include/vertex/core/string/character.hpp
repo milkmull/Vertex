@@ -193,13 +193,18 @@ constexpr C to_lower(const C c) noexcept
     return is_upper(c) ? static_cast<C>(c + ('a' - 'A')) : c;
 }
 
+namespace ascii {
+
 // Precondition: c is an ASCII letter. Other characters are altered by the bit
 // operation (e.g. '@' becomes '`').
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
-constexpr C to_lower_ascii_unchecked(const C c) noexcept
+constexpr C to_lower(const C c) noexcept
 {
+    VX_ASSERT(is_ascii(c));
     return static_cast<C>(c | static_cast<C>(0x20));
 }
+
+} // namespace ascii
 
 //==============================================================================
 // to_upper
@@ -211,13 +216,18 @@ constexpr C to_upper(const C c) noexcept
     return is_lower(c) ? static_cast<C>(c - ('a' - 'A')) : c;
 }
 
+namespace ascii {
+
 // Precondition: c is an ASCII letter. Other characters are altered by the bit
 // operation (e.g. '`' becomes '@', and ' ' becomes '\0').
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
-constexpr C to_upper_ascii_unchecked(const C c) noexcept
+constexpr C to_upper(const C c) noexcept
 {
+    VX_ASSERT(is_ascii(c));
     return static_cast<C>(c & static_cast<C>(~0x20));
 }
+
+} // namespace ascii
 
 //==============================================================================
 // case_compare
@@ -229,13 +239,19 @@ constexpr int case_compare(const C c1, const C c2) noexcept
     return compare(to_lower(c1), to_lower(c2));
 }
 
+namespace ascii {
+
 // Precondition: both c1 and c2 are ASCII letters. Non-letters can compare
 // equal incorrectly (e.g. '@' and '`').
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
-constexpr int case_compare_ascii_unchecked(const C c1, const C c2) noexcept
+constexpr int case_compare(const C c1, const C c2) noexcept
 {
-    return compare(to_lower_ascii_unchecked(c1), to_lower_ascii_unchecked(c2));
+    VX_ASSERT(is_ascii(c1));
+    VX_ASSERT(is_ascii(c2));
+    return compare(ascii::to_lower(c1), ascii::to_lower(c2));
 }
+
+} // namespace ascii
 
 } // namespace str
 } // namespace vx

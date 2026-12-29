@@ -1,21 +1,9 @@
 #pragma once
 
-//==============================================================================
-// vertex/core/string_cast.hpp
-//==============================================================================
-// Null-terminated string conversions between UTF encodings. A thin layer over
-// the range/buffer primitives in transcode.hpp: it finds the source length,
-// then converts, and (for the buffer forms) writes the terminator.
-//
-// No std types and no containers: everything works on raw pointers and sizes.
-// Anything that returns or grows a string belongs in a higher-level module.
-//
-// Include chain: utf.hpp <- transcode.hpp <- string_cast.hpp
-//==============================================================================
-
 #include "vertex/core/requires.hpp"
 #include "vertex/core/string.hpp"
-#include "vertex/core/transcode.hpp"
+#include "vertex/core/string/transcode.hpp"
+#include "vertex/core/traits/string_traits.hpp"
 #include "vertex/core/types.hpp"
 
 namespace vx {
@@ -28,36 +16,21 @@ namespace str {
 // source, NOT counting the terminator. Allocate this + 1 for the buffer forms.
 //==============================================================================
 
-/**
- * @brief Counts the units needed to convert a null-terminated string.
- *
- * @tparam to_char_t Destination character type.
- * @tparam from_char_t Source character type.
- * @param src Null-terminated input string. Must not be null.
- * @return Number of to_char_t units the conversion produces, excluding the terminator.
- */
 template <typename to_char_t, typename from_char_t, VX_REQUIRES(traits::is_char<to_char_t>::value&& traits::is_char<from_char_t>::value)>
 size_t string_cast_size(const from_char_t* src) noexcept
 {
     return transcode_size<to_char_t>(src, length(src));
 }
 
-/**
- * @brief Counts the units needed to convert a null-terminated string, assuming it is pure ASCII.
- *
- * Precondition: every unit before the terminator is < 0x80. The result is
- * simply the string length. See transcode_size_assume_ascii.
- *
- * @tparam to_char_t Destination character type (unused, kept for symmetry).
- * @tparam from_char_t Source character type.
- * @param src Null-terminated input string. Must not be null.
- * @return The number of units before the terminator.
- */
+namespace ascii {
+
 template <typename to_char_t, typename from_char_t, VX_REQUIRES(traits::is_char<to_char_t>::value&& traits::is_char<from_char_t>::value)>
-size_t string_cast_size_assume_ascii(const from_char_t* src) noexcept
+size_t string_cast_size(const from_char_t* src) noexcept
 {
-    return transcode_size_assume_ascii<to_char_t>(src, length(src));
+    return transcode_size<to_char_t>(src, length(src));
 }
+
+} // namespace ascii
 
 //==============================================================================
 // string_cast: null-terminated source -> terminated buffer
@@ -67,23 +40,6 @@ size_t string_cast_size_assume_ascii(const from_char_t* src) noexcept
 // is always a well-formed terminated string (truncated if it didn't fit).
 //==============================================================================
 
-/**
- * @brief Converts a null-terminated string into a terminated buffer.
- *
- * Invalid sequences become one `replacement` unit. If the converted text plus
- * the terminator doesn't fit in dst_size units, the output is truncated at a
- * code point boundary and complete is false.
- *
- * In the result, src_end is the first unconsumed source unit, dst_end points
- * at the written terminator (one past the last converted unit), and complete
- * is true only if the whole source was consumed and terminated. With
- * dst_size == 0 nothing is written and complete is false.
- *
- * @param src Null-terminated input string. Must not be null.
- * @param dst Destination pointer (may be null if dst_size is 0).
- * @param dst_size Destination capacity in to_char_t units, including the terminator.
- * @param replacement Unit written for invalid sequences.
- */
 template <typename to_char_t, typename from_char_t, VX_REQUIRES(traits::is_char<to_char_t>::value&& traits::is_char<from_char_t>::value)>
 transcode_result<from_char_t, to_char_t> string_cast(
     const from_char_t* src,
@@ -93,7 +49,7 @@ transcode_result<from_char_t, to_char_t> string_cast(
 {
     if (dst_size == 0)
     {
-        return { src, dst, false };
+        return { src, dst, false, 0 };
     }
 
     const transcode_result<from_char_t, to_char_t> r =
@@ -103,33 +59,93 @@ transcode_result<from_char_t, to_char_t> string_cast(
     return r;
 }
 
-/**
- * @brief Converts a null-terminated string into a terminated buffer, assuming it is pure ASCII.
- *
- * Precondition: every unit before the terminator is < 0x80. Contract
- * violations are memory-safe, as in transcode_assume_ascii. Terminator and
- * truncation behavior match string_cast.
- *
- * @param src Null-terminated input string. Must not be null.
- * @param dst Destination pointer (may be null if dst_size is 0).
- * @param dst_size Destination capacity in to_char_t units, including the terminator.
- */
+namespace ascii {
+
 template <typename to_char_t, typename from_char_t, VX_REQUIRES(traits::is_char<to_char_t>::value&& traits::is_char<from_char_t>::value)>
-transcode_result<from_char_t, to_char_t> string_cast_assume_ascii(
+transcode_result<from_char_t, to_char_t> string_cast(
     const from_char_t* src,
     to_char_t* dst,
     size_t dst_size) noexcept
 {
     if (dst_size == 0)
     {
-        return { src, dst, false };
+        return { src, dst, false, 0 };
     }
 
     const transcode_result<from_char_t, to_char_t> r =
-        transcode_assume_ascii(src, length(src), dst, dst_size - 1);
+        transcode(src, length(src), dst, dst_size - 1);
 
     *r.dst_end = to_char_t(0);
     return r;
+}
+
+} // namespace ascii
+
+//==============================================================================
+// String types
+//==============================================================================
+// Sources are any traits::is_string_like type and are converted over size()
+// units, so embedded nulls are kept. Results are any
+// traits::is_mutable_string_like type, chosen by the caller:
+//     auto w = str::string_cast<wide_string_type>(source);
+//==============================================================================
+
+template <typename to_char_t, typename S, VX_REQUIRES(traits::is_char<to_char_t>::value&& traits::is_string_like<S>::value)>
+transcode_result<typename S::value_type, to_char_t> string_cast(
+    const S& src,
+    to_char_t* dst,
+    size_t dst_size,
+    to_char_t replacement = to_char_t('?')) noexcept
+{
+    if (dst_size == 0)
+    {
+        return { src.data(), dst, false, 0 };
+    }
+
+    const transcode_result<typename S::value_type, to_char_t> r =
+        transcode(src.data(), src.size(), dst, dst_size - 1, replacement);
+
+    *r.dst_end = to_char_t(0);
+    return r;
+}
+
+namespace detail {
+
+template <typename To, typename from_char_t>
+To string_cast_to(const from_char_t* src, size_t size, typename To::value_type replacement, size_t* replaced)
+{
+    using to_char_t = typename To::value_type;
+
+    To result{};
+    result.resize(transcode_size<to_char_t>(src, size));
+    const auto r = transcode(src, size, result.data(), result.size(), replacement);
+
+    if (replaced)
+    {
+        *replaced = r.replaced;
+    }
+
+    return result;
+}
+
+} // namespace detail
+
+template <typename To, typename S, VX_REQUIRES(traits::is_mutable_string_like<To>::value&& traits::is_string_like<S>::value)>
+To string_cast(
+    const S& src,
+    typename To::value_type replacement = typename To::value_type('?'),
+    size_t* replaced = nullptr)
+{
+    return detail::string_cast_to<To>(src.data(), src.size(), replacement, replaced);
+}
+
+template <typename To, typename from_char_t, VX_REQUIRES(traits::is_mutable_string_like<To>::value&& traits::is_char<from_char_t>::value)>
+To string_cast(
+    const from_char_t* src,
+    typename To::value_type replacement = typename To::value_type('?'),
+    size_t* replaced = nullptr)
+{
+    return detail::string_cast_to<To>(src, length(src), replacement, replaced);
 }
 
 } // namespace str

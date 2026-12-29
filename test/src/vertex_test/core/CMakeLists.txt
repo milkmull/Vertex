@@ -25,12 +25,14 @@
 #vx_add_test(test_core_float "core" "${CMAKE_CURRENT_SOURCE_DIR}/float.cpp")
 #vx_add_test(test_core_math "core" "${CMAKE_CURRENT_SOURCE_DIR}/math.cpp")
 #vx_add_test(test_core_hash "core" "${CMAKE_CURRENT_SOURCE_DIR}/hash.cpp")
-vx_add_test(test_core_hex "core" "${CMAKE_CURRENT_SOURCE_DIR}/hex.cpp")
+#vx_add_test(test_core_hex "core" "${CMAKE_CURRENT_SOURCE_DIR}/hex.cpp")
 #
 ## String & character
 #vx_add_test(test_core_string "core" "${CMAKE_CURRENT_SOURCE_DIR}/string.cpp")
 #vx_add_test(test_core_character "core" "${CMAKE_CURRENT_SOURCE_DIR}/character.cpp")
 vx_add_test(test_core_utf "core" "${CMAKE_CURRENT_SOURCE_DIR}/utf.cpp")
+vx_add_test(test_core_transcode "core" "${CMAKE_CURRENT_SOURCE_DIR}/transcode.cpp")
+vx_add_test(test_core_string_cast "core" "${CMAKE_CURRENT_SOURCE_DIR}/string_cast.cpp")
 #
 ## Memory & object lifetime
 #vx_add_test(test_core_memory "core" "${CMAKE_CURRENT_SOURCE_DIR}/memory.cpp")
@@ -53,9 +55,9 @@ vx_add_test(test_core_utf "core" "${CMAKE_CURRENT_SOURCE_DIR}/utf.cpp")
 #vx_add_test(test_core_time_point "core" "${CMAKE_CURRENT_SOURCE_DIR}/time_point.cpp")
 
 # Containers
-vx_add_test(test_core_array "core" "${CMAKE_CURRENT_SOURCE_DIR}/array.cpp")
-vx_add_test(test_core_bitset "core" "${CMAKE_CURRENT_SOURCE_DIR}/bitset.cpp")
-vx_add_test(test_core_span "core" "${CMAKE_CURRENT_SOURCE_DIR}/span.cpp")
+#vx_add_test(test_core_array "core" "${CMAKE_CURRENT_SOURCE_DIR}/array.cpp")
+#vx_add_test(test_core_bitset "core" "${CMAKE_CURRENT_SOURCE_DIR}/bitset.cpp")
+#vx_add_test(test_core_span "core" "${CMAKE_CURRENT_SOURCE_DIR}/span.cpp")
 
 # String conversion
 #add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/string_convert")

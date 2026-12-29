@@ -90,10 +90,7 @@ constexpr from_string_result from_hex_string(const C* hex, size_t hex_size, void
 // integer helpers
 //==============================================================================
 
-enum : unsigned char
-{
-    invalid_digit = 255
-};
+constexpr unsigned char invalid_digit = 255;
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr unsigned char char_to_digit(C c, int base = 10) noexcept
@@ -106,7 +103,7 @@ constexpr unsigned char char_to_digit(C c, int base = 10) noexcept
     }
     else
     {
-        c = str::to_lower_ascii_unchecked(c);
+        c = str::ascii::to_lower(c);
         if (static_cast<C>('a') <= c && c <= static_cast<C>('z'))
         {
             digit = static_cast<unsigned char>(c - static_cast<C>('a')) + 10;
@@ -585,7 +582,7 @@ constexpr bool starts_with_case_insensitive(
 {
     for (; size2; --size2, ++s1, ++s2)
     {
-        if (str::to_lower_ascii_unchecked(*s1) != *s2)
+        if (str::ascii::to_lower(*s1) != *s2)
         {
             return false;
         }
@@ -1157,7 +1154,7 @@ constexpr bool is_nchar(C c) noexcept
         return true;
     }
 
-    c = str::to_lower_ascii_unchecked(c);
+    c = str::ascii::to_lower(c);
     if (static_cast<C>('a') <= c && c <= static_cast<C>('z'))
     {
         return true;
@@ -1372,7 +1369,7 @@ constexpr from_string_result parse_float_impl(const C* str, size_t str_size, F& 
 
     const size_t exponent_scan_start = i;
 
-    if (fmt.format != float_format::fixed && i < str_size && str::to_lower_ascii_unchecked(str[i]) == exponent_prefix)
+    if (fmt.format != float_format::fixed && i < str_size && str::ascii::to_lower(str[i]) == exponent_prefix)
     {
         // Lookahead index: only committed to `i` once each digit is actually
         // confirmed, so "1.5e" or "1.5e+" with nothing after leaves the
@@ -1596,7 +1593,7 @@ constexpr from_string_result parse_float_body(
     // inf/nan starting characters are folded to ['i'] ['n']
     // These are ordered: ['.'] ['0', '9'] ['a', 'f'] < ['i'] ['n']
     // Note that invalid starting characters end up on both sides of this test.
-    const C folded_start = str::to_lower_ascii_unchecked(str[i]);
+    const C folded_start = str::ascii::to_lower(str[i]);
 
     if (folded_start <= 'f')
     {

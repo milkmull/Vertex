@@ -37,7 +37,7 @@ constexpr C alnum_to_upper(C c) noexcept
         return c;
     }
 
-    return str::to_upper_ascii_unchecked(c);
+    return str::ascii::to_upper(c);
 }
 
 inline constexpr size_t digit_count_unsigned(const uint8_t v) noexcept

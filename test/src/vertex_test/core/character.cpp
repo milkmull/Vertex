@@ -180,12 +180,18 @@ void run_scenario(const char* name, int (*fn)())
 // overload constraints (VX_REQUIRES): detection traits
 //=========================================================================
 
+// Lets one detector macro see both str and str::ascii
+namespace probe {
+using namespace str;
+using namespace str::ascii;
+} // namespace probe
+
 #define VX_TEST_DETECT1(fn) \
     template <typename T, typename = void> \
     struct can_##fn : std::false_type \
     {}; \
     template <typename T> \
-    struct can_##fn<T, decltype(void(str::fn(std::declval<T>())))> : std::true_type \
+    struct can_##fn<T, decltype(void(probe::fn(std::declval<T>())))> : std::true_type \
     {}
 
 #define VX_TEST_DETECT2(fn) \
@@ -193,7 +199,7 @@ void run_scenario(const char* name, int (*fn)())
     struct can_##fn : std::false_type \
     {}; \
     template <typename T, typename U> \
-    struct can_##fn<T, U, decltype(void(str::fn(std::declval<T>(), std::declval<U>())))> : std::true_type \
+    struct can_##fn<T, U, decltype(void(probe::fn(std::declval<T>(), std::declval<U>())))> : std::true_type \
     {}
 
 VX_TEST_DETECT1(is_upper);
@@ -212,11 +218,11 @@ VX_TEST_DETECT1(is_hex_digit);
 VX_TEST_DETECT1(hex_value);
 VX_TEST_DETECT1(to_lower);
 VX_TEST_DETECT1(to_upper);
-VX_TEST_DETECT1(to_lower_ascii_unchecked);
-VX_TEST_DETECT1(to_upper_ascii_unchecked);
+VX_TEST_DETECT1(to_lower);
+VX_TEST_DETECT1(to_upper);
 VX_TEST_DETECT2(compare);
 VX_TEST_DETECT2(case_compare);
-VX_TEST_DETECT2(case_compare_ascii_unchecked);
+VX_TEST_DETECT2(case_compare);
 
 #define VX_TEST_CONSTRAINED1(fn) \
     VX_STATIC_CHECK((can_##fn<char>::value)); \
@@ -250,11 +256,11 @@ VX_TEST_CONSTRAINED1(is_hex_digit);
 VX_TEST_CONSTRAINED1(hex_value);
 VX_TEST_CONSTRAINED1(to_lower);
 VX_TEST_CONSTRAINED1(to_upper);
-VX_TEST_CONSTRAINED1(to_lower_ascii_unchecked);
-VX_TEST_CONSTRAINED1(to_upper_ascii_unchecked);
+VX_TEST_CONSTRAINED1(to_lower);
+VX_TEST_CONSTRAINED1(to_upper);
 VX_TEST_CONSTRAINED2(compare);
 VX_TEST_CONSTRAINED2(case_compare);
-VX_TEST_CONSTRAINED2(case_compare_ascii_unchecked);
+VX_TEST_CONSTRAINED2(case_compare);
 
 #if VX_HAVE_STD_CHAR8_T
 VX_STATIC_CHECK((can_is_upper<char8_t>::value));
@@ -287,11 +293,11 @@ constexpr int signatures_scenario()
     VX_TEST_CHK(14, (std::is_same<decltype(str::hex_value(declval<C>())), int>::value));
     VX_TEST_CHK(15, (std::is_same<decltype(str::to_lower(declval<C>())), C>::value));
     VX_TEST_CHK(16, (std::is_same<decltype(str::to_upper(declval<C>())), C>::value));
-    VX_TEST_CHK(17, (std::is_same<decltype(str::to_lower_ascii_unchecked(declval<C>())), C>::value));
-    VX_TEST_CHK(18, (std::is_same<decltype(str::to_upper_ascii_unchecked(declval<C>())), C>::value));
+    VX_TEST_CHK(17, (std::is_same<decltype(str::ascii::to_lower(declval<C>())), C>::value));
+    VX_TEST_CHK(18, (std::is_same<decltype(str::ascii::to_upper(declval<C>())), C>::value));
     VX_TEST_CHK(19, (std::is_same<decltype(str::compare(declval<C>(), declval<C>())), int>::value));
     VX_TEST_CHK(20, (std::is_same<decltype(str::case_compare(declval<C>(), declval<C>())), int>::value));
-    VX_TEST_CHK(21, (std::is_same<decltype(str::case_compare_ascii_unchecked(declval<C>(), declval<C>())), int>::value));
+    VX_TEST_CHK(21, (std::is_same<decltype(str::ascii::case_compare(declval<C>(), declval<C>())), int>::value));
 
     VX_TEST_CHK(31, noexcept(str::is_upper(declval<C>())));
     VX_TEST_CHK(32, noexcept(str::is_lower(declval<C>())));
@@ -309,11 +315,11 @@ constexpr int signatures_scenario()
     VX_TEST_CHK(44, noexcept(str::hex_value(declval<C>())));
     VX_TEST_CHK(45, noexcept(str::to_lower(declval<C>())));
     VX_TEST_CHK(46, noexcept(str::to_upper(declval<C>())));
-    VX_TEST_CHK(47, noexcept(str::to_lower_ascii_unchecked(declval<C>())));
-    VX_TEST_CHK(48, noexcept(str::to_upper_ascii_unchecked(declval<C>())));
+    VX_TEST_CHK(47, noexcept(str::ascii::to_lower(declval<C>())));
+    VX_TEST_CHK(48, noexcept(str::ascii::to_upper(declval<C>())));
     VX_TEST_CHK(49, noexcept(str::compare(declval<C>(), declval<C>())));
     VX_TEST_CHK(50, noexcept(str::case_compare(declval<C>(), declval<C>())));
-    VX_TEST_CHK(51, noexcept(str::case_compare_ascii_unchecked(declval<C>(), declval<C>())));
+    VX_TEST_CHK(51, noexcept(str::ascii::case_compare(declval<C>(), declval<C>())));
     return 0;
 }
 
@@ -508,7 +514,7 @@ constexpr int convert_scenario()
 VX_TEST_STATIC_ALL(convert_scenario);
 
 //=========================================================================
-// *_ascii_unchecked (valid for letters; documented behavior otherwise)
+// *_ascii (valid for letters; documented behavior otherwise)
 //=========================================================================
 
 template <typename C>
@@ -518,11 +524,11 @@ constexpr int unchecked_scenario()
     {
         const int up = l - ('a' - 'A');
 
-        VX_TEST_CHK(1, str::to_lower_ascii_unchecked(ch<C>(l)) == ch<C>(l));
-        VX_TEST_CHK(2, str::to_lower_ascii_unchecked(ch<C>(up)) == ch<C>(l));
-        VX_TEST_CHK(3, str::to_upper_ascii_unchecked(ch<C>(l)) == ch<C>(up));
-        VX_TEST_CHK(4, str::to_upper_ascii_unchecked(ch<C>(up)) == ch<C>(up));
-        VX_TEST_CHK(5, str::case_compare_ascii_unchecked(ch<C>(l), ch<C>(up)) == 0);
+        VX_TEST_CHK(1, str::ascii::to_lower(ch<C>(l)) == ch<C>(l));
+        VX_TEST_CHK(2, str::ascii::to_lower(ch<C>(up)) == ch<C>(l));
+        VX_TEST_CHK(3, str::ascii::to_upper(ch<C>(l)) == ch<C>(up));
+        VX_TEST_CHK(4, str::ascii::to_upper(ch<C>(up)) == ch<C>(up));
+        VX_TEST_CHK(5, str::ascii::case_compare(ch<C>(l), ch<C>(up)) == 0);
     }
 
     // agrees with the checked versions on every pair of letters
@@ -532,8 +538,8 @@ constexpr int unchecked_scenario()
         {
             continue;
         }
-        VX_TEST_CHK(6, str::to_lower_ascii_unchecked(ch<C>(a)) == str::to_lower(ch<C>(a)));
-        VX_TEST_CHK(7, str::to_upper_ascii_unchecked(ch<C>(a)) == str::to_upper(ch<C>(a)));
+        VX_TEST_CHK(6, str::ascii::to_lower(ch<C>(a)) == str::to_lower(ch<C>(a)));
+        VX_TEST_CHK(7, str::ascii::to_upper(ch<C>(a)) == str::to_upper(ch<C>(a)));
 
         for (int b = 'A'; b <= 'z'; ++b)
         {
@@ -541,15 +547,15 @@ constexpr int unchecked_scenario()
             {
                 continue;
             }
-            VX_TEST_CHK(8, str::case_compare_ascii_unchecked(ch<C>(a), ch<C>(b)) == str::case_compare(ch<C>(a), ch<C>(b)));
+            VX_TEST_CHK(8, str::ascii::case_compare(ch<C>(a), ch<C>(b)) == str::case_compare(ch<C>(a), ch<C>(b)));
         }
     }
 
     // the documented non-letter behavior: these pin the contract so a change is noticed
-    VX_TEST_CHK(10, str::to_lower_ascii_unchecked(ch<C>('@')) == ch<C>('`'));
-    VX_TEST_CHK(11, str::to_upper_ascii_unchecked(ch<C>('`')) == ch<C>('@'));
-    VX_TEST_CHK(12, str::to_upper_ascii_unchecked(ch<C>(' ')) == C{});
-    VX_TEST_CHK(13, str::case_compare_ascii_unchecked(ch<C>('@'), ch<C>('`')) == 0);
+    VX_TEST_CHK(10, str::ascii::to_lower(ch<C>('@')) == ch<C>('`'));
+    VX_TEST_CHK(11, str::ascii::to_upper(ch<C>('`')) == ch<C>('@'));
+    VX_TEST_CHK(12, str::ascii::to_upper(ch<C>(' ')) == C{});
+    VX_TEST_CHK(13, str::ascii::case_compare(ch<C>('@'), ch<C>('`')) == 0);
     VX_TEST_CHK(14, str::case_compare(ch<C>('@'), ch<C>('`')) < 0); // the checked one gets it right
     return 0;
 }
@@ -696,7 +702,7 @@ VX_TEST_CASE(str_char_convert)
     VX_SECTION("to_lower / to_upper");
     VX_TEST_RUN_ALL(convert_scenario);
 
-    VX_SECTION("ascii_unchecked variants");
+    VX_SECTION("ascii variants");
     VX_TEST_RUN_ALL(unchecked_scenario);
 }
 

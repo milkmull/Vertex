@@ -5,6 +5,8 @@
 # Source files for vertex/include/vertex/core/string
 file(GLOB VX_CORE_STR_HEADER_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/character.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/string_cast.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/transcode.hpp"
 
     # Configuration
     "${CMAKE_CURRENT_SOURCE_DIR}/_config/platform.hpp"
