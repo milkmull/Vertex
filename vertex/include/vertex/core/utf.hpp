@@ -178,7 +178,7 @@ struct utf_traits<char_t, 1> : utf_base_traits<1>
     template <typename IT, VX_REQUIRES(traits::is_iterator<IT>::value)>
     static IT decode(IT first, IT last, code_point& c)
     {
-        VX_ASSERT(first <= last);
+        VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
         c = invalid_code_point;
 
         // Empty range
@@ -435,7 +435,7 @@ struct utf_traits<char_t, 2> : utf_base_traits<2>
     template <typename IT, VX_REQUIRES(traits::is_iterator<IT>::value)>
     static IT decode(IT first, IT last, code_point& c)
     {
-        VX_ASSERT(first <= last);
+        VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
         c = invalid_code_point;
 
         // Empty range
@@ -465,13 +465,15 @@ struct utf_traits<char_t, 2> : utf_base_traits<2>
             return first;
         }
 
-        const utype w2 = static_cast<utype>(*first++);
+        // peek before advancing: forward iterators cannot step back
+        const utype w2 = static_cast<utype>(*first);
         if (!is_second_surrogate(w2))
         {
-            // Invalid second surrogate
-            return --first;
+            // NOT consumed: it gets decoded on its own next call
+            return first;
         }
 
+        ++first;
         c = combine_surrogate(w1, w2);
         return first;
     }
@@ -609,7 +611,7 @@ struct utf_traits<char_t, 4> : utf_base_traits<4>
     template <typename IT, VX_REQUIRES(traits::is_iterator<IT>::value)>
     static IT decode(IT first, IT last, code_point& c)
     {
-        VX_ASSERT(first <= last);
+        VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
         c = invalid_code_point;
 
         // Empty range

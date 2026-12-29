@@ -4,6 +4,8 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <forward_list>
+#include <list>
 #include <initializer_list>
 #include <iterator>
 #include <string>
@@ -834,6 +836,51 @@ VX_TEST_CASE(utf32_encode)
 
     char32_t buf[2] = {};
     VX_CHECK(u32::encode(0x41, buf) == buf + 1);
+}
+
+//=============================================================================
+// Iterator categories
+//=============================================================================
+
+// decodes a whole container one code point at a time
+template <typename traits, typename Container>
+static std::u32string decode_all(const Container& src)
+{
+    std::u32string out;
+    for (auto it = src.begin(); it != src.end();)
+    {
+        code_point cp = 0;
+        it = traits::decode(it, src.end(), cp);
+        out.push_back(static_cast<char32_t>(cp));
+    }
+    return out;
+}
+
+template <template <typename...> class Container>
+static void check_non_random_access_decode()
+{
+    const Container<char> s8 = { 'A', '\xC3', '\xA9', '\xE2', '\x82', 'B' };
+    const std::u32string expected8 = { U'A', 0xE9, invalid_code_point, U'B' };
+    VX_CHECK(decode_all<u8>(s8) == expected8);
+
+    // good pair, lead surrogate before a normal unit, lead surrogate at the end
+    const Container<char16_t> s16 = { 0xD83D, 0xDE00, 0xD800, u'B', 0xD800 };
+    const std::u32string expected16 = { 0x1F600, invalid_code_point, U'B', invalid_code_point };
+    VX_CHECK(decode_all<u16>(s16) == expected16);
+
+    const Container<char32_t> s32 = { U'A', 0xD800, U'B' };
+    const std::u32string expected32 = { U'A', invalid_code_point, U'B' };
+    VX_CHECK(decode_all<u32>(s32) == expected32);
+}
+
+VX_TEST_CASE(utf_decode_bidirectional_iterators)
+{
+    check_non_random_access_decode<std::list>();
+}
+
+VX_TEST_CASE(utf_decode_forward_iterators)
+{
+    check_non_random_access_decode<std::forward_list>();
 }
 
 //=============================================================================
