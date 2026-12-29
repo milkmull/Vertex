@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vertex/config/warnings.hpp"
 #include "vertex/config/cxx_features.hpp"
 #include "vertex/core/bit.hpp"
 #include "vertex/core/error/assert.hpp"
@@ -15,6 +16,60 @@
 
 namespace vx {
 
+namespace detail {
+
+// clears the padding bits of the last word, if there are any
+template <bool NeedTrim>
+struct bitset_trim
+{
+    template <typename Word>
+    static constexpr void apply(Word& last_word, const Word mask) noexcept
+    {
+        last_word &= mask;
+    }
+};
+
+template <>
+struct bitset_trim<false>
+{
+    template <typename Word>
+    static constexpr void apply(Word&, const Word) noexcept
+    {}
+};
+
+template <bool IsEmpty>
+struct bitset_all
+{
+    template <size_t Bits, typename Word>
+    static constexpr bool apply(const Word* words) noexcept
+    {
+        constexpr size_t word_bits = sizeof(Word) * CHAR_BIT;
+        constexpr size_t full_words = Bits / word_bits;
+        constexpr size_t tail_bits = Bits % word_bits;
+
+        for (size_t i = 0; i < full_words; ++i)
+        {
+            if (words[i] != ~static_cast<Word>(0))
+            {
+                return false;
+            }
+        }
+        return tail_bits == 0 || words[full_words] == (static_cast<Word>(1) << tail_bits) - 1;
+    }
+};
+
+template <>
+struct bitset_all<true>
+{
+    template <size_t Bits, typename Word>
+    static constexpr bool apply(const Word*) noexcept
+    {
+        return true;
+    }
+};
+
+} // namespace detail
+
 template <size_t N>
 class bitset
 {
@@ -26,7 +81,11 @@ class bitset
 public:
 
     static constexpr size_t bits = N;
+
+    VX_WARNING_PUSH()
+    VX_WARNING_DISABLE_MSVC(4296) // expression is always true/false
     using word_type = typename traits::conditional<bits <= sizeof(unsigned long) * CHAR_BIT, unsigned long, unsigned long long>::type;
+    VX_WARNING_POP()
 
     // public values are signed
     static constexpr ptrdiff_t bits_per_word = static_cast<ptrdiff_t>(sizeof(word_type) * CHAR_BIT);
@@ -208,22 +267,7 @@ public:
 
     constexpr bool all() const noexcept
     {
-        if constexpr (bits == 0)
-        {
-            return true;
-        }
-        else
-        {
-            constexpr bool no_padding = bits % ubits_per_word == 0;
-            for (ptrdiff_t i = 0; i < word_count + no_padding; ++i)
-            {
-                if (m_array[i] != ~static_cast<word_type>(0))
-                {
-                    return false;
-                }
-            }
-            return no_padding || m_array[word_count] == (static_cast<word_type>(1) << (bits % ubits_per_word)) - 1;
-        }
+        return detail::bitset_all<bits == 0>::template apply<bits>(m_array);
     }
 
     //=========================================================================
@@ -321,10 +365,7 @@ private:
     constexpr void trim() noexcept
     {
         constexpr bool need_trim = bits == 0 || bits % ubits_per_word != 0;
-        if constexpr (need_trim)
-        {
-            m_array[word_count] &= native_mask;
-        }
+        detail::bitset_trim<need_trim>::apply(m_array[word_count], native_mask);
     }
 
 public:
@@ -531,7 +572,14 @@ public:
 
     constexpr bool operator==(const bitset& rhs) const noexcept
     {
-        return mem::compare(&m_array[0], &rhs.m_array[0], sizeof(m_array)) == 0;
+        for (ptrdiff_t i = 0; i <= word_count; ++i)
+        {
+            if (m_array[i] != rhs.m_array[i])
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     constexpr bool operator!=(const bitset& rhs) const noexcept

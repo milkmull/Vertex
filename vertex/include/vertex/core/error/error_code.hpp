@@ -210,19 +210,4 @@ public:
 using error = err::error;
 using success = err::success;
 
-#define VX_RET_IF_UL(cond, ret) \
-    do \
-    { \
-        if (VX_UNLIKELY(cond)) \
-        { \
-            return (ret); \
-        } \
-    } while (false)
-
-#define VX_RET_ERR_IF(cond, ec) \
-    VX_RET_IF_UL((cond), ::vx::error{ ec })
-
-#define VX_RET_UNEXPECTED_ERR_IF(cond, ec) \
-    VX_RET_IF_UL((cond), ::vx::make_unexpected(::vx::error{ ec }))
-
 } // namespace vx

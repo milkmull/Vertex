@@ -167,7 +167,20 @@ public:
 
     constexpr void swap(array& other) noexcept
     {
-        vx::swap(_m_array, other._m_array);
+        // std::swap is not constexpr before C++20
+        if (VX_IS_CONSTANT_EVALUATED())
+        {
+            for (size_type i = 0; i < N; ++i)
+            {
+                T tmp = vx::move(_m_array[i]);
+                _m_array[i] = vx::move(other._m_array[i]);
+                other._m_array[i] = vx::move(tmp);
+            }
+        }
+        else
+        {
+            vx::swap(_m_array, other._m_array);
+        }
     }
 
     //=========================================================================

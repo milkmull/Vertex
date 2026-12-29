@@ -482,14 +482,20 @@ constexpr reverse_pointer_iterator<IT> operator+(
 //==============================================================================
 // general operators
 //
-// Unchanged: these already operate purely through .ptr(), so they add no
-// extra bloat beyond the IT1/IT2 pairs actually used.
+// These operate purely through .ptr(). Reverse iterators walk the array
+// backwards, so subtraction and ordering swap their operands.
 //==============================================================================
 
-template <typename IT1, typename IT2, VX_REQUIRES(is_compatible_pointer_iterator<IT1, IT2>::value)>
+template <typename IT1, typename IT2, VX_REQUIRES((is_compatible_pointer_iterator<IT1, IT2>::value && !is_reverse_pointer_iterator<IT1>::value))>
 constexpr typename IT1::difference_type operator-(IT1 a, IT2 b) noexcept
 {
     return static_cast<typename IT1::difference_type>(a.ptr() - b.ptr());
+}
+
+template <typename IT1, typename IT2, VX_REQUIRES((is_compatible_pointer_iterator<reverse_pointer_iterator<IT1>, reverse_pointer_iterator<IT2>>::value))>
+constexpr typename reverse_pointer_iterator<IT1>::difference_type operator-(const reverse_pointer_iterator<IT1>& a, const reverse_pointer_iterator<IT2>& b) noexcept
+{
+    return static_cast<typename reverse_pointer_iterator<IT1>::difference_type>(b.ptr() - a.ptr());
 }
 
 template <typename IT1, typename IT2, VX_REQUIRES(is_compatible_pointer_iterator<IT1, IT2>::value)>
@@ -504,28 +510,52 @@ constexpr bool operator!=(IT1 a, IT2 b) noexcept
     return a.ptr() != b.ptr();
 }
 
-template <typename IT1, typename IT2, VX_REQUIRES(is_compatible_pointer_iterator<IT1, IT2>::value)>
+template <typename IT1, typename IT2, VX_REQUIRES((is_compatible_pointer_iterator<IT1, IT2>::value && !is_reverse_pointer_iterator<IT1>::value))>
 constexpr bool operator<(IT1 a, IT2 b) noexcept
 {
     return a.ptr() < b.ptr();
 }
 
-template <typename IT1, typename IT2, VX_REQUIRES(is_compatible_pointer_iterator<IT1, IT2>::value)>
+template <typename IT1, typename IT2, VX_REQUIRES((is_compatible_pointer_iterator<reverse_pointer_iterator<IT1>, reverse_pointer_iterator<IT2>>::value))>
+constexpr bool operator<(const reverse_pointer_iterator<IT1>& a, const reverse_pointer_iterator<IT2>& b) noexcept
+{
+    return b.ptr() < a.ptr();
+}
+
+template <typename IT1, typename IT2, VX_REQUIRES((is_compatible_pointer_iterator<IT1, IT2>::value && !is_reverse_pointer_iterator<IT1>::value))>
 constexpr bool operator>(IT1 a, IT2 b) noexcept
 {
     return a.ptr() > b.ptr();
 }
 
-template <typename IT1, typename IT2, VX_REQUIRES(is_compatible_pointer_iterator<IT1, IT2>::value)>
+template <typename IT1, typename IT2, VX_REQUIRES((is_compatible_pointer_iterator<reverse_pointer_iterator<IT1>, reverse_pointer_iterator<IT2>>::value))>
+constexpr bool operator>(const reverse_pointer_iterator<IT1>& a, const reverse_pointer_iterator<IT2>& b) noexcept
+{
+    return b.ptr() > a.ptr();
+}
+
+template <typename IT1, typename IT2, VX_REQUIRES((is_compatible_pointer_iterator<IT1, IT2>::value && !is_reverse_pointer_iterator<IT1>::value))>
 constexpr bool operator<=(IT1 a, IT2 b) noexcept
 {
     return a.ptr() <= b.ptr();
 }
 
-template <typename IT1, typename IT2, VX_REQUIRES(is_compatible_pointer_iterator<IT1, IT2>::value)>
+template <typename IT1, typename IT2, VX_REQUIRES((is_compatible_pointer_iterator<reverse_pointer_iterator<IT1>, reverse_pointer_iterator<IT2>>::value))>
+constexpr bool operator<=(const reverse_pointer_iterator<IT1>& a, const reverse_pointer_iterator<IT2>& b) noexcept
+{
+    return b.ptr() <= a.ptr();
+}
+
+template <typename IT1, typename IT2, VX_REQUIRES((is_compatible_pointer_iterator<IT1, IT2>::value && !is_reverse_pointer_iterator<IT1>::value))>
 constexpr bool operator>=(IT1 a, IT2 b) noexcept
 {
     return a.ptr() >= b.ptr();
+}
+
+template <typename IT1, typename IT2, VX_REQUIRES((is_compatible_pointer_iterator<reverse_pointer_iterator<IT1>, reverse_pointer_iterator<IT2>>::value))>
+constexpr bool operator>=(const reverse_pointer_iterator<IT1>& a, const reverse_pointer_iterator<IT2>& b) noexcept
+{
+    return b.ptr() >= a.ptr();
 }
 
 } // namespace detail

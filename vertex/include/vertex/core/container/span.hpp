@@ -5,7 +5,7 @@
 #include "vertex/core/error/assert.hpp"
 #include "vertex/core/error/expected.hpp"
 #include "vertex/core/initializer_list.hpp"
-#include "vertex/core/memory/addressof.hpp"
+#include "vertex/core/memory/to_address.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/traits/bool_constant.hpp"
 #include "vertex/core/traits/declval.hpp"
@@ -64,12 +64,12 @@ public:
     using value_type = typename traits::remove_cv<T>::type;
     using pointer = T*;
     using const_pointer = const T*;
-    using reference = const T&;
+    using reference = T&;
     using const_reference = const T&;
     using size_type = size_t;
     using difference_type = ptrdiff_t;
 
-    using iterator = detail::pointer_iterator<span, const value_type>;
+    using iterator = detail::pointer_iterator<span, T>;
     using const_iterator = detail::pointer_iterator<span, const value_type>;
     using reverse_iterator = detail::reverse_pointer_iterator<iterator>;
     using const_reverse_iterator = detail::reverse_pointer_iterator<const_iterator>;
@@ -141,22 +141,22 @@ public:
 
     template <typename IT, VX_REQUIRES(extent != dynamic_extent && is_compatible_iterator<IT>::value)>
     constexpr explicit span(IT first, size_type count) noexcept
-        : m_data(mem::addressof(*first), count)
+        : m_data(mem::to_address(first), count)
     {}
 
     template <typename IT, VX_REQUIRES(extent == dynamic_extent && is_compatible_iterator<IT>::value)>
     constexpr span(IT first, size_type count) noexcept
-        : m_data(mem::addressof(*first), count)
+        : m_data(mem::to_address(first), count)
     {}
 
     template <typename IT, typename S, VX_REQUIRES(extent == dynamic_extent && is_compatible_sentinel<IT, S>::value)>
     constexpr span(IT first, S last) noexcept
-        : m_data(mem::addressof(*first), static_cast<size_type>(last - first))
+        : m_data(mem::to_address(first), static_cast<size_type>(last - first))
     {}
 
     template <typename IT, typename S, VX_REQUIRES(extent != dynamic_extent && is_compatible_sentinel<IT, S>::value)>
     constexpr explicit span(IT first, S last) noexcept
-        : m_data(mem::addressof(*first), static_cast<size_type>(last - first))
+        : m_data(mem::to_address(first), static_cast<size_type>(last - first))
     {}
 
     template <size_t N = extent, VX_REQUIRES((extent == dynamic_extent || extent == N))>
@@ -181,20 +181,22 @@ public:
 
     template <typename U, size_t E, VX_REQUIRES((extent == dynamic_extent || E == dynamic_extent || extent == E) && traits::is_convertible<U (*)[], T (*)[]>::value)>
     constexpr span(const span<U, E>& other) noexcept
-        : m_data(other.data(), E)
-    {}
+        : m_data(other.data(), other.size())
+    {
+        VX_ASSERT(extent == dynamic_extent || other.size() == extent);
+    }
 
     //=========================================================================
     // element access
     //=========================================================================
 
-    constexpr expected<const_reference, error> front() const noexcept
+    constexpr reference front() const noexcept
     {
         VX_ASSERT(size() > 0);
         return m_data.data[0];
     }
 
-    constexpr const_reference back() const noexcept
+    constexpr reference back() const noexcept
     {
         const size_type count = size();
         VX_ASSERT(count > 0);
@@ -206,13 +208,13 @@ public:
         return m_data.data;
     }
 
-    constexpr const_reference operator[](const size_type i) const noexcept
+    constexpr reference operator[](const size_type i) const noexcept
     {
         VX_ASSERT(i < size());
         return m_data.data[i];
     }
 
-    constexpr expected<const_reference, error> at(const size_type i) const noexcept
+    constexpr expected<reference, error> at(const size_type i) const noexcept
     {
         VX_RET_UNEXPECTED_ERR_IF(i >= size(), err::out_of_range);
         return operator[](i);
@@ -222,64 +224,44 @@ public:
     // iterators
     //=========================================================================
 
-    iterator begin() noexcept
+    iterator begin() const noexcept
     {
         return iterator(m_data.data);
     }
 
-    const_iterator begin() const noexcept
-    {
-        return const_iterator(m_data.data);
-    }
-
-    const_iterator cbegin() const noexcept
-    {
-        return begin();
-    }
-
-    iterator end() noexcept
+    iterator end() const noexcept
     {
         return iterator(m_data.data + m_data.size);
     }
 
-    const_iterator end() const noexcept
+    const_iterator cbegin() const noexcept
     {
-        return const_iterator(m_data.data + m_data.size);
+        return const_iterator(m_data.data);
     }
 
     const_iterator cend() const noexcept
     {
-        return end();
+        return const_iterator(m_data.data + m_data.size);
     }
 
-    reverse_iterator rbegin() noexcept
+    reverse_iterator rbegin() const noexcept
     {
         return reverse_iterator(end());
     }
 
-    const_reverse_iterator rbegin() const noexcept
-    {
-        return const_reverse_iterator(end());
-    }
-
-    const_reverse_iterator crbegin() const noexcept
-    {
-        return rbegin();
-    }
-
-    reverse_iterator rend() noexcept
+    reverse_iterator rend() const noexcept
     {
         return reverse_iterator(begin());
     }
 
-    const_reverse_iterator rend() const noexcept
+    const_reverse_iterator crbegin() const noexcept
     {
-        return const_reverse_iterator(begin());
+        return const_reverse_iterator(cend());
     }
 
     const_reverse_iterator crend() const noexcept
     {
-        return rend();
+        return const_reverse_iterator(cbegin());
     }
 
     //=========================================================================

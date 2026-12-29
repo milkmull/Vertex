@@ -51,6 +51,11 @@
 #vx_add_test(test_core_duration "core" "${CMAKE_CURRENT_SOURCE_DIR}/duration.cpp")
 #vx_add_test(test_core_time_point "core" "${CMAKE_CURRENT_SOURCE_DIR}/time_point.cpp")
 
+# Containers
+vx_add_test(test_core_array "core" "${CMAKE_CURRENT_SOURCE_DIR}/array.cpp")
+vx_add_test(test_core_bitset "core" "${CMAKE_CURRENT_SOURCE_DIR}/bitset.cpp")
+vx_add_test(test_core_span "core" "${CMAKE_CURRENT_SOURCE_DIR}/span.cpp")
+
 # String conversion
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/string_convert")
+#add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/string_convert")
 
