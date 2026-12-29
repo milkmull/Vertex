@@ -36,13 +36,22 @@ template <typename S, typename = void>
 struct is_char_sequence_impl : false_type
 {};
 
+// clang-format off
 template <typename S>
-struct is_char_sequence_impl<S, void_t<typename S::value_type,
-                                       decltype(declval<const S&>().data()),
-                                       decltype(declval<const S&>().size())>>
-    : bool_constant<is_character<typename S::value_type>::value &&
-                    is_same<decltype(declval<const S&>().data()), const typename S::value_type*>::value>
+struct is_char_sequence_impl<S, void_t<
+    typename S::value_type,
+    decltype(declval<const S&>().data()),
+    decltype(declval<const S&>().size())
+>>
+    : bool_constant<
+        is_character<typename S::value_type>::value &&
+        is_same<
+            decltype(declval<const S&>().data()),
+            const typename S::value_type*
+        >::value
+    >
 {};
+// clang-format on
 
 } // namespace detail
 
@@ -61,11 +70,21 @@ template <typename S, typename = void>
 struct has_string_interface : false_type
 {};
 
+// clang-format off
 template <typename S>
-struct has_string_interface<S, void_t<typename S::value_type, typename S::traits_type::char_type>>
-    : bool_constant<is_char_sequence_impl<S>::value &&
-                    is_same<typename S::traits_type::char_type, typename S::value_type>::value>
+struct has_string_interface<S, void_t<
+    typename S::value_type,
+    typename S::traits_type::char_type
+>>
+    : bool_constant<
+        is_char_sequence_impl<S>::value &&
+        is_same<
+            typename S::traits_type::char_type,
+            typename S::value_type
+        >::value
+    >
 {};
+// clang-format on
 
 template <typename S>
 struct is_string_like_impl : has_string_interface<S>
@@ -145,18 +164,27 @@ struct is_null_terminated_string_like : detail::is_null_terminated_string_like_i
 
 namespace detail {
 
+// String-like with resize() and a writable [] operator
 template <typename S, typename = void>
 struct has_mutable_string_interface : false_type
 {};
 
-// String-like with resize() and a writable data()
+// clang-format off
 template <typename S>
-struct has_mutable_string_interface<S, void_t<typename S::value_type,
-                                             decltype(declval<S&>().resize(size_t{})),
-                                             decltype(declval<S&>().data())>>
-    : bool_constant<has_string_interface<S>::value &&
-                    is_same<decltype(declval<S&>().data()), typename S::value_type*>::value>
+struct has_mutable_string_interface<S, void_t<
+    typename S::value_type,
+    decltype(declval<S&>().resize(size_t{})),
+    decltype(&declval<S&>()[0])
+>>
+    : bool_constant<
+        has_string_interface<S>::value &&
+        is_same<
+            decltype(&declval<S&>()[0]),
+            typename S::value_type*
+        >::value
+    >
 {};
+// clang-format on
 
 template <typename S>
 struct is_mutable_string_like_impl : has_mutable_string_interface<S>
@@ -202,9 +230,20 @@ template <typename, typename, typename = void>
 struct is_string_compatible_impl : false_type
 {};
 
+// clang-format off
 template <typename S1, typename S2>
-struct is_string_compatible_impl<S1, S2, traits::void_t<typename S1::value_type, typename S2::value_type>> : bool_constant<is_string_like<S1>::value && is_string_like<S2>::value && is_same<typename S1::value_type, typename S2::value_type>::value>
+struct is_string_compatible_impl<
+    S1,
+    S2,
+    traits::void_t<typename S1::value_type, typename S2::value_type>
+>
+    : bool_constant<
+        is_string_like<S1>::value &&
+        is_string_like<S2>::value &&
+        is_same<typename S1::value_type, typename S2::value_type>::value
+    >
 {};
+// clang-format on
 
 } // namespace detail
 
@@ -220,9 +259,21 @@ template <typename, typename, typename = void>
 struct is_string_compatible_operator_impl : false_type
 {};
 
+// clang-format off
 template <typename S1, typename S2>
-struct is_string_compatible_operator_impl<S1, S2, traits::void_t<typename S1::value_type, typename S2::value_type>> : bool_constant<is_string_like<S1>::value && is_string_like<S2>::value && is_same<typename S1::value_type, typename S2::value_type>::value && !is_same<S1, S2>::value>
+struct is_string_compatible_operator_impl<
+    S1,
+    S2,
+    traits::void_t<typename S1::value_type, typename S2::value_type>
+>
+    : bool_constant<
+        is_string_like<S1>::value &&
+        is_string_like<S2>::value &&
+        is_same<typename S1::value_type, typename S2::value_type>::value &&
+        !is_same<S1, S2>::value
+    >
 {};
+// clang-format on
 
 } // namespace detail
 

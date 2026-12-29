@@ -2,8 +2,10 @@
 
 #include "vertex/core/requires.hpp"
 #include "vertex/core/string.hpp"
+#include "vertex/core/string/mutable_data.hpp"
 #include "vertex/core/string/transcode.hpp"
 #include "vertex/core/traits/string_traits.hpp"
+#include "vertex/core/traits/is_character.hpp"
 #include "vertex/core/types.hpp"
 
 namespace vx {
@@ -118,7 +120,7 @@ To string_cast_to(const from_char_t* src, size_t size, typename To::value_type r
 
     To result{};
     result.resize(transcode_size<to_char_t>(src, size));
-    const auto r = transcode(src, size, result.data(), result.size(), replacement);
+    const auto r = transcode(src, size, mutable_data(result), result.size(), replacement);
 
     if (replaced)
     {

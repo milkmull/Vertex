@@ -5,6 +5,7 @@
 #include "vertex/core/hex.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/string/character.hpp"
+#include "vertex/core/string/mutable_data.hpp"
 #include "vertex/core/string_convert/_common/convert_helpers.hpp"
 #include "vertex/core/traits/is_character.hpp"
 #include "vertex/core/traits/is_floating_point.hpp"
@@ -66,7 +67,7 @@ to_string_result to_hex_string(const void* data, const size_t size, S& out) noex
 {
     using C = typename S::value_type;
     out.resize(2 * size);
-    return to_hex_string<C>(data, size, out.data(), out.size());
+    return to_hex_string<C>(data, size, str::mutable_data(out), out.size());
 }
 
 //==============================================================================
@@ -2065,7 +2066,7 @@ to_string_result to_string(F value, S& out, const float_to_string_format_options
     size_t buf_size = 24;
     out.resize(buf_size);
 
-    to_string_result res = to_string<F, C>(value, out.data(), buf_size, fmt);
+    to_string_result res = to_string<F, C>(value, str::mutable_data(out), buf_size, fmt);
     if (res.err == to_string_error::precision_too_large)
     {
         return res;
@@ -2075,7 +2076,7 @@ to_string_result to_string(F value, S& out, const float_to_string_format_options
     {
         buf_size *= 2;
         out.resize(buf_size);
-        res = to_string<F, C>(value, out.data(), buf_size, fmt);
+        res = to_string<F, C>(value, str::mutable_data(out), buf_size, fmt);
     }
 
     out.resize(res.count);
