@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vertex/config/cxx_features.hpp"
 #include "vertex/core/bit.hpp"
 #include "vertex/core/error/assert.hpp"
 #include "vertex/core/error/error_code.hpp"
