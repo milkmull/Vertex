@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vertex/config/warnings.hpp"
 #include "vertex/core/traits/bool_constant.hpp"
 #include "vertex/core/traits/is_arithmetic.hpp"
 #include "vertex/core/traits/is_integral.hpp"

@@ -4,6 +4,7 @@
 #include "vertex/core/float/float_traits.hpp"
 #include "vertex/core/hex.hpp"
 #include "vertex/core/requires.hpp"
+#include "vertex/core/string.hpp"
 #include "vertex/core/string/character.hpp"
 #include "vertex/core/string_convert/_common/convert_helpers.hpp"
 #include "vertex/core/traits/is_character.hpp"
@@ -127,11 +128,11 @@ constexpr from_string_result parse_integer_base10_impl(const C* s, size_t size, 
 
     if constexpr (Sign)
     {
-        if (s[0] == C('+'))
+        if (size != 0 && s[0] == C('+'))
         {
             ++i;
         }
-        else if (s[0] == C('-'))
+        else if (size != 0 && s[0] == C('-'))
         {
             if constexpr (!traits::is_signed<I>::value)
             {
@@ -234,11 +235,11 @@ constexpr from_string_result parse_integer_impl(const C* s, size_t size, I& valu
 
     if constexpr (Sign)
     {
-        if (s[0] == C('+'))
+        if (size != 0 && s[0] == C('+'))
         {
             ++i;
         }
-        else if (s[0] == C('-'))
+        else if (size != 0 && s[0] == C('-'))
         {
             if constexpr (!traits::is_signed<I>::value)
             {
@@ -762,7 +763,7 @@ constexpr from_string_error assemble_float_integer(
         {
             // occupies either 1 full limb in the middle, or 2 partial limbs
             mantissa =
-                (static_cast<uint_type>(integer_value.bits[top_element_index] & top_mask) << top_shift) +
+                (top_element_bits ? static_cast<uint_type>(integer_value.bits[top_element_index] & top_mask) << top_shift : uint_type{ 0 }) +
                 (static_cast<uint_type>(integer_value.bits[bottom_element_index] & bottom_mask) >> bottom_shift);
         }
         else
@@ -772,7 +773,7 @@ constexpr from_string_error assemble_float_integer(
             const uint32_t middle_shift = top_shift - static_cast<uint32_t>(limb_bits); // Left
 
             mantissa =
-                (static_cast<uint_type>(integer_value.bits[top_element_index] & top_mask) << top_shift) +
+                (top_element_bits ? static_cast<uint_type>(integer_value.bits[top_element_index] & top_mask) << top_shift : uint_type{ 0 }) +
                 (static_cast<uint_type>(integer_value.bits[middle_element_index]) << middle_shift) +
                 (static_cast<uint_type>(integer_value.bits[bottom_element_index] & bottom_mask) >> bottom_shift);
         }
@@ -872,6 +873,26 @@ constexpr from_string_error string_to_float_decimal(float_digit_stream<C>& strea
     // the precise overflow/underflow check happens later once the
     // mantissa is assembled.
 
+    // Overflow cutoff: every finite value is < 2^(exponent_bias + 1), converted to
+    // decimal (30103 / 100000 ~= log10(2)). The value is >= 10^(exponent - 1), so
+    // anything above this cutoff is infinity. Checked early so int_value can't overflow.
+    if (exponent > (traits::exponent_bias + 1) * 30103 / 100000 + 1)
+    {
+        assemble_float_infinity(is_negative, value);
+        return from_string_error::out_of_range;
+    }
+
+    // Underflow cutoff, converted from binary to decimal (30103 / 100000 ~= log10(2)).
+    // 2^(min_subnormal_exponent - 1) is half the smallest subnormal; anything below
+    // it rounds to zero. The extra -1 offsets integer division truncating toward zero.
+    // The value is < 10^exponent, so anything under this cutoff is safely zero.
+    // This also keeps the fraction's shift below within big_int's capacity.
+    if (exponent < (read_traits::min_subnormal_exponent - 1) * 30103 / 100000 - 1)
+    {
+        assemble_float_zero(is_negative, value);
+        return from_string_error::out_of_range;
+    }
+
     big_int_type int_value{};
     for (uint32_t i = 0; i < int_digit_count; ++i)
     {
@@ -966,7 +987,7 @@ constexpr from_string_error string_to_float_decimal(float_digit_stream<C>& strea
     has_zero_tail = has_zero_tail && zero_remainder;
 
     // We may have produced more bits of precision than were required. Check, and remove any "extra" bits:
-    uint_type frac_mantissa = frac_numerator.extract_low_bits<uint_type>();
+    uint_type frac_mantissa = frac_numerator.template extract_low_bits<uint_type>();
     const uint32_t frac_mantissa_bit_count = bit::bit_width(frac_mantissa);
 
     // The fractional exponent is the power of two by which we must multiply the fractional part to move it into the
@@ -985,7 +1006,7 @@ constexpr from_string_error string_to_float_decimal(float_digit_stream<C>& strea
     }
 
     // Compose the mantissa from the integer and fractional parts:
-    const uint_type int_mantissa = int_value.extract_low_bits<uint_type>();
+    const uint_type int_mantissa = int_value.template extract_low_bits<uint_type>();
     const uint_type complete_mantissa = (int_mantissa << required_frac_precision_bits) + frac_mantissa;
 
     // Compute the final exponent:
@@ -1198,6 +1219,7 @@ constexpr from_string_result parse_float_impl(const C* str, size_t str_size, F& 
     }
 
     size_t int_digit_count = i - int_digit_start;
+    const size_t int_digits_kept = digit_count;
 
     // fractional part
     //===========================================
@@ -1246,7 +1268,7 @@ constexpr from_string_result parse_float_impl(const C* str, size_t str_size, F& 
             ++i;
         }
 
-        frac_digit_count = digit_count - int_digit_count;
+        frac_digit_count = digit_count - int_digits_kept;
     }
 
     //===========================================
@@ -1468,7 +1490,7 @@ constexpr from_string_result parse_float_impl(const C* str, size_t str_size, F& 
 
     float_digit_stream<C> stream{
         str + int_digit_start,
-        static_cast<uint32_t>(int_digit_count),
+        static_cast<uint32_t>(int_digits_kept),
         str + frac_digit_start,
         static_cast<uint32_t>(frac_digit_count),
         0

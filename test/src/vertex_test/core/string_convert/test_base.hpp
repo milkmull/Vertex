@@ -2,10 +2,12 @@
 
 #include <limits>
 
-#include "vertex/config/language_config.hpp"
-#include "vertex/std/string_convert.hpp"
-#include "vertex/util/random.hpp"
-#include "vertex/std/math/float_bits.hpp"
+#include "vertex/config/feature_detection.hpp"
+#include "vertex/core/string_convert/from_string.hpp"
+#include "vertex/core/string_convert/to_string.hpp"
+#include <random>
+#include "vertex/core/float/float_traits.hpp"
+#include "vertex/core/bit.hpp"
 
 #if VX_HAS_BUILTIN(__builtin_nanf)
 #define VX_HAS_NAN_PAYLOAD
@@ -71,9 +73,9 @@ F random_normalized(RNG& rng)
 
     constexpr U mant_mask = (U{ 1 } << traits::mantissa_bits) - 1;
 
-    random::uniform_int_distribution<int> exp_dist(1, traits::exponent_bias - 1); // unbiased exponent < 0
-    random::uniform_int_distribution<U> mant_dist(0, mant_mask);
-    random::bernoulli_distribution sign_dist(0.5);
+    std::uniform_int_distribution<int> exp_dist(1, traits::exponent_bias - 1); // unbiased exponent < 0
+    std::uniform_int_distribution<U> mant_dist(0, mant_mask);
+    std::bernoulli_distribution sign_dist(0.5);
 
     const U sign = U(sign_dist(rng)) << (traits::mantissa_bits + traits::exponent_bits);
     const U exp = U(exp_dist(rng)) << traits::mantissa_bits;
@@ -90,8 +92,8 @@ F random_subnormal(RNG& rng)
 
     constexpr U mant_mask = (U{ 1 } << traits::mantissa_bits) - 1;
 
-    random::uniform_int_distribution<U> mant_dist(1, mant_mask);
-    random::bernoulli_distribution sign_dist(0.5);
+    std::uniform_int_distribution<U> mant_dist(1, mant_mask);
+    std::bernoulli_distribution sign_dist(0.5);
 
     const U sign = U(sign_dist(rng)) << (traits::mantissa_bits + traits::exponent_bits);
     const U mant = mant_dist(rng);
@@ -109,9 +111,9 @@ F random_large_integer(RNG& rng)
     constexpr int max_exp = (1 << traits::exponent_bits) - 2; // avoid Inf/NaN
     constexpr U mant_mask = (U{ 1 } << traits::mantissa_bits) - 1;
 
-    random::uniform_int_distribution<int> exp_dist(min_exp, max_exp);
-    random::uniform_int_distribution<U> mant_dist(0, mant_mask);
-    random::bernoulli_distribution sign_dist(0.5);
+    std::uniform_int_distribution<int> exp_dist(min_exp, max_exp);
+    std::uniform_int_distribution<U> mant_dist(0, mant_mask);
+    std::bernoulli_distribution sign_dist(0.5);
 
     const U sign = U(sign_dist(rng)) << (traits::mantissa_bits + traits::exponent_bits);
     const U exp = U(exp_dist(rng)) << traits::mantissa_bits;
@@ -128,9 +130,9 @@ F random_mixed(RNG& rng)
 
     constexpr U mant_mask = (U{ 1 } << traits::mantissa_bits) - 1;
 
-    random::uniform_int_distribution<int> exp_dist(traits::exponent_bias, traits::exponent_bias + traits::mantissa_bits - 1);
-    random::uniform_int_distribution<U> mant_dist(0, mant_mask);
-    random::bernoulli_distribution sign_dist(0.5);
+    std::uniform_int_distribution<int> exp_dist(traits::exponent_bias, traits::exponent_bias + traits::mantissa_bits - 1);
+    std::uniform_int_distribution<U> mant_dist(0, mant_mask);
+    std::bernoulli_distribution sign_dist(0.5);
 
     const U sign = U(sign_dist(rng)) << (traits::mantissa_bits + traits::exponent_bits);
     const U exp = U(exp_dist(rng)) << traits::mantissa_bits;
@@ -155,7 +157,7 @@ F random_float(
     double large_integer_weight,
     double mixed_weight)
 {
-    random::discrete_distribution<int> dist{
+    std::discrete_distribution<int> dist{
         normalized_weight,
         subnormal_weight,
         large_integer_weight,

@@ -8,6 +8,7 @@
 #include "vertex/core/traits/is_character.hpp"
 #include "vertex/core/traits/is_floating_point.hpp"
 #include "vertex/core/traits/is_integral.hpp"
+#include "vertex/core/traits/is_same.hpp"
 #include "vertex/core/traits/is_signed.hpp"
 #include "vertex/core/traits/make_unsigned.hpp"
 #include "vertex/core/traits/string_traits.hpp"
@@ -207,16 +208,17 @@ constexpr to_string_result write_integer_impl(I value, C* buf, const size_t buf_
     {
         if (prefix_size)
         {
-            buf[1] = static_cast<C>('0');
+            const size_t pos = sign ? 1 : 0;
+            buf[pos] = static_cast<C>('0');
             const C case_mask = make_case_mask<C>(fmt.uppercase);
 
             if (fmt.base == 2)
             {
-                buf[2] = static_cast<C>('b') & case_mask;
+                buf[pos + 1] = static_cast<C>('b') & case_mask;
             }
             else // if (fmt.base == 16)
             {
-                buf[2] = static_cast<C>('x') & case_mask;
+                buf[pos + 1] = static_cast<C>('x') & case_mask;
             }
         }
     }
@@ -1700,8 +1702,8 @@ constexpr size_t write_float_hex_impl(const float_bits<F>& fb, C* buf, const siz
 {
     static_assert((!traits::is_same<F, long double>::value), "long double not supported");
 
-    using traits = float_traits<F>;
-    using uint_type = typename traits::uint_type;
+    using f_traits = float_traits<F>;
+    using uint_type = typename f_traits::uint_type;
 
     size_t precision = fmt.precision;
     if (precision == precision_unspecified)
@@ -1719,14 +1721,14 @@ constexpr size_t write_float_hex_impl(const float_bits<F>& fb, C* buf, const siz
     const bool subnormal = (fb.e_bits == 0 && fb.m_bits != 0);
 
     const int exp = subnormal
-        ? 1 - static_cast<int>(traits::exponent_bias)
+        ? 1 - static_cast<int>(f_traits::exponent_bias)
         : fb.e_bits
-        ? static_cast<int>(fb.e_bits - traits::exponent_bias)
+        ? static_cast<int>(fb.e_bits - f_traits::exponent_bias)
         : 0;
 
     const bool leading_one = (fb.e_bits != 0);
 
-    constexpr uint32_t mbits = traits::mantissa_bits;
+    constexpr uint32_t mbits = f_traits::mantissa_bits;
     constexpr uint32_t hex_digits = (mbits + 3) / 4;
     constexpr uint32_t shift = hex_digits * 4 - mbits;
     constexpr uint32_t topshift = (hex_digits - 1) * 4;

@@ -1,10 +1,10 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <limits>
 #include <utility>
 
-#include "vertex/std/array.hpp"
 
 using namespace vx;
 
@@ -30,7 +30,7 @@ constexpr const char* output_max_digit[] = { "skip0", "skip1", "11", "12", "13",
 
 // https://www.wolframalpha.com : Table[BaseForm[k, n], {k, {MEOW, MEOW, MEOW}}, {n, 2, 36}]
 constexpr uint64_t stress_chunks_positive                          = 12000000345000678900ULL;
-constexpr std::pair<uint64_t, array<const char*, 37>> output_positive[] = {
+constexpr std::pair<uint64_t, std::array<const char*, 37>> output_positive[] = {
     {123U, {{"skip0", "skip1", "1111011", "11120", "1323", "443", "323", "234", "173", "146", "123", "102", "a3", "96",
                "8b", "83", "7b", "74", "6f", "69", "63", "5i", "5d", "58", "53", "4n", "4j", "4f", "4b", "47", "43",
                "3u", "3r", "3o", "3l", "3i", "3f"}}},
@@ -149,7 +149,7 @@ constexpr std::pair<uint64_t, array<const char*, 37>> output_positive[] = {
 
 // https://www.wolframalpha.com : Table[BaseForm[k, n], {k, {MEOW, MEOW, MEOW}}, {n, 2, 36}]
 constexpr int64_t stress_chunks_negative                          = -9000876000000054321LL;
-constexpr std::pair<int64_t, array<const char*, 37>> output_negative[] = {
+constexpr std::pair<int64_t, std::array<const char*, 37>> output_negative[] = {
     {-85, {{"skip0", "skip1", "-1010101", "-10011", "-1111", "-320", "-221", "-151", "-125", "-104", "-85", "-78",
               "-71", "-67", "-61", "-5a", "-55", "-50", "-4d", "-49", "-45", "-41", "-3j", "-3g", "-3d", "-3a", "-37",
               "-34", "-31", "-2r", "-2p", "-2n", "-2l", "-2j", "-2h", "-2f", "-2d"}}},

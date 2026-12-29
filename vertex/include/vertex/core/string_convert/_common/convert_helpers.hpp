@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vertex/core/algorithm/copy.hpp"
 #include "vertex/core/algorithm/fill.hpp"
 #include "vertex/core/bit.hpp"
 #include "vertex/core/error/assert.hpp"
@@ -365,7 +366,7 @@ struct big_int
     constexpr limb_type extract_digit(size_t top_limb, limb_type lower_bits) const noexcept
     {
         const limb_type lo = bits[top_limb] >> lower_bits;
-        const limb_type hi = bits[top_limb + 1] << (limb_bits - lower_bits);
+        const limb_type hi = lower_bits ? bits[top_limb + 1] << (limb_bits - lower_bits) : 0;
         return lo | hi;
     }
 
@@ -497,7 +498,7 @@ struct big_int
 
         if (bitshift == 0)
         {
-            range::move(bits + limbshift, bits, limb_count - limbshift);
+            range::move_backward(bits + limb_count, bits, limb_count - limbshift);
         }
         else
         {
@@ -541,7 +542,10 @@ struct big_int
         U result = 0;
         for (size_t i = limbs_needed; i-- > 0;)
         {
-            result <<= limb_bits;
+            if constexpr (sizeof(U) > sizeof(limb_type))
+            {
+                result <<= limb_bits;
+            }
             result |= static_cast<U>(bits[i]);
         }
 

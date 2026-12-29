@@ -1,6 +1,8 @@
 #pragma once
 
 #include "vertex/core/traits/bool_constant.hpp"
+#include "vertex/core/traits/declval.hpp"
+#include "vertex/core/traits/is_character.hpp"
 #include "vertex/core/traits/is_same.hpp"
 #include "vertex/core/traits/make_void.hpp"
 #include "vertex/core/traits/strip.hpp"
@@ -28,8 +30,45 @@ class basic_static_string;
 namespace traits {
 namespace detail {
 
-template <typename>
-struct is_string_like_impl : false_type
+// Contiguous characters: value_type is a character type, data() on a const
+// object yields const value_type*, and size() exists.
+template <typename S, typename = void>
+struct is_char_sequence_impl : false_type
+{};
+
+template <typename S>
+struct is_char_sequence_impl<S, void_t<typename S::value_type,
+                                       decltype(declval<const S&>().data()),
+                                       decltype(declval<const S&>().size())>>
+    : bool_constant<is_character<typename S::value_type>::value &&
+                    is_same<decltype(declval<const S&>().data()), const typename S::value_type*>::value>
+{};
+
+} // namespace detail
+
+// Loose: raw character access only. Matches vector<char> and array<char, N>,
+// where size() may include terminators or unused capacity.
+template <typename T>
+struct is_char_sequence : detail::is_char_sequence_impl<VX_TRAITS_STRIP_T(T)>
+{};
+
+//=========================================================================
+
+namespace detail {
+
+// Strict: a character sequence that also declares matching traits_type.
+template <typename S, typename = void>
+struct has_string_interface : false_type
+{};
+
+template <typename S>
+struct has_string_interface<S, void_t<typename S::value_type, typename S::traits_type::char_type>>
+    : bool_constant<is_char_sequence_impl<S>::value &&
+                    is_same<typename S::traits_type::char_type, typename S::value_type>::value>
+{};
+
+template <typename S>
+struct is_string_like_impl : has_string_interface<S>
 {};
 
 template <typename T>
@@ -106,8 +145,21 @@ struct is_null_terminated_string_like : detail::is_null_terminated_string_like_i
 
 namespace detail {
 
-template <typename>
-struct is_mutable_string_like_impl : false_type
+template <typename S, typename = void>
+struct has_mutable_string_interface : false_type
+{};
+
+// String-like with resize() and a writable data()
+template <typename S>
+struct has_mutable_string_interface<S, void_t<typename S::value_type,
+                                             decltype(declval<S&>().resize(size_t{})),
+                                             decltype(declval<S&>().data())>>
+    : bool_constant<has_string_interface<S>::value &&
+                    is_same<decltype(declval<S&>().data()), typename S::value_type*>::value>
+{};
+
+template <typename S>
+struct is_mutable_string_like_impl : has_mutable_string_interface<S>
 {};
 
 template <size_t N, typename T>
@@ -169,7 +221,7 @@ struct is_string_compatible_operator_impl : false_type
 {};
 
 template <typename S1, typename S2>
-struct is_string_compatible_operator_impl<S1, S2, traits::void_t<typename S1::value_type, typename S2::value_type>> : bool_constant<is_string_like<S1>::value && is_string_like<S2>::value && is_same<typename S1::value_type, typename S2::value_type>::value && !is_same<VX_STRIP_T(S1), VX_STRIP_T(S2)>::value>
+struct is_string_compatible_operator_impl<S1, S2, traits::void_t<typename S1::value_type, typename S2::value_type>> : bool_constant<is_string_like<S1>::value && is_string_like<S2>::value && is_same<typename S1::value_type, typename S2::value_type>::value && !is_same<S1, S2>::value>
 {};
 
 } // namespace detail
