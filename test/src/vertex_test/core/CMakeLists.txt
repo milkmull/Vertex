@@ -52,30 +52,5 @@
 #vx_add_test(test_core_time_point "core" "${CMAKE_CURRENT_SOURCE_DIR}/time_point.cpp")
 
 # String conversion
-file(GLOB VX_TEST_STRING_CONVERT_FILES
-    "${CMAKE_CURRENT_SOURCE_DIR}/string_convert/test_base.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/string_convert/integer_to_string_test_data.hpp"
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/string_convert")
 
-    "${CMAKE_CURRENT_SOURCE_DIR}/string_convert/float_fixed_to_string_test_cases.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/string_convert/float_scientific_to_string_test_cases.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/string_convert/float_hex_to_string_test_cases.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/string_convert/float_to_string_test_cases.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/string_convert/float_from_string_test_cases.hpp"
-
-    "${CMAKE_CURRENT_SOURCE_DIR}/string_convert/double_fixed_to_string_test_cases_1.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/string_convert/double_fixed_to_string_test_cases_2.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/string_convert/double_fixed_to_string_test_cases_3.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/string_convert/double_fixed_to_string_test_cases_4.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/string_convert/double_scientific_to_string_test_cases_1.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/string_convert/double_scientific_to_string_test_cases_2.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/string_convert/double_scientific_to_string_test_cases_3.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/string_convert/double_scientific_to_string_test_cases_4.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/string_convert/double_hex_to_string_test_cases.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/string_convert/double_to_string_test_cases.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/string_convert/double_from_string_test_cases.hpp"
-
-    "${CMAKE_CURRENT_SOURCE_DIR}/string_convert/string_convert.cpp"
-)
-vx_add_test(test_core_string_convert "core" "${VX_TEST_STRING_CONVERT_FILES}")
-
-vx_add_test(test_core_profile_string_convert "core" "${CMAKE_CURRENT_SOURCE_DIR}/string_convert/profile_string_convert.cpp")
