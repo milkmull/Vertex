@@ -12,6 +12,7 @@ file(GLOB VX_CORE_RANDOM_HEADER_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/rng.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/uniform_int_distribution.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/uniform_real_distribution.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/xoshiro.hpp"
 )
 
 target_sources(Vertex PRIVATE ${VX_CORE_RANDOM_HEADER_FILES})
