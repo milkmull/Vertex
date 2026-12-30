@@ -3,7 +3,6 @@
 #include "vertex/core/error/assert.hpp"
 #include "vertex/core/limits.hpp"
 #include "vertex/core/random/generate_canonical.hpp"
-#include "vertex/core/traits/conditional.hpp"
 #include "vertex/core/traits/is_floating_point.hpp"
 #include "vertex/core/types.hpp"
 
@@ -104,7 +103,7 @@ public:
 
     result_type range() const noexcept
     {
-        return min() - max();
+        return max() - min();
     }
 
     void reset() noexcept
@@ -142,24 +141,10 @@ template <typename T>
 template <typename RNG>
 typename uniform_real_distribution<T>::result_type uniform_real_distribution<T>::operator()(RNG& rng, const param_type& p)
 {
-    // Number of bits used for the fixed-point representation.
-    constexpr int precision_bits = std::numeric_limits<T>::digits; // Max precision of T
+    const T x = random::generate_canonical<T, std::numeric_limits<T>::digits, RNG>(rng);
 
-    // Generate an integer from the canonical random number
-    const T x = random::generate_canonical<T, precision_bits, RNG>(rng);
-
-    using int_type = typename traits::conditional<(precision_bits > 32), uint64_t, uint32_t>::type;
-    constexpr int_type max_value = static_cast<int_type>(1) << (precision_bits % (sizeof(int_type) * 8)); // mod here for compiler
-
-    // Convert x to a fixed-point integer
-    const int_type fixed_x = static_cast<int_type>(x * max_value);
-
-    // Compute the scaled value using fixed-point math
-    const T range = p.b() - p.a();
-    const T scaled_value = (static_cast<T>(fixed_x) / max_value) * range;
-
-    // Return the final result mapped to [a, b)
-    return scaled_value + p.a();
+    // Map [0, 1) to [a, b)
+    return p.a() + x * (p.b() - p.a());
 }
 
 } // namespace random

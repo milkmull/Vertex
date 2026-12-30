@@ -2,6 +2,7 @@
 
 #include "vertex/core/error/assert.hpp"
 #include "vertex/core/limits.hpp"
+#include "vertex/core/random/generate_canonical.hpp"
 #include "vertex/core/traits/common_type.hpp"
 #include "vertex/core/traits/is_integral.hpp"
 #include "vertex/core/traits/is_unsigned.hpp"
@@ -147,6 +148,34 @@ private:
 
 namespace detail {
 
+// Lemire's nearly divisionless method, returns an unbiased value in [0, count), count > 0.
+// Uses the top 32 bits of each call, so RNG must have a power of two range of at least 32 bits.
+// https://arxiv.org/abs/1805.10941
+template <typename RNG>
+inline uint32_t lemire_bounded(RNG& rng, const uint32_t count, const size_t shift)
+{
+    const auto draw = [&rng, shift]() -> uint32_t
+    {
+        return static_cast<uint32_t>(static_cast<uint64_t>(rng() - (RNG::min)()) >> shift);
+    };
+
+    uint64_t product = static_cast<uint64_t>(draw()) * count;
+    uint32_t low = static_cast<uint32_t>(product);
+
+    // the division is only needed when the low half is small
+    if (low < count)
+    {
+        const uint32_t threshold = (0u - count) % count; // 2^32 % count
+        while (low < threshold)
+        {
+            product = static_cast<uint64_t>(draw()) * count;
+            low = static_cast<uint32_t>(product);
+        }
+    }
+
+    return static_cast<uint32_t>(product >> 32);
+}
+
 template <bool upscale>
 struct upscalar;
 
@@ -237,8 +266,20 @@ typename uniform_int_distribution<T>::result_type uniform_int_distribution<T>::o
     const common_type urange = static_cast<common_type>(p.b()) - static_cast<common_type>(p.a());
     common_type ret = 0;
 
+    // Lemire's method applies to power of two generators of at least 32 bits, when the
+    // range fits in 32 bits. It is chosen by the size of the range rather than T,
+    // so the same range gives the same results for every integer type.
+    constexpr uint64_t range64 = static_cast<uint64_t>(urng_range);
+    constexpr bool lemire_rng = (range64 & (range64 + 1)) == 0 && range64 >= 0xFFFFFFFFu;
+    constexpr size_t lemire_shift = lemire_rng ? detail::generate_canonical_log2(range64) - 31 : 0;
+
+    if (lemire_rng && static_cast<uint64_t>(urange) < 0xFFFFFFFFu)
+    {
+        ret = detail::lemire_bounded(rng, static_cast<uint32_t>(urange) + 1u, lemire_shift);
+    }
+
     // downscaling
-    if (urng_range > urange)
+    else if (urng_range > urange)
     {
         // urange is the maximum desired range value (exclusive upper bound),
         // so we add 1 to make it inclusive (to allow the range from 0 to urange).

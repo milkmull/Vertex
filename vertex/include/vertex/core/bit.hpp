@@ -3,7 +3,10 @@
 #include "vertex/core/bit/_common/bit_ops.hpp"
 #include "vertex/core/error/assert.hpp"
 #include "vertex/core/requires.hpp"
-#include "vertex/core/type_traits.hpp"
+#include "vertex/core/traits/bool_constant.hpp"
+#include "vertex/core/traits/is_same.hpp"
+#include "vertex/core/traits/is_trivially_copyable.hpp"
+#include "vertex/core/traits/is_unsigned.hpp"
 
 namespace vx {
 namespace bit {
