@@ -14,7 +14,7 @@
 //==============================================================================
 
 #include "vertex/core/requires.hpp"
-#include "vertex/core/string.hpp"
+#include "vertex/core/string/cstring.hpp"
 #include "vertex/core/transcode.hpp"
 #include "vertex/core/types.hpp"
 

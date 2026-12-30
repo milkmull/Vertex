@@ -5,7 +5,7 @@
 #include "vertex/core/hex.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/string/character.hpp"
-#include "vertex/core/string/mutable_data.hpp"
+#include "vertex/core/string/_common/string_access.hpp"
 #include "vertex/core/string_convert/_common/convert_helpers.hpp"
 #include "vertex/core/traits/is_character.hpp"
 #include "vertex/core/traits/is_floating_point.hpp"
@@ -27,7 +27,8 @@ enum class to_string_error
 {
     none,
     buffer_too_small,
-    precision_too_large, // only returned for float
+    precision_too_large, // only returned for float,
+    allocation_failed
 };
 
 struct to_string_result
@@ -66,7 +67,10 @@ template <typename S, VX_REQUIRES(traits::is_mutable_string_like<S>::value)>
 to_string_result to_hex_string(const void* data, const size_t size, S& out) noexcept
 {
     using C = typename S::value_type;
-    out.resize(2 * size);
+    if (str::try_resize(out, 2 * size) != err::none)
+    {
+        return { 0, to_string_error::allocation_failed };
+    }
     return to_hex_string<C>(data, size, str::mutable_data(out), out.size());
 }
 
@@ -2032,7 +2036,10 @@ to_string_result to_string(I value, S& out, const integer_to_string_format_optio
     detail::integer_sign<traits::is_signed<I>::value>::apply(value, uvalue, sign);
 
     size_t count = detail::digit_count(uvalue, ubase) + static_cast<size_t>(sign != 0);
-    out.resize(count, 0);
+    if (str::try_resize(out, count) != err::none)
+    {
+        return { 0, to_string_error::allocation_failed };
+    }
 
     do
     {
@@ -2064,7 +2071,10 @@ to_string_result to_string(F value, S& out, const float_to_string_format_options
     using C = typename S::value_type;
 
     size_t buf_size = 24;
-    out.resize(buf_size);
+    if (str::try_resize(out, buf_size) != err::none)
+    {
+        return { 0, to_string_error::allocation_failed };
+    }
 
     to_string_result res = to_string<F, C>(value, str::mutable_data(out), buf_size, fmt);
     if (res.err == to_string_error::precision_too_large)
@@ -2075,11 +2085,17 @@ to_string_result to_string(F value, S& out, const float_to_string_format_options
     while (res.err == to_string_error::buffer_too_small)
     {
         buf_size *= 2;
-        out.resize(buf_size);
+        if (str::try_resize(out, buf_size) != err::none)
+        {
+            return { 0, to_string_error::allocation_failed };
+        }
         res = to_string<F, C>(value, str::mutable_data(out), buf_size, fmt);
     }
 
-    out.resize(res.count);
+    if (str::try_resize(out, res.count) != err::none)
+    {
+        return { 0, to_string_error::allocation_failed };
+    }
     return res;
 }
 

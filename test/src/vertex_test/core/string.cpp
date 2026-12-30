@@ -3,7 +3,7 @@
 #include <utility>
 
 #include "vertex/config/feature_detection.hpp"
-#include "vertex/core/string.hpp"
+#include "vertex/core/string/cstring.hpp"
 #include "vertex_test/test.hpp"
 
 namespace {
@@ -175,7 +175,7 @@ constexpr int signatures_scenario()
     VX_TEST_CHK(5, (std::is_same<decltype(str::length(std::declval<cp>())), size_t>::value));
     VX_TEST_CHK(6, (std::is_same<decltype(str::fill(std::declval<p>(), C{})), C*>::value));
     VX_TEST_CHK(7, (std::is_same<decltype(str::fill_n(std::declval<p>(), size_t{}, C{})), C*>::value));
-    VX_TEST_CHK(8, (std::is_same<decltype(str::find(std::declval<cp>(), C{})), cp>::value));
+    VX_TEST_CHK(8, (std::is_same<decltype(str::find_char(std::declval<cp>(), C{})), cp>::value));
     VX_TEST_CHK(9, (std::is_same<decltype(str::find_n(std::declval<cp>(), size_t{}, C{})), cp>::value));
 
     VX_TEST_CHK(11, noexcept(str::compare(std::declval<cp>(), std::declval<cp>())));
@@ -185,7 +185,7 @@ constexpr int signatures_scenario()
     VX_TEST_CHK(15, noexcept(str::length(std::declval<cp>())));
     VX_TEST_CHK(16, noexcept(str::fill(std::declval<p>(), C{})));
     VX_TEST_CHK(17, noexcept(str::fill_n(std::declval<p>(), size_t{}, C{})));
-    VX_TEST_CHK(18, noexcept(str::find(std::declval<cp>(), C{})));
+    VX_TEST_CHK(18, noexcept(str::find_char(std::declval<cp>(), C{})));
     VX_TEST_CHK(19, noexcept(str::find_n(std::declval<cp>(), size_t{}, C{})));
     return 0;
 }
@@ -575,10 +575,10 @@ constexpr int find_loop(const C target)
         {
             if (pos >= off)
             {
-                VX_TEST_CHK(1, str::find(buf + off, target) == buf + pos);
+                VX_TEST_CHK(1, str::find_char(buf + off, target) == buf + pos);
             }
         }
-        VX_TEST_CHK(2, str::find(buf, absent) == nullptr);
+        VX_TEST_CHK(2, str::find_char(buf, absent) == nullptr);
         buf[pos] = f;
     }
     return 0;
@@ -591,18 +591,18 @@ constexpr int find_scenario()
     const C* const hello = lit_hello::get(C{});
     const C* const empty = lit_empty::get(C{});
 
-    VX_TEST_CHK(1, str::find(abc, ch<C>('a')) == abc);
-    VX_TEST_CHK(2, str::find(abc, ch<C>('b')) == abc + 1);
-    VX_TEST_CHK(3, str::find(abc, ch<C>('c')) == abc + 2);
-    VX_TEST_CHK(4, str::find(abc, ch<C>('d')) == nullptr);
-    VX_TEST_CHK(5, str::find(hello, ch<C>('l')) == hello + 2); // first occurrence
-    VX_TEST_CHK(6, str::find(empty, ch<C>('a')) == nullptr);
+    VX_TEST_CHK(1, str::find_char(abc, ch<C>('a')) == abc);
+    VX_TEST_CHK(2, str::find_char(abc, ch<C>('b')) == abc + 1);
+    VX_TEST_CHK(3, str::find_char(abc, ch<C>('c')) == abc + 2);
+    VX_TEST_CHK(4, str::find_char(abc, ch<C>('d')) == nullptr);
+    VX_TEST_CHK(5, str::find_char(hello, ch<C>('l')) == hello + 2); // first occurrence
+    VX_TEST_CHK(6, str::find_char(empty, ch<C>('a')) == nullptr);
 
     // wide values, not confused with their low byte
     const C arr[4] = { ch<C>('a'), low_zero<C>(), wide_char<C>(), C{} };
-    VX_TEST_CHK(7, str::find(arr, low_zero<C>()) == arr + 1);
-    VX_TEST_CHK(8, str::find(arr, wide_char<C>()) == arr + 2);
-    VX_TEST_CHK(9, str::find(arr, ch<C>('Z')) == nullptr);
+    VX_TEST_CHK(7, str::find_char(arr, low_zero<C>()) == arr + 1);
+    VX_TEST_CHK(8, str::find_char(arr, wide_char<C>()) == arr + 2);
+    VX_TEST_CHK(9, str::find_char(arr, ch<C>('Z')) == nullptr);
 
     VX_TEST_CHK(10, find_loop<C>(wide_char<C>()) == 0);
     VX_TEST_CHK(11, find_loop<C>(low_zero<C>()) == 0);
@@ -669,8 +669,8 @@ constexpr int semantics_scenario()
     const C* const empty = lit_empty::get(C{});
 
     // find can locate the terminator, like strchr
-    VX_TEST_CHK(1, str::find(abc, C{}) == abc + 3);
-    VX_TEST_CHK(2, str::find(empty, C{}) == empty);
+    VX_TEST_CHK(1, str::find_char(abc, C{}) == abc + 3);
+    VX_TEST_CHK(2, str::find_char(empty, C{}) == empty);
 
     // compare_n stops at a terminator, like strncmp
     const C a[4] = { ch<C>('a'), ch<C>('b'), C{}, ch<C>('x') };

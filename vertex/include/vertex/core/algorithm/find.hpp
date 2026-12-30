@@ -50,7 +50,7 @@ constexpr T* find(T* ptr, size_t count, const U& value)
             }
 
             auto* hit = mem::find(ptr, static_cast<unsigned char>(value), count);
-            return hit ? static_cast<T*>(hit) : ptr + count;
+            return hit ? ptr + (static_cast<const V*>(static_cast<const void*>(hit)) - ptr) : ptr + count;
         }
     }
 

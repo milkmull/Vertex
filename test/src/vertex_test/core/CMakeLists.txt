@@ -33,6 +33,7 @@
 vx_add_test(test_core_utf "core" "${CMAKE_CURRENT_SOURCE_DIR}/utf.cpp")
 vx_add_test(test_core_transcode "core" "${CMAKE_CURRENT_SOURCE_DIR}/transcode.cpp")
 vx_add_test(test_core_string_cast "core" "${CMAKE_CURRENT_SOURCE_DIR}/string_cast.cpp")
+vx_add_test(test_core_string_utilities "core" "${CMAKE_CURRENT_SOURCE_DIR}/string_utilities.cpp")
 #
 ## Memory & object lifetime
 #vx_add_test(test_core_memory "core" "${CMAKE_CURRENT_SOURCE_DIR}/memory.cpp")

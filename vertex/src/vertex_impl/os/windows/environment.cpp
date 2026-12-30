@@ -1,5 +1,5 @@
 #include "vertex/os/environment.hpp"
-#include "vertex/core/string.hpp"
+#include "vertex/core/string/cstring.hpp"
 
 #include "vertex_impl/os/failure.hpp"
 #include "vertex_impl/os/windows/windows.hpp"
@@ -11,7 +11,7 @@ namespace env {
 // Win32 accepts some names containing '=', so reject them to match Unix
 static bool is_valid_name(native_cstring name) noexcept
 {
-    return name && *name != L'\0' && str::find(name, L'=') == nullptr;
+    return name && *name != L'\0' && str::find_char(name, L'=') == nullptr;
 }
 
 success_info get(native_cstring name, native_char* buffer, size_t capacity, size_t& length)
@@ -189,7 +189,7 @@ success_info make_block(const native_cstring* entries,
 // length of the name in "KEY=value", or 0 if the entry is not in that form
 static int name_length(native_cstring entry) noexcept
 {
-    const wchar_t* eq = str::find(entry, L'=');
+    const wchar_t* eq = str::find_char(entry, L'=');
     return eq ? static_cast<int>(eq - entry) : 0;
 }
 

@@ -1,11 +1,14 @@
 #pragma once
 
+#include "vertex/core/error/error_code.hpp"
+#include "vertex/core/error/expected.hpp"
 #include "vertex/core/requires.hpp"
-#include "vertex/core/string.hpp"
-#include "vertex/core/string/mutable_data.hpp"
+#include "vertex/core/string/_common/string_access.hpp"
+#include "vertex/core/string/_common/string_common.hpp"
+#include "vertex/core/string/cstring.hpp"
 #include "vertex/core/string/transcode.hpp"
-#include "vertex/core/traits/string_traits.hpp"
 #include "vertex/core/traits/is_character.hpp"
+#include "vertex/core/traits/string_traits.hpp"
 #include "vertex/core/types.hpp"
 
 namespace vx {
@@ -19,7 +22,7 @@ namespace str {
 //==============================================================================
 
 template <typename to_char_t, typename from_char_t, VX_REQUIRES(traits::is_char<to_char_t>::value&& traits::is_char<from_char_t>::value)>
-size_t string_cast_size(const from_char_t* src) noexcept
+size_type string_cast_size(const from_char_t* src) noexcept
 {
     return transcode_size<to_char_t>(src, length(src));
 }
@@ -27,7 +30,7 @@ size_t string_cast_size(const from_char_t* src) noexcept
 namespace ascii {
 
 template <typename to_char_t, typename from_char_t, VX_REQUIRES(traits::is_char<to_char_t>::value&& traits::is_char<from_char_t>::value)>
-size_t string_cast_size(const from_char_t* src) noexcept
+size_type string_cast_size(const from_char_t* src) noexcept
 {
     return transcode_size<to_char_t>(src, length(src));
 }
@@ -46,7 +49,7 @@ template <typename to_char_t, typename from_char_t, VX_REQUIRES(traits::is_char<
 transcode_result<from_char_t, to_char_t> string_cast(
     const from_char_t* src,
     to_char_t* dst,
-    size_t dst_size,
+    size_type dst_size,
     to_char_t replacement = to_char_t('?')) noexcept
 {
     if (dst_size == 0)
@@ -67,7 +70,7 @@ template <typename to_char_t, typename from_char_t, VX_REQUIRES(traits::is_char<
 transcode_result<from_char_t, to_char_t> string_cast(
     const from_char_t* src,
     to_char_t* dst,
-    size_t dst_size) noexcept
+    size_type dst_size) noexcept
 {
     if (dst_size == 0)
     {
@@ -90,13 +93,14 @@ transcode_result<from_char_t, to_char_t> string_cast(
 // units, so embedded nulls are kept. Results are any
 // traits::is_mutable_string_like type, chosen by the caller:
 //     auto w = str::string_cast<wide_string_type>(source);
+// They return expected<To, err::code>, which holds an error if resizing fails.
 //==============================================================================
 
 template <typename to_char_t, typename S, VX_REQUIRES(traits::is_char<to_char_t>::value&& traits::is_string_like<S>::value)>
 transcode_result<typename S::value_type, to_char_t> string_cast(
     const S& src,
     to_char_t* dst,
-    size_t dst_size,
+    size_type dst_size,
     to_char_t replacement = to_char_t('?')) noexcept
 {
     if (dst_size == 0)
@@ -114,17 +118,26 @@ transcode_result<typename S::value_type, to_char_t> string_cast(
 namespace detail {
 
 template <typename To, typename from_char_t>
-To string_cast_to(const from_char_t* src, size_t size, typename To::value_type replacement, size_t* replaced)
+expected<To, err::code> string_cast_to(const from_char_t* src, size_type size, typename To::value_type replacement, size_type* replaced)
 {
     using to_char_t = typename To::value_type;
 
     To result{};
-    result.resize(transcode_size<to_char_t>(src, size));
-    const auto r = transcode(src, size, mutable_data(result), result.size(), replacement);
+    const size_type needed = transcode_size<to_char_t>(src, size);
+    const err::code e = try_resize(result, needed);
+    if (e != err::none)
+    {
+        return make_unexpected(err::code(e));
+    }
 
+    size_type count = 0;
+    if (needed)
+    {
+        count = transcode(src, size, mutable_data(result), needed, replacement).replaced;
+    }
     if (replaced)
     {
-        *replaced = r.replaced;
+        *replaced = count;
     }
 
     return result;
@@ -133,19 +146,19 @@ To string_cast_to(const from_char_t* src, size_t size, typename To::value_type r
 } // namespace detail
 
 template <typename To, typename S, VX_REQUIRES(traits::is_mutable_string_like<To>::value&& traits::is_string_like<S>::value)>
-To string_cast(
+expected<To, err::code> string_cast(
     const S& src,
     typename To::value_type replacement = typename To::value_type('?'),
-    size_t* replaced = nullptr)
+    size_type* replaced = nullptr)
 {
     return detail::string_cast_to<To>(src.data(), src.size(), replacement, replaced);
 }
 
 template <typename To, typename from_char_t, VX_REQUIRES(traits::is_mutable_string_like<To>::value&& traits::is_char<from_char_t>::value)>
-To string_cast(
+expected<To, err::code> string_cast(
     const from_char_t* src,
     typename To::value_type replacement = typename To::value_type('?'),
-    size_t* replaced = nullptr)
+    size_type* replaced = nullptr)
 {
     return detail::string_cast_to<To>(src, length(src), replacement, replaced);
 }

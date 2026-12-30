@@ -10,23 +10,23 @@ namespace test {
 VX_TEST_CASE(string_cast_between_string_types)
 {
     const std::string s8 = "a\xC3\xA9\xF0\x9F\x98\x80";
-    const auto s16 = str::string_cast<std::u16string>(s8);
+    const auto s16 = str::string_cast<std::u16string>(s8).value();
 
     VX_CHECK(s16 == u"a\u00E9\U0001F600");
-    VX_CHECK(str::string_cast<std::string>(std::u16string_view(s16)) == s8);
-    VX_CHECK(str::string_cast<std::u32string>(s8.c_str()).size() == 3);
+    VX_CHECK(str::string_cast<std::string>(std::u16string_view(s16)).value() == s8);
+    VX_CHECK(str::string_cast<std::u32string>(s8.c_str()).value().size() == 3);
 }
 
 VX_TEST_CASE(string_cast_keeps_embedded_nulls)
 {
     const std::string s("a\0b", 3);
-    VX_CHECK(str::string_cast<std::u16string>(s).size() == 3);
+    VX_CHECK(str::string_cast<std::u16string>(s).value().size() == 3);
 }
 
 VX_TEST_CASE(string_cast_reports_replacements)
 {
     size_t replaced = 0;
-    const auto s = str::string_cast<std::u16string>("\xFF", u'!', &replaced);
+    const auto s = str::string_cast<std::u16string>("\xFF", u'!', &replaced).value();
 
     VX_CHECK(s == u"!");
     VX_CHECK(replaced == 1);
@@ -39,7 +39,7 @@ VX_TEST_CASE(string_cast_into_buffer)
 
     VX_CHECK(!r.complete);
     VX_CHECK(std::string(dst) == "ab");
-    VX_CHECK(str::string_cast<std::string>(std::u16string()).empty());
+    VX_CHECK(str::string_cast<std::string>(std::u16string()).value().empty());
 }
 
 VX_TEST_CASE(string_cast_ascii)

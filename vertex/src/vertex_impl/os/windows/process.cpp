@@ -2,7 +2,7 @@
 #include "vertex/core/assert.hpp"
 
 #include "vertex/core/memory.hpp"
-#include "vertex/core/string.hpp"
+#include "vertex/core/string/cstring.hpp"
 #include "vertex_impl/os/failure.hpp"
 #include "vertex_impl/os/windows/windows.hpp"
 
@@ -149,7 +149,7 @@ static void append_argument(command_line_writer& out, const wchar_t* arg) noexce
 static void write_command_line(command_line_writer& out, const native_cstring* args) noexcept
 {
     const wchar_t* program = args[0];
-    const bool quote = str::find(program, L' ') || str::find(program, L'\t');
+    const bool quote = str::find_char(program, L' ') || str::find_char(program, L'\t');
 
     out.append(L'"', quote ? 1 : 0);
     out.append(program);
@@ -169,7 +169,7 @@ static success_info build_command_line(const native_cstring* args, command_line_
     const wchar_t* program = args[0];
 
     // args[0] is parsed without escapes, so it cannot contain quotes
-    if (*program == L'\0' || str::find(program, L'"') || is_batch_file(program))
+    if (*program == L'\0' || str::find_char(program, L'"') || is_batch_file(program))
     {
         return err::invalid_argument;
     }

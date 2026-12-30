@@ -1,5 +1,5 @@
 #include "vertex/os/env.hpp"
-#include "vertex/core/string.hpp"
+#include "vertex/core/string/cstring.hpp"
 
 #include <stdlib.h> // getenv, setenv, unsetenv
 
@@ -18,7 +18,7 @@ namespace env {
 
 static bool is_valid_name(native_cstring name) noexcept
 {
-    return name && *name != '\0' && str::find(name, '=') == nullptr;
+    return name && *name != '\0' && str::find_char(name, '=') == nullptr;
 }
 
 success_info get(native_cstring name, native_char* buffer, size_t capacity, size_t& length)
@@ -146,7 +146,7 @@ success_info make_block(const native_cstring* entries,
 
     for (size_t i = 0; entries[i] != nullptr; ++i)
     {
-        const char* eq = str::find(entries[i], '=');
+        const char* eq = str::find_char(entries[i], '=');
         if (!eq || eq == entries[i])
         {
             return err::invalid_argument;

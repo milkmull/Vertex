@@ -12,7 +12,6 @@ file(GLOB VX_CORE_HEADER_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/memory.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/requires.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/scoped_enum.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/string.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/type_traits.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/types.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/utf.hpp"

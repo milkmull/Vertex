@@ -15,7 +15,7 @@
 extern char** environ;
 #endif
 
-#include "vertex/core/string.hpp"
+#include "vertex/core/string/cstring.hpp"
 #include "vertex_impl/os/failure.hpp"
 
 namespace vx {
@@ -34,7 +34,7 @@ static void exec_program(char* const* argv, char* const* envp, const char* path)
 {
     const char* program = argv[0];
 
-    if (str::find(program, '/'))
+    if (str::find_char(program, '/'))
     {
         ::execve(program, argv, envp);
         return;

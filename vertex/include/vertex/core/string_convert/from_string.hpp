@@ -7,7 +7,7 @@
 #include "vertex/core/float/float_traits.hpp"
 #include "vertex/core/hex.hpp"
 #include "vertex/core/requires.hpp"
-#include "vertex/core/string.hpp"
+#include "vertex/core/string/cstring.hpp"
 #include "vertex/core/string/character.hpp"
 #include "vertex/core/string_convert/_common/convert_helpers.hpp"
 #include "vertex/core/traits/is_character.hpp"

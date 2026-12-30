@@ -1,10 +1,13 @@
-
 #pragma once
 
 #include "vertex/config/attributes.hpp"
+#include "vertex/config/cxx_features.hpp"
 #include "vertex/config/feature_detection.hpp"
-#include "vertex/core/string/_common/str_ops.hpp"
 #include "vertex/core/memory.hpp"
+#include "vertex/core/requires.hpp"
+#include "vertex/core/string/_common/str_ops.hpp"
+#include "vertex/core/string/_common/string_common.hpp"
+#include "vertex/core/traits/is_character.hpp"
 #include "vertex/core/types.hpp"
 
 namespace vx {
@@ -65,7 +68,7 @@ constexpr int compare(const char32_t* a, const char32_t* b) noexcept
 // compare_n
 //=========================================================================
 
-constexpr int compare_n(const char* a, const char* b, const size_t n) noexcept
+constexpr int compare_n(const char* a, const char* b, const size_type n) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
@@ -74,7 +77,7 @@ constexpr int compare_n(const char* a, const char* b, const size_t n) noexcept
     return detail::str_ops::compare_n(a, b, n);
 }
 
-constexpr int compare_n(const wchar_t* a, const wchar_t* b, const size_t n) noexcept
+constexpr int compare_n(const wchar_t* a, const wchar_t* b, const size_type n) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
@@ -84,7 +87,7 @@ constexpr int compare_n(const wchar_t* a, const wchar_t* b, const size_t n) noex
 }
 
 #if VX_HAVE_STD_CHAR8_T
-constexpr int compare_n(const char8_t* a, const char8_t* b, const size_t n) noexcept
+constexpr int compare_n(const char8_t* a, const char8_t* b, const size_type n) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
@@ -94,7 +97,7 @@ constexpr int compare_n(const char8_t* a, const char8_t* b, const size_t n) noex
 }
 #endif
 
-constexpr int compare_n(const char16_t* a, const char16_t* b, const size_t n) noexcept
+constexpr int compare_n(const char16_t* a, const char16_t* b, const size_type n) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
@@ -103,7 +106,7 @@ constexpr int compare_n(const char16_t* a, const char16_t* b, const size_t n) no
     return detail::str_ops::compare_n_u16(a, b, n);
 }
 
-constexpr int compare_n(const char32_t* a, const char32_t* b, const size_t n) noexcept
+constexpr int compare_n(const char32_t* a, const char32_t* b, const size_type n) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
@@ -170,7 +173,7 @@ constexpr char32_t* copy(char32_t* dst, const char32_t* src) noexcept
 // Only wchar_t has a backend copy_n (wmemcpy). The other types have no string
 // builtin, so the runtime path is a plain mem::copy of n * sizeof(char_t) bytes.
 
-constexpr char* copy_n(char* dst, const char* src, const size_t n) noexcept
+constexpr char* copy_n(char* dst, const char* src, const size_type n) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
@@ -179,7 +182,7 @@ constexpr char* copy_n(char* dst, const char* src, const size_t n) noexcept
     return static_cast<char*>(mem::copy(dst, src, n));
 }
 
-constexpr wchar_t* copy_n(wchar_t* dst, const wchar_t* src, const size_t n) noexcept
+constexpr wchar_t* copy_n(wchar_t* dst, const wchar_t* src, const size_type n) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
@@ -189,7 +192,7 @@ constexpr wchar_t* copy_n(wchar_t* dst, const wchar_t* src, const size_t n) noex
 }
 
 #if VX_HAVE_STD_CHAR8_T
-constexpr char8_t* copy_n(char8_t* dst, const char8_t* src, const size_t n) noexcept
+constexpr char8_t* copy_n(char8_t* dst, const char8_t* src, const size_type n) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
@@ -199,7 +202,7 @@ constexpr char8_t* copy_n(char8_t* dst, const char8_t* src, const size_t n) noex
 }
 #endif
 
-constexpr char16_t* copy_n(char16_t* dst, const char16_t* src, const size_t n) noexcept
+constexpr char16_t* copy_n(char16_t* dst, const char16_t* src, const size_type n) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
@@ -208,7 +211,7 @@ constexpr char16_t* copy_n(char16_t* dst, const char16_t* src, const size_t n) n
     return static_cast<char16_t*>(mem::copy(dst, src, n * sizeof(char16_t)));
 }
 
-constexpr char32_t* copy_n(char32_t* dst, const char32_t* src, const size_t n) noexcept
+constexpr char32_t* copy_n(char32_t* dst, const char32_t* src, const size_type n) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
@@ -221,7 +224,7 @@ constexpr char32_t* copy_n(char32_t* dst, const char32_t* src, const size_t n) n
 // length
 //=========================================================================
 
-constexpr size_t length(const char* s) noexcept
+constexpr size_type length(const char* s) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
@@ -230,7 +233,7 @@ constexpr size_t length(const char* s) noexcept
     return detail::str_ops::length(s);
 }
 
-constexpr size_t length(const wchar_t* s) noexcept
+constexpr size_type length(const wchar_t* s) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
@@ -240,7 +243,7 @@ constexpr size_t length(const wchar_t* s) noexcept
 }
 
 #if VX_HAVE_STD_CHAR8_T
-constexpr size_t length(const char8_t* s) noexcept
+constexpr size_type length(const char8_t* s) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
@@ -250,7 +253,7 @@ constexpr size_t length(const char8_t* s) noexcept
 }
 #endif
 
-constexpr size_t length(const char16_t* s) noexcept
+constexpr size_type length(const char16_t* s) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
@@ -259,7 +262,7 @@ constexpr size_t length(const char16_t* s) noexcept
     return detail::str_ops::length_u16(s);
 }
 
-constexpr size_t length(const char32_t* s) noexcept
+constexpr size_type length(const char32_t* s) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
@@ -323,7 +326,7 @@ constexpr char32_t* fill(char32_t* s, const char32_t c) noexcept
 // fill_n
 //=========================================================================
 
-constexpr char* fill_n(char* s, const size_t n, const char c) noexcept
+constexpr char* fill_n(char* s, const size_type n, const char c) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
@@ -332,7 +335,7 @@ constexpr char* fill_n(char* s, const size_t n, const char c) noexcept
     return static_cast<char*>(mem::set(s, static_cast<int>(c), n));
 }
 
-constexpr wchar_t* fill_n(wchar_t* s, const size_t n, const wchar_t c) noexcept
+constexpr wchar_t* fill_n(wchar_t* s, const size_type n, const wchar_t c) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
@@ -342,7 +345,7 @@ constexpr wchar_t* fill_n(wchar_t* s, const size_t n, const wchar_t c) noexcept
 }
 
 #if VX_HAVE_STD_CHAR8_T
-constexpr char8_t* fill_n(char8_t* s, const size_t n, const char8_t c) noexcept
+constexpr char8_t* fill_n(char8_t* s, const size_type n, const char8_t c) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
@@ -352,7 +355,7 @@ constexpr char8_t* fill_n(char8_t* s, const size_t n, const char8_t c) noexcept
 }
 #endif
 
-constexpr char16_t* fill_n(char16_t* s, const size_t n, const char16_t c) noexcept
+constexpr char16_t* fill_n(char16_t* s, const size_type n, const char16_t c) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
@@ -361,7 +364,7 @@ constexpr char16_t* fill_n(char16_t* s, const size_t n, const char16_t c) noexce
     return detail::str_ops::fill_n_u16(s, n, c);
 }
 
-constexpr char32_t* fill_n(char32_t* s, const size_t n, const char32_t c) noexcept
+constexpr char32_t* fill_n(char32_t* s, const size_type n, const char32_t c) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
@@ -374,7 +377,7 @@ constexpr char32_t* fill_n(char32_t* s, const size_t n, const char32_t c) noexce
 // find
 //=========================================================================
 
-constexpr const char* find(const char* s, const char c) noexcept
+constexpr const char* find_char(const char* s, const char c) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
@@ -383,7 +386,7 @@ constexpr const char* find(const char* s, const char c) noexcept
     return detail::str_ops::find(s, c);
 }
 
-constexpr const wchar_t* find(const wchar_t* s, const wchar_t c) noexcept
+constexpr const wchar_t* find_char(const wchar_t* s, const wchar_t c) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
@@ -393,7 +396,7 @@ constexpr const wchar_t* find(const wchar_t* s, const wchar_t c) noexcept
 }
 
 #if VX_HAVE_STD_CHAR8_T
-constexpr const char8_t* find(const char8_t* s, const char8_t c) noexcept
+constexpr const char8_t* find_char(const char8_t* s, const char8_t c) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
@@ -403,7 +406,7 @@ constexpr const char8_t* find(const char8_t* s, const char8_t c) noexcept
 }
 #endif
 
-constexpr const char16_t* find(const char16_t* s, const char16_t c) noexcept
+constexpr const char16_t* find_char(const char16_t* s, const char16_t c) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
@@ -412,7 +415,7 @@ constexpr const char16_t* find(const char16_t* s, const char16_t c) noexcept
     return detail::str_ops::find_u16(s, c);
 }
 
-constexpr const char32_t* find(const char32_t* s, const char32_t c) noexcept
+constexpr const char32_t* find_char(const char32_t* s, const char32_t c) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
@@ -425,7 +428,7 @@ constexpr const char32_t* find(const char32_t* s, const char32_t c) noexcept
 // find_n
 //=========================================================================
 
-constexpr const char* find_n(const char* s, const size_t n, const char c) noexcept
+constexpr const char* find_n(const char* s, const size_type n, const char c) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
@@ -434,7 +437,7 @@ constexpr const char* find_n(const char* s, const size_t n, const char c) noexce
     return static_cast<const char*>(mem::find(s, static_cast<int>(c), n));
 }
 
-constexpr const wchar_t* find_n(const wchar_t* s, const size_t n, const wchar_t c) noexcept
+constexpr const wchar_t* find_n(const wchar_t* s, const size_type n, const wchar_t c) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
@@ -444,7 +447,7 @@ constexpr const wchar_t* find_n(const wchar_t* s, const size_t n, const wchar_t 
 }
 
 #if VX_HAVE_STD_CHAR8_T
-constexpr const char8_t* find_n(const char8_t* s, const size_t n, const char8_t c) noexcept
+constexpr const char8_t* find_n(const char8_t* s, const size_type n, const char8_t c) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
@@ -454,7 +457,7 @@ constexpr const char8_t* find_n(const char8_t* s, const size_t n, const char8_t 
 }
 #endif
 
-constexpr const char16_t* find_n(const char16_t* s, const size_t n, const char16_t c) noexcept
+constexpr const char16_t* find_n(const char16_t* s, const size_type n, const char16_t c) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
@@ -463,13 +466,57 @@ constexpr const char16_t* find_n(const char16_t* s, const size_t n, const char16
     return detail::str_ops::find_n_u16(s, n, c);
 }
 
-constexpr const char32_t* find_n(const char32_t* s, const size_t n, const char32_t c) noexcept
+constexpr const char32_t* find_n(const char32_t* s, const size_type n, const char32_t c) noexcept
 {
     if (VX_IS_CONSTANT_EVALUATED())
     {
         return detail::str_ops_generic::find_n_u32(s, n, c);
     }
     return detail::str_ops::find_n_u32(s, n, c);
+}
+
+//=========================================================================
+// character ordering
+//=========================================================================
+
+namespace detail {
+
+// The value a character is ordered by.
+template <typename C, size_type = sizeof(C)>
+struct char_ordinal
+{
+    static constexpr C get(const C c) noexcept { return c; }
+};
+
+// 8-bit characters are ordered as unsigned.
+template <typename C>
+struct char_ordinal<C, 1>
+{
+    static constexpr unsigned char get(const C c) noexcept { return static_cast<unsigned char>(c); }
+};
+
+} // namespace detail
+
+//=========================================================================
+// ranged compare
+//=========================================================================
+// Lexicographic compare of two ranges. Nulls are ordinary characters and
+// char is ordered as unsigned char.
+
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr int compare(const C* a, const size_type a_size, const C* b, const size_type b_size) noexcept
+{
+    const size_type n = a_size < b_size ? a_size : b_size;
+
+    for (size_type i = 0; i < n; ++i)
+    {
+        if (a[i] != b[i])
+        {
+            return detail::char_ordinal<C>::get(a[i]) < detail::char_ordinal<C>::get(b[i]) ? -1 : 1;
+        }
+    }
+
+    return (a_size < b_size) ? -1 : (a_size > b_size);
 }
 
 } // namespace str
