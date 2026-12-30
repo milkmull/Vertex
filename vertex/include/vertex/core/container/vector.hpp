@@ -4,6 +4,7 @@
 #include "vertex/core/algorithm/copy.hpp"
 #include "vertex/core/algorithm/fill.hpp"
 #include "vertex/core/algorithm/lifetime.hpp"
+#include "vertex/core/algorithm/reorder.hpp"
 #include "vertex/core/container/_common/compressed_pair.hpp"
 #include "vertex/core/container/_common/dynamic_array_base.hpp"
 #include "vertex/core/container/_common/pointer_iterator.hpp"
@@ -15,13 +16,14 @@
 #include "vertex/core/error/verify.hpp"
 #include "vertex/core/initializer_list.hpp"
 #include "vertex/core/iterator.hpp"
+#include "vertex/core/memory.hpp"
 #include "vertex/core/memory/allocator_traits.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/traits/is_same.hpp"
+#include "vertex/core/traits/is_trivially_copyable.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/traits/value_type.hpp"
 #include "vertex/core/utility.hpp"
-#include <vertex/core/memory.hpp>
 
 namespace vx {
 
@@ -60,6 +62,10 @@ public:
     using const_reverse_iterator = detail::reverse_pointer_iterator<const_iterator>;
 
 private:
+
+    // growth is a single reallocate call: no element loop, no separate free
+    static constexpr bool use_reallocate =
+        traits::is_trivially_copyable<T>::value && mem::allocator_can_reallocate<Allocator>::value;
 
     enum class construct_method
     {
@@ -120,7 +126,7 @@ private:
         {
             // copy elements from the source to my basic_vector, memcpy is safe
             static_assert(M == construct_method::copy_range, "invalid tag");
-            range::copy_uninitialized(new_ptr, vx::forward<Args>(args)..., count);
+            range::copy_uninitialized_n(new_ptr, vx::forward<Args>(args)..., count);
         }
 
         m_data().ptr = new_ptr;
@@ -213,7 +219,7 @@ public:
     basic_vector(basic_vector&& other, const allocator_type& alloc) noexcept
         : m_storage(detail::one_then_variadic_args_tag{}, alloc)
     {
-        VX_DETAIL_ASSERT_ALLOCATORS_EQUAL(alloc, other.m_allocator());
+        VX_ASSERT(alloc_traits::equal(alloc, other.m_allocator()));
         m_data().acquire(other.m_data());
     }
 
@@ -229,7 +235,7 @@ public:
             const size_type count = static_cast<size_type>(vx::distance(first, last));
             ok = construct_n<construct_method::copy_range>(count, first.ptr());
         }
-        else if constexpr (traits::has_value_type_of<IT, T>::value)
+        else if constexpr (traits::has_value_type_of<IT, T>::value && traits::is_forward_iterator<IT>::value)
         {
             const size_type count = static_cast<size_type>(vx::distance(first, last));
             ok = construct_n<construct_method::copy_range>(count, first);
@@ -309,7 +315,7 @@ public:
             const size_type count = static_cast<size_type>(vx::distance(first, last));
             ok = v.template construct_n<construct_method::copy_range>(count, first.ptr());
         }
-        else if constexpr (traits::has_value_type_of<IT, T>::value)
+        else if constexpr (traits::has_value_type_of<IT, T>::value && traits::is_forward_iterator<IT>::value)
         {
             const size_type count = static_cast<size_type>(vx::distance(first, last));
             ok = v.template construct_n<construct_method::copy_range>(count, first);
@@ -394,7 +400,7 @@ private:
             else
             {
                 static_assert(M == construct_method::copy_range, "invalid tag");
-                range::copy_uninitialized(ptr, arg, count);
+                range::copy_uninitialized_n(ptr, arg, count);
             }
 
             return success{};
@@ -412,8 +418,8 @@ private:
             else
             {
                 static_assert(M == construct_method::copy_range, "invalid tag");
-                auto mid = range::copy(ptr, arg, size);
-                range::copy_uninitialized(mid, arg + size, tail_count);
+                auto mid = range::copy_n(ptr, arg, size);
+                range::copy_uninitialized_n(mid, vx::next(arg, size), tail_count);
             }
         }
         else
@@ -427,7 +433,7 @@ private:
             else // copy_range
             {
                 static_assert(M == construct_method::copy_range, "invalid tag");
-                mid = range::copy(ptr, arg, count);
+                mid = range::copy_n(ptr, arg, count);
             }
 
             range::destroy(mid, size - count);
@@ -537,7 +543,7 @@ public:
             const size_type count = static_cast<size_type>(vx::distance(first, last));
             return assign_from<construct_method::copy_range>(count, first.ptr());
         }
-        else if constexpr (traits::has_value_type_of<IT, T>::value)
+        else if constexpr (traits::has_value_type_of<IT, T>::value && traits::is_forward_iterator<IT>::value)
         {
             const size_type count = static_cast<size_type>(vx::distance(first, last));
             return assign_from<construct_method::copy_range>(count, first);
@@ -709,6 +715,13 @@ public:
             return success{};
         }
 
+        // allocate(0) is not allowed, so an empty vector just releases its buffer
+        if (d.size == 0)
+        {
+            clear_and_deallocate();
+            return success{};
+        }
+
         return reallocate(d.size);
     }
 
@@ -752,6 +765,15 @@ public:
 
 private:
 
+    // Frees the buffer without destroying anything, for after a relocate.
+    void deallocate_buffer() noexcept
+    {
+        if (m_data().ptr)
+        {
+            m_allocator().deallocate(m_data().ptr, m_data().capacity);
+        }
+    }
+
     //=========================================================================
     // reallocate
     //=========================================================================
@@ -764,13 +786,22 @@ private:
 
         VX_ASSERT(new_capacity >= size);
 
-        pointer new_ptr = m_allocator().allocate(new_capacity);
-        VX_RET_ERR_IF(!new_ptr, err::out_of_memory);
+        if constexpr (use_reallocate)
+        {
+            pointer new_ptr = m_allocator().reallocate(ptr, capacity, new_capacity);
+            VX_RET_ERR_IF(!new_ptr, err::out_of_memory);
+            ptr = new_ptr;
+        }
+        else
+        {
+            pointer new_ptr = m_allocator().allocate(new_capacity);
+            VX_RET_ERR_IF(!new_ptr, err::out_of_memory);
 
-        range::copy_or_move_uninitialized(new_ptr, ptr, size);
-        destroy_range();
+            range::relocate(new_ptr, ptr, size);
+            deallocate_buffer();
+            ptr = new_ptr;
+        }
 
-        ptr = new_ptr;
         capacity = new_capacity;
 
         return success{};
@@ -807,8 +838,19 @@ private:
         auto& capacity = m_data().capacity;
 
         VX_RET_ERR_IF(new_size > max_size(), err::size_error);
-        pointer new_ptr = m_allocator().allocate(new_size);
-        VX_RET_ERR_IF(!new_ptr, err::out_of_memory);
+        pointer new_ptr;
+
+        if constexpr (use_reallocate)
+        {
+            new_ptr = m_allocator().reallocate(ptr, capacity, new_size);
+            VX_RET_ERR_IF(!new_ptr, err::out_of_memory);
+            ptr = new_ptr;
+        }
+        else
+        {
+            new_ptr = m_allocator().allocate(new_size);
+            VX_RET_ERR_IF(!new_ptr, err::out_of_memory);
+        }
 
         const size_type grow_count = new_size - size;
         pointer end_ptr = new_ptr + size;
@@ -823,11 +865,13 @@ private:
             range::fill_uninitialized(end_ptr, grow_count, vx::forward<Args>(args)...);
         }
 
-        // use copy_or_move since we have a brand new buffer
-        range::copy_or_move_uninitialized(new_ptr, ptr, size);
-        destroy_range();
+        if constexpr (!use_reallocate)
+        {
+            range::relocate(new_ptr, ptr, size);
+            deallocate_buffer();
+            ptr = new_ptr;
+        }
 
-        ptr = new_ptr;
         size = new_size;
         capacity = new_size;
 
@@ -898,81 +942,76 @@ private:
     //=========================================================================
 
     // Shifts [pos, end) forward by `count` slots to open a gap for insertion.
-    void insert_capacity_shift(pointer pos, size_type count)
+    // Requires: count <= capacity - size.
+    // Returns how many slots at the front of the gap still hold a (moved-from)
+    // object and must be assigned to. The rest of the gap is raw memory and must
+    // be constructed. Trivially movable types treat the whole gap as raw.
+    size_type insert_capacity_shift(pointer pos, size_type count)
     {
-        if (count == 0)
-        {
-            return;
-        }
-
-        auto& ptr = m_data().ptr;
-        auto& size = m_data().size;
-
-        pointer back = ptr + size;
+        pointer back = m_data().ptr + m_data().size;
         const size_type affected = static_cast<size_type>(back - pos);
 
-        if (count > affected)
+        if (count == 0 || affected == 0)
         {
-            // initialize the new elements that will spill over into uninitialized memory
-            pointer last = range::construct(back, count - affected);
-            // use copy_or_move since self insert is not allowed, memcpy is safe
-            range::copy_or_move_uninitialized(last, pos, affected);
+            return 0;
+        }
+
+        if constexpr (traits::memmove_is_safe<pointer>::value)
+        {
+            // single memmove, no per-element work
+            mem::move(pos + count, pos, affected * sizeof(T));
+            return 0;
         }
         else
         {
-            pointer src = back - count;
-            // use copy_or_move since self insert is not allowed, memcpy is safe
-            range::copy_or_move_uninitialized(back, src, count);
-
-            // move the values that will be moved into already initialized memory
-            if constexpr (traits::memmove_is_safe<pointer>::value)
+            if (count >= affected)
             {
-                const size_type off = static_cast<size_type>(pos - ptr);
-                const size_type tail_count = size - off - count;
-                mem::move(pos + count, pos, tail_count * sizeof(T));
+                // the whole tail lands in raw memory
+                range::move_uninitialized(pos + count, pos, affected);
+                return affected;
             }
-            else
-            {
-                const size_type tail_count = affected - count; // == size - off - count
-                pointer dst = back;
 
-                for (size_type i = 0; i < tail_count; ++i)
-                {
-                    --dst;
-                    --src;
-                    *dst = vx::move(*src);
-                }
-            }
+            // the last `count` elements land in raw memory, the others in live slots
+            range::move_uninitialized(back, back - count, count);
+            range::move_backward(back, pos, affected - count);
+            return count;
         }
     }
 
     template <construct_method M, typename... Args>
     pointer insert_capacity(pointer pos, size_type count, Args&&... args)
     {
-        auto& size = m_data().size;
-
-        insert_capacity_shift(pos, count);
+        const size_type live = insert_capacity_shift(pos, count);
 
         if constexpr (M == construct_method::single)
         {
-            *pos = T(vx::forward<Args>(args)...);
+            if (live != 0)
+            {
+                *pos = T(vx::forward<Args>(args)...);
+            }
+            else if (count != 0)
+            {
+                mem::construct_in_place(pos, vx::forward<Args>(args)...);
+            }
         }
         else if constexpr (M == construct_method::fill_range)
         {
-            range::fill(pos, count, vx::forward<Args>(args)...);
+            range::fill(pos, live, args...);
+            range::fill_uninitialized(pos + live, count - live, args...);
         }
         else // if constexpr (M == construct_method::copy_range)
         {
             static_assert(M == construct_method::copy_range, "invalid tag");
-            range::copy(pos, vx::forward<Args>(args)..., count);
+            range::copy_n(pos, args..., live);
+            range::copy_uninitialized_n(pos + live, vx::next(args..., live), count - live);
         }
 
-        size += count;
+        m_data().size += count;
         return pos;
     }
 
     template <typename op_growth_policy, construct_method M, typename... Args>
-    expected<pointer, error> insert_reallocate(pointer pos, size_type count, Args&&... args) noexcept
+    VX_NO_INLINE expected<pointer, error> insert_reallocate(pointer pos, size_type count, Args&&... args) noexcept
     {
         auto& ptr = m_data().ptr;
         auto& size = m_data().size;
@@ -980,7 +1019,7 @@ private:
 
         VX_RET_UNEXPECTED_ERR_IF(count > max_size() - size, err::size_error);
         const size_type new_size = size + count;
-        const size_type new_capacity = op_growth_policy::next_capacity(new_size, capacity, max_size());
+        const size_type new_capacity = op_growth_policy::next_capacity(capacity, new_size, max_size());
         VX_ASSERT(new_capacity > capacity);
 
         pointer new_ptr = m_allocator().allocate(new_capacity);
@@ -989,12 +1028,11 @@ private:
         const size_type off = static_cast<size_type>(pos - ptr);
         pointer dst = new_ptr + off;
 
-        range::copy_or_move_uninitialized(new_ptr, ptr, off);
 
         // Construct the inserted element(s) first, while the old buffer is still intact.
         if constexpr (M == construct_method::single)
         {
-            mem::construct_in_place_maybe_trivial(dst, vx::forward<Args>(args)...);
+            mem::construct_in_place(dst, vx::forward<Args>(args)...);
         }
         else if constexpr (M == construct_method::fill_range)
         {
@@ -1003,13 +1041,13 @@ private:
         else // if constexpr (M == construct_method::copy_range)
         {
             static_assert(M == construct_method::copy_range, "invalid tag");
-            range::copy_uninitialized(dst, vx::forward<Args>(args)..., count);
+            range::copy_uninitialized_n(dst, vx::forward<Args>(args)..., count);
         }
 
-        range::copy_or_move_uninitialized(dst + count, pos, size - off);
-
-        // destroy original range
-        destroy_range();
+        // move the old elements over only now, so args were read from intact memory
+        range::relocate(new_ptr, ptr, off);
+        range::relocate(dst + count, pos, size - off);
+        deallocate_buffer();
 
         ptr = new_ptr;
         size = new_size;
@@ -1120,7 +1158,7 @@ public:
             const size_type count = static_cast<size_type>(vx::distance(first, last));
             return insert_checked<op_growth_policy, construct_method::copy_range>(off, count, first.ptr());
         }
-        else if constexpr (traits::has_value_type_of<IT, T>::value)
+        else if constexpr (traits::has_value_type_of<IT, T>::value && traits::is_forward_iterator<IT>::value)
         {
             const size_type count = static_cast<size_type>(vx::distance(first, last));
             return insert_checked<op_growth_policy, construct_method::copy_range>(off, count, first);
@@ -1173,7 +1211,7 @@ public:
             const size_type count = static_cast<size_type>(vx::distance(first, last));
             return insert_no_overlap<op_growth_policy, construct_method::copy_range>(pos, count, first.ptr());
         }
-        else if constexpr (traits::has_value_type_of<IT, T>::value)
+        else if constexpr (traits::has_value_type_of<IT, T>::value && traits::is_forward_iterator<IT>::value)
         {
             const size_type count = static_cast<size_type>(vx::distance(first, last));
             return insert_no_overlap<op_growth_policy, construct_method::copy_range>(pos, count, first);
@@ -1191,6 +1229,20 @@ public:
     // emplace
     //=========================================================================
 
+private:
+
+    // Slow path of emplace_back, kept out of line so the fast path stays small.
+    // Depends only on the growth policy, so all argument types share one copy.
+    template <typename op_growth_policy>
+    VX_NO_INLINE success grow_for_append() noexcept
+    {
+        const size_type size = m_data().size;
+        VX_RET_ERR_IF(size == max_size(), err::size_error);
+        return reallocate(op_growth_policy::next_capacity(m_data().capacity, size + 1, max_size()));
+    }
+
+public:
+
     template <typename op_growth_policy = growth_policy, typename... Args>
     expected<iterator, error> emplace_back(Args&&... args)
     {
@@ -1198,13 +1250,11 @@ public:
 
         auto& ptr = m_data().ptr;
         auto& size = m_data().size;
-        auto& capacity = m_data().capacity;
+        const auto& capacity = m_data().capacity;
 
-        if (size == capacity)
+        if VX_UNLIKELY (size == capacity)
         {
-            VX_RET_UNEXPECTED_ERR_IF(size == max_size(), err::size_error);
-            const size_type new_capacity = op_growth_policy::next_capacity(size + 1, capacity, max_size());
-            const auto ok = reallocate(new_capacity);
+            const auto ok = grow_for_append<op_growth_policy>();
             VX_RET_UNEXPECTED_ERR_IF(!ok, ok);
         }
 
@@ -1329,158 +1379,129 @@ public:
 public:
 
     //=========================================================================
-    // bonus ops
+    // precondition ops
+    //
+    // These skip runtime checks. Preconditions are only asserted.
     //=========================================================================
 
-    class unsafe_ops
+    //=========================================================================
+
+    iterator append_assume_capacity(const_pointer src, size_type count)
     {
-    public:
+        auto& d = m_data();
+        VX_ASSERT(count <= d.capacity - d.size);
+        pointer dst = d.ptr + d.size;
+        range::copy_uninitialized(dst, src, count);
+        d.size += count;
+        return iterator(dst);
+    }
 
-        explicit unsafe_ops(basic_vector& v) noexcept
-            : m_vec(v)
-        {}
+    //=========================================================================
 
-        unsafe_ops(const unsafe_ops&) = default;
-        unsafe_ops& operator=(const unsafe_ops&) = delete;
-
-        //=========================================================================
-
-        iterator append_assume_capacity(const_pointer src, size_type count)
-        {
-            auto& d = m_data();
-            VX_ASSERT(count <= d.capacity - d.size);
-            pointer dst = d.ptr + d.size;
-            range::copy_uninitialized(dst, src, count);
-            d.size += count;
-            return iterator(dst);
-        }
-
-        //=========================================================================
-
-        // requires: size() < capacity()
-        template <typename... Args>
-        iterator emplace_back_assume_capacity(Args&&... args)
-        {
-            VX_DETAIL_ASSERT_NOT_ALIASING_ELEMENT_PACK_IN(m_vec, args...);
-            auto& d = m_data();
-            VX_ASSERT(d.size < d.capacity);
-
-            pointer dst = d.ptr + d.size;
-            mem::construct_in_place(dst, vx::forward<Args>(args)...);
-            ++d.size;
-            return iterator(dst);
-        }
-
-        // requires: size() < capacity()
-        void push_back_assume_capacity(const T& value)
-        {
-            emplace_back_assume_capacity(value);
-        }
-
-        void push_back_assume_capacity(T&& value) noexcept
-        {
-            emplace_back_assume_capacity(vx::move(value));
-        }
-
-        //=========================================================================
-
-        // requires: off <= size() && size() < capacity()
-        iterator insert_assume_capacity(size_type off, const T& value)
-        {
-            VX_DETAIL_ASSERT_NOT_ALIASING_ELEMENT_IN(m_vec, value);
-            auto& d = m_data();
-            VX_ASSERT(off <= d.size);
-            VX_ASSERT(d.size < d.capacity);
-
-            if (off == d.size)
-            {
-                return emplace_back_assume_capacity(value);
-            }
-
-            pointer pos = m_vec.template insert_capacity<construct_method::single>(d.ptr + off, 1, value);
-            return iterator(pos);
-        }
-
-        //=========================================================================
-
-        // requires: off < size(). Does not preserve order.
-        void erase_unordered_assume_in_range(size_type off)
-        {
-            auto& d = m_data();
-            VX_ASSERT(off < d.size);
-            pointer last = d.ptr + d.size - 1;
-            if (d.ptr + off != last) // avoid self-move-assignment
-            {
-                d.ptr[off] = vx::move(*last);
-            }
-            --d.size;
-            mem::destroy_in_place(last);
-        }
-
-        // requires: !empty()
-        void pop_back_assume_nonempty() noexcept
-        {
-            auto& d = m_data();
-            VX_ASSERT(d.size > 0);
-            --d.size;
-            mem::destroy_in_place(d.ptr + d.size);
-        }
-
-        //=========================================================================
-
-        // requires: new_size <= capacity(); every slot in [0, new_size) holds a
-        // live object, and any slots dropped from the end were already destroyed.
-        void set_size_assume_constructed(size_type new_size) noexcept
-        {
-            auto& d = m_data();
-            VX_ASSERT(new_size <= d.capacity);
-            d.size = new_size;
-        }
-
-        //=========================================================================
-
-        // Unchanged from the original. The caller guarantees that ptr came from an
-        // allocator equal to this basic_vector's, that it holds exactly `count` live
-        // objects, that it was allocated with exactly `count` slots, and that
-        // ptr != data().
-        success acquire(pointer ptr, size_type count) noexcept
-        {
-            VX_RET_ERR_IF(count > m_vec.max_size(), err::size_error);
-            m_vec.destroy_range();
-
-            auto& d = m_data();
-            d.ptr = ptr;
-            d.size = count;
-            d.capacity = count;
-
-            return success{};
-        }
-
-        // Unchanged from the original. The caller takes ownership of the buffer
-        // and must destroy and deallocate it using the correct size and capacity.
-        pointer release() noexcept
-        {
-            return m_data().release().ptr;
-        }
-
-    private:
-
-        data_type& m_data() const noexcept
-        {
-            return m_vec.m_data();
-        }
-
-        allocator_type& m_allocator() const noexcept
-        {
-            return m_vec.m_allocator();
-        }
-
-        basic_vector& m_vec;
-    };
-
-    unsafe_ops unsafe() noexcept
+    // requires: size() < capacity()
+    template <typename... Args>
+    iterator emplace_back_assume_capacity(Args&&... args)
     {
-        return unsafe_ops(*this);
+        VX_DETAIL_ASSERT_NOT_ALIASING_ELEMENT_PACK(args...);
+        auto& d = m_data();
+        VX_ASSERT(d.size < d.capacity);
+
+        pointer dst = d.ptr + d.size;
+        mem::construct_in_place(dst, vx::forward<Args>(args)...);
+        ++d.size;
+        return iterator(dst);
+    }
+
+    // requires: size() < capacity()
+    void push_back_assume_capacity(const T& value)
+    {
+        emplace_back_assume_capacity(value);
+    }
+
+    void push_back_assume_capacity(T&& value) noexcept
+    {
+        emplace_back_assume_capacity(vx::move(value));
+    }
+
+    //=========================================================================
+
+    // requires: off <= size() && size() < capacity()
+    iterator insert_assume_capacity(size_type off, const T& value)
+    {
+        VX_DETAIL_ASSERT_NOT_ALIASING_ELEMENT(value);
+        auto& d = m_data();
+        VX_ASSERT(off <= d.size);
+        VX_ASSERT(d.size < d.capacity);
+
+        if (off == d.size)
+        {
+            return emplace_back_assume_capacity(value);
+        }
+
+        pointer pos = insert_capacity<construct_method::single>(d.ptr + off, 1, value);
+        return iterator(pos);
+    }
+
+    //=========================================================================
+
+    // requires: off < size(). Does not preserve order.
+    void erase_unordered_assume_in_range(size_type off)
+    {
+        auto& d = m_data();
+        VX_ASSERT(off < d.size);
+        pointer last = d.ptr + d.size - 1;
+        if (d.ptr + off != last) // avoid self-move-assignment
+        {
+            d.ptr[off] = vx::move(*last);
+        }
+        --d.size;
+        mem::destroy_in_place(last);
+    }
+
+    // requires: !empty()
+    void pop_back_assume_nonempty() noexcept
+    {
+        auto& d = m_data();
+        VX_ASSERT(d.size > 0);
+        --d.size;
+        mem::destroy_in_place(d.ptr + d.size);
+    }
+
+    //=========================================================================
+
+    // requires: new_size <= capacity(); every slot in [0, new_size) holds a
+    // live object, and any slots dropped from the end were already destroyed.
+    void set_size_assume_constructed(size_type new_size) noexcept
+    {
+        auto& d = m_data();
+        VX_ASSERT(new_size <= d.capacity);
+        d.size = new_size;
+    }
+
+    //=========================================================================
+
+    // The caller guarantees that ptr came from an
+    // allocator equal to this basic_vector's, that it holds exactly `count` live
+    // objects, that it was allocated with exactly `count` slots, and that
+    // ptr != data().
+    success acquire(pointer ptr, size_type count) noexcept
+    {
+        VX_RET_ERR_IF(count > max_size(), err::size_error);
+        destroy_range();
+
+        auto& d = m_data();
+        d.ptr = ptr;
+        d.size = count;
+        d.capacity = count;
+
+        return success{};
+    }
+
+    // The caller takes ownership of the buffer
+    // and must destroy and deallocate it using the correct size and capacity.
+    pointer release() noexcept
+    {
+        return m_data().release().ptr;
     }
 };
 
@@ -1501,7 +1522,7 @@ void swap(basic_vector<T, Allocator>& a, basic_vector<T, Allocator>& b) noexcept
 template <typename T, typename Allocator>
 bool operator==(const basic_vector<T, Allocator>& lhs, const basic_vector<T, Allocator>& rhs)
 {
-    return range::lexicographical_compare(lhs.data(), lhs.size(), rhs.data(), rhs.size()) == 0;
+    return range::equal(lhs.data(), lhs.size(), rhs.data(), rhs.size());
 }
 
 template <typename T, typename Allocator>
@@ -1513,7 +1534,7 @@ bool operator!=(const basic_vector<T, Allocator>& lhs, const basic_vector<T, All
 template <typename T, typename Allocator>
 bool operator<(const basic_vector<T, Allocator>& lhs, const basic_vector<T, Allocator>& rhs)
 {
-    return range::lexicographical_compare(lhs.data(), lhs.size(), rhs.data(), rhs.size()) < 0;
+    return range::compare(lhs.data(), lhs.size(), rhs.data(), rhs.size()) < 0;
 }
 
 template <typename T, typename Allocator>

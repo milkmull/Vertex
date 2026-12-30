@@ -4,6 +4,7 @@
 #include "vertex/core/error/assert.hpp"
 #include "vertex/core/bit.hpp"
 #include "vertex/core/memory.hpp"
+#include "vertex/core/memory/allocator_traits.hpp"
 #include "vertex/core/type_traits.hpp"
 
 // Allocator preconditions (see allocator_traits.hpp for the full contract)
@@ -65,6 +66,19 @@ public:
         return static_cast<pointer>(mem::allocate(count * sizeof(T)));
     }
 
+    // On failure returns nullptr and ptr stays valid. ptr may be null.
+    VX_NO_DISCARD static pointer reallocate(pointer ptr, const size_type old_count, const size_type new_count) noexcept
+    {
+        VX_ASSERT(new_count != 0);
+
+        if VX_UNLIKELY (new_count == 0 || new_count > max_size())
+        {
+            return nullptr;
+        }
+
+        return static_cast<pointer>(mem::reallocate(ptr, old_count * sizeof(T), new_count * sizeof(T)));
+    }
+
     static void deallocate(pointer ptr, const size_type count) noexcept
     {
         VX_ASSERT(ptr != nullptr);
@@ -72,6 +86,10 @@ public:
         mem::deallocate(ptr, count * sizeof(T));
     }
 };
+
+template <typename T>
+struct allocator_can_reallocate<default_allocator<T>> : traits::true_type
+{};
 
 template <typename T, typename U>
 constexpr bool operator==(const default_allocator<T>&, const default_allocator<U>&) noexcept

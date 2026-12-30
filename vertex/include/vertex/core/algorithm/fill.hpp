@@ -9,6 +9,9 @@
 #include "vertex/core/memory/to_address.hpp"
 #include "vertex/core/traits/bool_constant.hpp"
 #include "vertex/core/traits/integral_constant.hpp"
+#include "vertex/core/traits/is_enum.hpp"
+#include "vertex/core/traits/is_integral.hpp"
+#include "vertex/core/traits/is_pointer.hpp"
 #include "vertex/core/traits/is_floating_point.hpp"
 #include "vertex/core/traits/is_member_pointer.hpp"
 #include "vertex/core/traits/is_same.hpp"
@@ -29,6 +32,12 @@ constexpr bool is_all_bits_zero_impl(const T& x, traits::true_type) noexcept
     if constexpr ((traits::is_same<T, decltype(nullptr)>::value))
     {
         return true;
+    }
+    else if constexpr (traits::is_integral<T>::value || traits::is_enum<T>::value || traits::is_pointer<T>::value)
+    {
+        // Compare the value, not its bytes. The compiler folds this early; a late
+        // fold lets GCC turn malloc + memset into calloc even when x is not zero.
+        return x == T{};
     }
     else
     {

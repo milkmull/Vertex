@@ -5,6 +5,7 @@
 #include "vertex/core/memory.hpp"
 #include "vertex/core/memory/addressof.hpp"
 #include "vertex/core/traits/decay.hpp"
+#include "vertex/core/traits/is_pointer.hpp"
 #include "vertex/core/traits/is_same.hpp"
 #include "vertex/core/traits/value_type.hpp"
 #include "vertex/core/types.hpp"
@@ -101,6 +102,7 @@ constexpr bool contig_ptr_outside_range(P1 addr, P2 begin, P3 end) noexcept
 // clang-format off
 template <typename C, typename IT1, typename IT2,
     bool direct =
+        traits::is_pointer<IT1>::value && traits::is_pointer<IT2>::value &&
         traits::has_value_type_of<IT1, typename C::value_type>::value &&
         traits::has_value_type_of<IT2, typename C::value_type>::value,
     bool wrapped =
@@ -166,6 +168,7 @@ constexpr bool assert_contig_overlaps_self(
 // clang-format off
 template <typename C, typename IT1, typename IT2,
     bool direct =
+        traits::is_pointer<IT1>::value && traits::is_pointer<IT2>::value &&
         traits::has_value_type_of<IT1, typename C::value_type>::value &&
         traits::has_value_type_of<IT2, typename C::value_type>::value,
     bool wrapped =

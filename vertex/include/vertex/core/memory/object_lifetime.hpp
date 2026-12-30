@@ -38,7 +38,9 @@ struct default_constructor<T, true>
 {
     // default-initialization: no zeroing for trivial types
     static void apply(T* ptr)
-    {}
+    {
+        ::new (voidify(ptr)) T;
+    }
 };
 
 //=========================================================================

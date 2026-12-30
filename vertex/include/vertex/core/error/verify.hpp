@@ -13,9 +13,10 @@
 #define VX_VERIFY(cond) \
     do \
     { \
-        if (VX_UNLIKELY(!(cond))) \
+        const bool vx_verify_ok = !!(cond); \
+        if (VX_UNLIKELY(!vx_verify_ok)) \
         { \
             VX_FATAL(); \
         } \
-        VX_ASSUME(cond); \
+        VX_ASSUME(vx_verify_ok); \
     } while (0)

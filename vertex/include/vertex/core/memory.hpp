@@ -22,9 +22,14 @@
     #error "VX_MEM_DEALLOCATE_SIZED requires VX_MEM_ALLOCATE and VX_MEM_DEALLOCATE"
 #endif
 
+#if defined(VX_MEM_REALLOCATE) && !defined(VX_MEM_ALLOCATE)
+    #error "VX_MEM_REALLOCATE requires VX_MEM_ALLOCATE and VX_MEM_DEALLOCATE"
+#endif
+
 #if !defined(VX_MEM_ALLOCATE)
     #define VX_MEM_ALLOCATE(bytes) std::malloc(bytes)
     #define VX_MEM_DEALLOCATE(ptr) std::free(ptr)
+    #define VX_MEM_REALLOCATE(ptr, bytes) std::realloc(ptr, bytes)
 #endif
 
 #if !defined(VX_MEM_DEALLOCATE_SIZED)
@@ -95,6 +100,33 @@ VX_NO_DISCARD VX_ALLOCATOR inline void* allocate(const size_t bytes) noexcept
 inline void deallocate(void* ptr, const size_t bytes) noexcept
 {
     VX_MEM_DEALLOCATE_SIZED(ptr, bytes);
+}
+
+// Resizes a block from allocate(). new_bytes must not be zero. Contents are moved
+// bytewise. On failure returns nullptr and the old block is left untouched.
+VX_NO_DISCARD inline void* reallocate(void* ptr, const size_t old_bytes, const size_t new_bytes) noexcept
+{
+#if defined(VX_MEM_REALLOCATE)
+    VX_UNUSED(old_bytes);
+    return VX_MEM_REALLOCATE(ptr, new_bytes);
+#else
+    // custom allocator without a reallocate hook
+    void* const new_ptr = VX_MEM_ALLOCATE(new_bytes);
+
+    if (new_ptr && ptr)
+    {
+        const size_t bytes = old_bytes < new_bytes ? old_bytes : new_bytes;
+
+        if (bytes != 0)
+        {
+            detail::mem_ops::copy(new_ptr, ptr, bytes);
+        }
+
+        VX_MEM_DEALLOCATE_SIZED(ptr, old_bytes);
+    }
+
+    return new_ptr;
+#endif
 }
 
 // for when the size is unknown
@@ -204,27 +236,45 @@ void deallocate_aligned(void* ptr, size_t bytes) noexcept
 
 inline void* copy(void* dst, const void* src, const size_t bytes) noexcept
 {
+    // null pointers are only allowed here when there is nothing to do
+    if (bytes == 0)
+    {
+        return dst;
+    }
+
     return detail::mem_ops::copy(dst, src, bytes);
 }
 
 inline void* move(void* dst, const void* src, const size_t bytes) noexcept
 {
+    // null pointers are only allowed here when there is nothing to do
+    if (bytes == 0)
+    {
+        return dst;
+    }
+
     return detail::mem_ops::move(dst, src, bytes);
 }
 
 inline void* set(void* dst, const int value, const size_t bytes) noexcept
 {
+    // null pointers are only allowed here when there is nothing to do
+    if (bytes == 0)
+    {
+        return dst;
+    }
+
     return detail::mem_ops::set(dst, value, bytes);
 }
 
 inline int compare(const void* a, const void* b, const size_t bytes) noexcept
 {
-    return detail::mem_ops::compare(a, b, bytes);
+    return (bytes == 0) ? 0 : detail::mem_ops::compare(a, b, bytes);
 }
 
 inline const void* find(const void* src, const int value, const size_t bytes) noexcept
 {
-    return detail::mem_ops::find(src, value, bytes);
+    return (bytes == 0) ? nullptr : detail::mem_ops::find(src, value, bytes);
 }
 
 } // namespace mem

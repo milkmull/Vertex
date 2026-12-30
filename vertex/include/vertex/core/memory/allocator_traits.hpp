@@ -363,6 +363,18 @@ inline typename alloc_if<!alloc_has_soccc<A>::value, A>::type
 } // namespace detail
 
 //=========================================================================
+// reallocate support
+//=========================================================================
+
+// Specialize as true_type for an allocator that provides
+//     pointer reallocate(pointer ptr, size_type old_count, size_type new_count) noexcept;
+// Containers use it only for trivially copyable types. It is deliberately not
+// detected, so that a derived allocator does not inherit it by accident.
+template <typename A>
+struct allocator_can_reallocate : traits::false_type
+{};
+
+//=========================================================================
 // allocator_traits
 //=========================================================================
 

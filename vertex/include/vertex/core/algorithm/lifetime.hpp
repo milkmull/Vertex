@@ -4,7 +4,7 @@
 #include "vertex/core/memory/object_lifetime.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/memory/to_address.hpp"
-#include "vertex/core/traits/is_trivially_destructible.hpp"
+#include "vertex/core/traits/is_trivially_default_constructible.hpp"
 #include "vertex/core/traits/is_trivially_destructible.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/traits/value_type.hpp"
@@ -16,12 +16,20 @@ namespace range {
 template <typename T>
 T* construct(T* ptr, size_t count)
 {
-    for (const T* const last = ptr + count; ptr != last; ++ptr)
+    if constexpr (traits::is_trivially_default_constructible<T>::value)
     {
-        mem::construct_in_place(ptr);
+        // nothing to do, and no loop left behind in unoptimized builds
+        return ptr + count;
     }
+    else
+    {
+        for (const T* const last = ptr + count; ptr != last; ++ptr)
+        {
+            mem::construct_in_place(ptr);
+        }
 
-    return ptr;
+        return ptr;
+    }
 }
 
 template <typename IT, VX_REQUIRES(traits::is_iterator<IT>::value)>
