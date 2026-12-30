@@ -1,9 +1,9 @@
 #pragma once
 
 #include "vertex/core/error/assert.hpp"
-#include "vertex/core/types.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/type_traits.hpp"
+#include "vertex/core/types.hpp"
 
 namespace vx {
 namespace str {

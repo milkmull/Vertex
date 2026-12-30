@@ -38,29 +38,19 @@ public:
     using size_type = str::size_type;
     using difference_type = ptrdiff_t;
 
-    using iterator = vx::detail::pointer_iterator<basic_cstring_view, const value_type>;
-    using const_iterator = vx::detail::pointer_iterator<basic_cstring_view, const value_type>;
-    using reverse_iterator = vx::detail::reverse_pointer_iterator<iterator>;
-    using const_reverse_iterator = vx::detail::reverse_pointer_iterator<const_iterator>;
+    using iterator = detail::pointer_iterator<basic_cstring_view, const value_type>;
+    using const_iterator = detail::pointer_iterator<basic_cstring_view, const value_type>;
+    using reverse_iterator = detail::reverse_pointer_iterator<iterator>;
+    using const_reverse_iterator = detail::reverse_pointer_iterator<const_iterator>;
 
     static constexpr size_type npos = str::npos;
-
-    // Tag type used to opt in to unchecked construction from a pointer and a
-    // size. The caller must guarantee that ptr[count] == T(). Prefer any of
-    // the other constructors whenever possible; this one exists as an escape
-    // hatch for buffers you know are null terminated but can't prove it
-    // through the type system (e.g. a fixed-size C array you've null
-    // terminated yourself).
-    struct unsafe_t
-    {};
-    static constexpr unsafe_t unsafe{};
 
     //=========================================================================
     // constructors
     //=========================================================================
 
     constexpr basic_cstring_view() noexcept
-        : m_view(str::empty_string<T>(), 0)
+        : m_view(detail::empty_string<T>(), 0)
     {}
 
     constexpr basic_cstring_view(const basic_cstring_view&) noexcept = default;
@@ -86,7 +76,7 @@ public:
         : m_view(s.c_str(), s.size())
     {}
 
-    constexpr basic_cstring_view(unsafe_t, const T* ptr, const size_type count) noexcept
+    constexpr basic_cstring_view(const T* ptr, const size_type count) noexcept
         : m_view(ptr, count)
     {
         VX_ASSERT(ptr);

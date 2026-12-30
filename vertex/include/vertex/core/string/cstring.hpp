@@ -485,14 +485,20 @@ namespace detail {
 template <typename C, size_type = sizeof(C)>
 struct char_ordinal
 {
-    static constexpr C get(const C c) noexcept { return c; }
+    static constexpr C get(const C c) noexcept
+    {
+        return c;
+    }
 };
 
 // 8-bit characters are ordered as unsigned.
 template <typename C>
 struct char_ordinal<C, 1>
 {
-    static constexpr unsigned char get(const C c) noexcept { return static_cast<unsigned char>(c); }
+    static constexpr unsigned char get(const C c) noexcept
+    {
+        return static_cast<unsigned char>(c);
+    }
 };
 
 } // namespace detail

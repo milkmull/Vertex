@@ -1,7 +1,6 @@
 #pragma once
 
 #include "vertex/core/string/_common/string_common.hpp"
-#include "vertex/core/types.hpp"
 
 namespace vx {
 namespace str {

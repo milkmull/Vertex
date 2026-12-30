@@ -2,11 +2,11 @@
 
 #include "vertex/core/error/error_code.hpp"
 #include "vertex/core/requires.hpp"
-#include "vertex/core/types.hpp"
 #include "vertex/core/traits/bool_constant.hpp"
 #include "vertex/core/traits/declval.hpp"
 #include "vertex/core/traits/is_same.hpp"
 #include "vertex/core/traits/make_void.hpp"
+#include "vertex/core/types.hpp"
 
 namespace vx {
 namespace str {
@@ -16,10 +16,12 @@ template <typename S, typename = void>
 struct has_mutable_data : traits::false_type
 {};
 
+// clang-format off
 template <typename S>
 struct has_mutable_data<S, traits::void_t<decltype(traits::declval<S&>().data())>>
     : traits::is_same<decltype(traits::declval<S&>().data()), typename S::value_type*>
 {};
+// clang-format on
 
 } // namespace detail
 
@@ -45,19 +47,28 @@ struct resize_result;
 template <>
 struct resize_result<bool>
 {
-    static err::code get(bool ok) noexcept { return ok ? err::none : err::out_of_memory; }
+    static err::code get(bool ok) noexcept
+    {
+        return ok ? err::none : err::out_of_memory;
+    }
 };
 
 template <>
 struct resize_result<err::code>
 {
-    static err::code get(err::code e) noexcept { return e; }
+    static err::code get(err::code e) noexcept
+    {
+        return e;
+    }
 };
 
 template <typename S, typename R = decltype(traits::declval<S&>().resize(size_t{}))>
 struct resizer
 {
-    static err::code apply(S& s, size_t n) { return resize_result<R>::get(s.resize(n)); }
+    static err::code apply(S& s, size_t n)
+    {
+        return resize_result<R>::get(s.resize(n));
+    }
 };
 
 // std strings: resize() returns nothing and counts as success.

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "_common/str_bounds.hpp"
 #include "vertex/config/cxx_features.hpp"
 #include "vertex/core/container/_common/pointer_iterator.hpp"
 #include "vertex/core/error/assert.hpp"

@@ -130,11 +130,7 @@ expected<To, err::code> string_cast_to(const from_char_t* src, size_type size, t
         return make_unexpected(err::code(e));
     }
 
-    size_type count = 0;
-    if (needed)
-    {
-        count = transcode(src, size, mutable_data(result), needed, replacement).replaced;
-    }
+    const size_type count = transcode(src, size, mutable_data(result), needed, replacement).replaced;
     if (replaced)
     {
         *replaced = count;

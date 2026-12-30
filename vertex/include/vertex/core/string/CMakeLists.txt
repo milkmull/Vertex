@@ -9,6 +9,7 @@ file(GLOB VX_CORE_STR_HEADER_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/cstring.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/cstring_view.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/search.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/string_compare.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/string_modify.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/string_utils.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/string_view.hpp"

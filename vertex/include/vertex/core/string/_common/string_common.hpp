@@ -25,19 +25,17 @@ inline constexpr size_type npos = static_cast<size_type>(-1);
 
 namespace detail {
 
-template <typename C>
-inline constexpr C empty_string_storage[1] = {};
-
-} // namespace detail
-
 // One terminator per character type, shared by all string classes. Do not
 // compare pointers against it to detect an empty string: each module (dll) has
 // its own copy.
-template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+template <typename C>
 constexpr const C* empty_string() noexcept
 {
-    return detail::empty_string_storage<C>;
+    static constexpr C s_empty_string_storage[1] = {};
+    return s_empty_string_storage;
 }
+
+} // namespace detail
 
 //=========================================================================
 // operators between compatible string types

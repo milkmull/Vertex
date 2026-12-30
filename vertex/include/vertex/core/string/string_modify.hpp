@@ -14,12 +14,6 @@
 #include "vertex/core/traits/string_traits.hpp"
 #include "vertex/core/utility.hpp"
 
-// Functions that write a new or resized string. All return err::none on
-// success. Output strings must not overlap the inputs.
-//
-// Arguments marked "text" may be a null-terminated pointer or a string-like type
-// with the same character type and traits as the destination.
-
 namespace vx {
 namespace str {
 namespace detail {

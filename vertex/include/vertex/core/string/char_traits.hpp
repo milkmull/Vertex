@@ -1,6 +1,6 @@
 #pragma once
 
-#include <cwchar>
+#include <cwchar> // wint_t
 
 #include "vertex/config/cxx_features.hpp"
 #include "vertex/core/memory.hpp"
@@ -16,6 +16,7 @@ namespace detail {
 template <typename C>
 struct char_int_type;
 
+// clang-format off
 template <> struct char_int_type<char> { using type = int; };
 template <> struct char_int_type<wchar_t> { using type = std::wint_t; };
 #if VX_HAVE_STD_CHAR8_T
@@ -23,6 +24,7 @@ template <> struct char_int_type<char8_t> { using type = unsigned int; };
 #endif
 template <> struct char_int_type<char16_t> { using type = uint_least16_t; };
 template <> struct char_int_type<char32_t> { using type = uint_least32_t; };
+// clang-format on
 
 } // namespace detail
 

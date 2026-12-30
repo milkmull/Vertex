@@ -106,6 +106,35 @@ constexpr bool is_alnum(const S& s) noexcept
 }
 
 //=========================================================================
+// is_ascii
+//=========================================================================
+
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr bool is_ascii(const C* s, const size_type size) noexcept
+{
+    for (size_type i = 0; i < size; ++i)
+    {
+        if (!is_ascii(s[i]))
+        {
+            return false;
+        }
+    }
+    return size != 0;
+}
+
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr bool is_ascii(const C* s) noexcept
+{
+    return is_ascii(s, length(s));
+}
+
+template <typename S, VX_REQUIRES(traits::is_string_like<S>::value)>
+constexpr bool is_ascii(const S& s) noexcept
+{
+    return is_ascii(s.data(), s.size());
+}
+
+//=========================================================================
 // is_space
 //=========================================================================
 
@@ -135,15 +164,15 @@ constexpr bool is_space(const S& s) noexcept
 }
 
 //=========================================================================
-// is_ascii
+// is_blank
 //=========================================================================
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
-constexpr bool is_ascii(const C* s, const size_type size) noexcept
+constexpr bool is_blank(const C* s, const size_type size) noexcept
 {
     for (size_type i = 0; i < size; ++i)
     {
-        if (!is_ascii(s[i]))
+        if (!is_blank(s[i]))
         {
             return false;
         }
@@ -152,15 +181,131 @@ constexpr bool is_ascii(const C* s, const size_type size) noexcept
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
-constexpr bool is_ascii(const C* s) noexcept
+constexpr bool is_blank(const C* s) noexcept
 {
-    return is_ascii(s, length(s));
+    return is_blank(s, length(s));
 }
 
 template <typename S, VX_REQUIRES(traits::is_string_like<S>::value)>
-constexpr bool is_ascii(const S& s) noexcept
+constexpr bool is_blank(const S& s) noexcept
 {
-    return is_ascii(s.data(), s.size());
+    return is_blank(s.data(), s.size());
+}
+
+//=========================================================================
+// is_ctrl
+//=========================================================================
+
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr bool is_ctrl(const C* s, const size_type size) noexcept
+{
+    for (size_type i = 0; i < size; ++i)
+    {
+        if (!is_ctrl(s[i]))
+        {
+            return false;
+        }
+    }
+    return size != 0;
+}
+
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr bool is_ctrl(const C* s) noexcept
+{
+    return is_ctrl(s, length(s));
+}
+
+template <typename S, VX_REQUIRES(traits::is_string_like<S>::value)>
+constexpr bool is_ctrl(const S& s) noexcept
+{
+    return is_ctrl(s.data(), s.size());
+}
+
+//=========================================================================
+// is_print
+//=========================================================================
+
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr bool is_print(const C* s, const size_type size) noexcept
+{
+    for (size_type i = 0; i < size; ++i)
+    {
+        if (!is_print(s[i]))
+        {
+            return false;
+        }
+    }
+    return size != 0;
+}
+
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr bool is_print(const C* s) noexcept
+{
+    return is_print(s, length(s));
+}
+
+template <typename S, VX_REQUIRES(traits::is_string_like<S>::value)>
+constexpr bool is_print(const S& s) noexcept
+{
+    return is_print(s.data(), s.size());
+}
+
+//=========================================================================
+// is_graph
+//=========================================================================
+
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr bool is_graph(const C* s, const size_type size) noexcept
+{
+    for (size_type i = 0; i < size; ++i)
+    {
+        if (!is_graph(s[i]))
+        {
+            return false;
+        }
+    }
+    return size != 0;
+}
+
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr bool is_graph(const C* s) noexcept
+{
+    return is_graph(s, length(s));
+}
+
+template <typename S, VX_REQUIRES(traits::is_string_like<S>::value)>
+constexpr bool is_graph(const S& s) noexcept
+{
+    return is_graph(s.data(), s.size());
+}
+
+//=========================================================================
+// is_punct
+//=========================================================================
+
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr bool is_punct(const C* s, const size_type size) noexcept
+{
+    for (size_type i = 0; i < size; ++i)
+    {
+        if (!is_punct(s[i]))
+        {
+            return false;
+        }
+    }
+    return size != 0;
+}
+
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr bool is_punct(const C* s) noexcept
+{
+    return is_punct(s, length(s));
+}
+
+template <typename S, VX_REQUIRES(traits::is_string_like<S>::value)>
+constexpr bool is_punct(const S& s) noexcept
+{
+    return is_punct(s.data(), s.size());
 }
 
 //=========================================================================
