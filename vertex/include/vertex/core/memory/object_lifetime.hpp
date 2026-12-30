@@ -5,7 +5,8 @@
 #include "vertex/config/attributes.hpp"
 #include "vertex/core/error/assert.hpp"
 #include "vertex/core/memory.hpp"
-#include "vertex/core/type_traits.hpp"
+#include "vertex/core/traits/is_trivially_default_constructible.hpp"
+#include "vertex/core/traits/is_trivially_destructible.hpp"
 #include "vertex/core/utility.hpp"
 
 namespace vx {
@@ -37,9 +38,7 @@ struct default_constructor<T, true>
 {
     // default-initialization: no zeroing for trivial types
     static void apply(T* ptr)
-    {
-        ::new (voidify(ptr)) T;
-    }
+    {}
 };
 
 //=========================================================================

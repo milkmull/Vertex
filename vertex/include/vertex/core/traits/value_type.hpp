@@ -1,6 +1,7 @@
 #pragma once
 
 #include "vertex/core/traits/bool_constant.hpp"
+#include "vertex/core/traits/is_same.hpp"
 #include "vertex/core/traits/make_void.hpp"
 #include "vertex/core/traits/remove_cv.hpp"
 #include "vertex/core/traits/remove_cv_ref.hpp"
@@ -75,6 +76,25 @@ struct has_value_type_impl<T, void_t<typename value_type<T>::type>> : true_type
 
 template <typename T>
 struct has_value_type : detail::has_value_type_impl<T>
+{};
+
+namespace detail {
+
+template <typename T, typename U, typename = void>
+struct has_value_type_of_impl : false_type
+{};
+
+template <typename T, typename U>
+struct has_value_type_of_impl<
+    T,
+    U,
+    void_t<typename value_type<T>::type>> : is_same<typename value_type<T>::type, U>
+{};
+
+} // namespace detail
+
+template <typename T, typename U>
+struct has_value_type_of : detail::has_value_type_of_impl<T, U>
 {};
 
 } // namespace traits
