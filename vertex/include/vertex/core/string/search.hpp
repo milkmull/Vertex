@@ -3,7 +3,6 @@
 #include "vertex/core/requires.hpp"
 #include "vertex/core/string/_common/string_common.hpp"
 #include "vertex/core/string/char_traits.hpp"
-#include "vertex/core/string/character.hpp"
 #include "vertex/core/string/cstring.hpp"
 #include "vertex/core/string/string_compare.hpp"
 #include "vertex/core/traits/is_character.hpp"

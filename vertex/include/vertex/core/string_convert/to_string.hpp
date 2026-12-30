@@ -53,8 +53,8 @@ to_string_result to_hex_string(const void* data, const size_t size, C* buf, cons
     const uint8_t* bytes = reinterpret_cast<const uint8_t*>(data);
     for (size_t i = 0; i < size; ++i)
     {
-        const C c1 = hex::digits[(bytes[i] >> 4) & 0xF]; // High nibble
-        const C c2 = hex::digits[(bytes[i] >> 0) & 0xF]; // Low nibble
+        const C c1 = static_cast<C>(hex::digits[(bytes[i] >> 4) & 0xF]); // High nibble
+        const C c2 = static_cast<C>(hex::digits[(bytes[i] >> 0) & 0xF]); // Low nibble
 
         *buf++ = uppercase ? detail::alnum_to_upper(c1) : c1;
         *buf++ = uppercase ? detail::alnum_to_upper(c2) : c2;
@@ -329,8 +329,8 @@ struct float_frac_digit_extractor
     big_int_type bits;
 
     constexpr float_frac_digit_extractor(const uint_type m2, const int shift) noexcept
-        : top_limb(shift / base::limb_bits)
-        , lower_bits(shift % base::limb_bits)
+        : top_limb(static_cast<uint32_t>(static_cast<size_t>(shift) / base::limb_bits))
+        , lower_bits(static_cast<uint32_t>(static_cast<size_t>(shift) % base::limb_bits))
         , upper_mask((limb_type{ 1 } << lower_bits) - 1)
         , bits{ m2 }
     {}
@@ -446,8 +446,8 @@ struct float_int_digit_extractor
     size_t top_limb;
 
     constexpr float_int_digit_extractor(const uint_type m2, const int shift) noexcept
-        : top_limb((static_cast<size_t>(shift) + traits::digits - 1) / base::limb_bits)
-        , bits(m2, shift)
+        : bits(m2, shift)
+        , top_limb((static_cast<size_t>(shift) + traits::digits - 1) / base::limb_bits)
     {}
 
 private:
@@ -584,7 +584,6 @@ constexpr bool write_float_sign(
     bool force_sign,
     size_t& n) noexcept
 {
-    using traits = float_traits<F>;
 
     const char sign = fb.sign_bit ? '-' : (force_sign ? '+' : 0);
     if (sign)
@@ -633,7 +632,6 @@ constexpr float_write_status write_float_start(
     const float_bits<F>& fb,
     C* buf,
     const size_t buf_size,
-    bool force_sign,
     bool uppercase,
     size_t& n) noexcept
 {
@@ -785,8 +783,6 @@ constexpr size_t write_fixed_normal(
     const float_to_string_format_options<C>& fmt,
     const size_t precision) noexcept
 {
-    using traits = float_traits<F>;
-    using uint_type = typename traits::uint_type;
     using extractor = float_frac_digit_extractor<F>;
     using digit_type = typename extractor::limb_type;
 
@@ -1019,7 +1015,7 @@ constexpr size_t write_float_fixed_impl(const float_bits<F>& fb, C* buf, const s
 
     const uint_type m2 = fb.m_bits | (uint_type{ 1 } << traits::mantissa_bits);
     const int e2 = static_cast<int>(fb.e_bits) - traits::exponent_bias;
-    const int shift = e2 - traits::mantissa_bits;
+    const int shift = e2 - static_cast<int>(traits::mantissa_bits);
 
     if (e2 < 0)
     {
@@ -1462,7 +1458,7 @@ constexpr size_t write_scientific_mixed(
                 int_bits /= div;
             }
 
-            round_digit = int_bits % 10;
+            round_digit = static_cast<digit_type>(int_bits % 10);
             int_bits /= 10;
 
             // the fraction is part of the discarded tail too
@@ -1563,7 +1559,7 @@ constexpr size_t write_float_scientific_impl(const float_bits<F>& fb, C* buf, co
 
     const uint_type m2 = fb.m_bits | (uint_type{ 1 } << traits::mantissa_bits);
     const int e2 = static_cast<int>(fb.e_bits) - traits::exponent_bias;
-    const int shift = e2 - traits::mantissa_bits;
+    const int shift = e2 - static_cast<int>(traits::mantissa_bits);
 
     if (e2 < 0)
     {
@@ -1714,7 +1710,7 @@ constexpr size_t write_float_hex_impl(const float_bits<F>& fb, C* buf, const siz
         for (size_t i = 0; i < avail_digits; ++i)
         {
             last_digit = static_cast<uint32_t>((frac >> topshift) & 0xF);
-            const char c = hex::digits[last_digit];
+            const char c = static_cast<char>(hex::digits[last_digit]);
             buf[2 + i] = static_cast<C>(fmt.uppercase ? detail::alnum_to_upper(c) : c);
             frac <<= 4;
         }
@@ -1778,7 +1774,7 @@ constexpr float_format resolve_general_format(const float_bits<F>& fb) noexcept
     using traits = float_traits<F>;
     const int e2 = static_cast<int>(fb.e_bits - traits::exponent_bias);
 
-    int e10;
+    int e10 = 0;
     if (e2 < 0)
     {
         e10 = normal_pow10<F>(e2);
@@ -1788,7 +1784,7 @@ constexpr float_format resolve_general_format(const float_bits<F>& fb) noexcept
         e10 = large_integer_pow10<F>(e2);
     }
 
-    return (e10 < -4 || e10 >= float_scientific_default_precision) ? float_format::scientific : float_format::fixed;
+    return (e10 < -4 || e10 >= static_cast<int>(float_scientific_default_precision)) ? float_format::scientific : float_format::fixed;
 }
 
 constexpr const float_bits<double>& widen_bits(const float_bits<double>& fb) noexcept
@@ -1842,7 +1838,7 @@ constexpr to_string_result write_float_fixed(const F value, C* buf, size_t buf_s
     }
 
     using float_write_status = detail::float_write_status;
-    const float_write_status status = detail::write_float_start<F, C>(bits, buf, buf_size, fmt.force_sign, fmt.uppercase, n);
+    const float_write_status status = detail::write_float_start<F, C>(bits, buf, buf_size, fmt.uppercase, n);
     if (status == float_write_status::failed)
     {
         return { 0, to_string_error::buffer_too_small };
@@ -1878,7 +1874,7 @@ constexpr to_string_result write_float_scientific(const F value, C* buf, size_t 
     }
 
     using float_write_status = detail::float_write_status;
-    const float_write_status status = detail::write_float_start<F, C>(bits, buf, buf_size, fmt.force_sign, fmt.uppercase, n);
+    const float_write_status status = detail::write_float_start<F, C>(bits, buf, buf_size, fmt.uppercase, n);
     if (status == float_write_status::failed)
     {
         return { 0, to_string_error::buffer_too_small };
@@ -1919,7 +1915,7 @@ constexpr to_string_result write_float_hex(const F value, C* buf, size_t buf_siz
     }
 
     using float_write_status = detail::float_write_status;
-    const float_write_status status = detail::write_float_start<F, C>(bits, buf, buf_size, fmt.force_sign, fmt.uppercase, n);
+    const float_write_status status = detail::write_float_start<F, C>(bits, buf, buf_size, fmt.uppercase, n);
     if (status == float_write_status::failed)
     {
         return { 0, to_string_error::buffer_too_small };
@@ -1966,7 +1962,7 @@ constexpr to_string_result write_float(const F value, C* buf, size_t buf_size, c
     }
 
     using float_write_status = detail::float_write_status;
-    const float_write_status status = detail::write_float_start<F, C>(bits, buf, buf_size, fmt.force_sign, fmt.uppercase, header);
+    const float_write_status status = detail::write_float_start<F, C>(bits, buf, buf_size, fmt.uppercase, header);
     if (status == float_write_status::failed)
     {
         return { 0, to_string_error::buffer_too_small };

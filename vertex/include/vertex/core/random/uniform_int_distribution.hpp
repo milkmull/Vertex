@@ -217,7 +217,7 @@ struct upscalar<true> // rng range is smaller than dist max range
 
         // The while loop ensures uniformity by rejecting values outside the target range [0, urange].
         // Upscaling may produce values that exceed urange (overshoot) or cause wraparound
-        // if the sum overflows the type’s maximum. The condition 'ret > urange' handles overshoot,
+        // if the sum overflows the type's maximum. The condition 'ret > urange' handles overshoot,
         // discarding any values that exceed the target range, while 'ret < tmp' checks for wraparound,
         // where overflow would make ret unexpectedly smaller than tmp. By rejecting these out-of-bounds
         // or wrapped values, the loop preserves an unbiased distribution across [0, urange].

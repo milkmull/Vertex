@@ -308,24 +308,24 @@ public:
         return *data();
     }
 
-    constexpr T& operator[](size_type i) noexcept
+    constexpr T& operator[](size_type) noexcept
     {
         VX_ASSERT(false);
         return *data();
     }
 
-    constexpr const T& operator[](size_type i) const noexcept
+    constexpr const T& operator[](size_type) const noexcept
     {
         VX_ASSERT(false);
         return *data();
     }
 
-    constexpr expected<T&, error> at(size_type i) noexcept
+    constexpr expected<T&, error> at(size_type) noexcept
     {
         VX_RET_UNEXPECTED_ERR_IF(true, err::out_of_range);
     }
 
-    constexpr expected<const T&, error> at(size_type i) const noexcept
+    constexpr expected<const T&, error> at(size_type) const noexcept
     {
         VX_RET_UNEXPECTED_ERR_IF(true, err::out_of_range);
     }

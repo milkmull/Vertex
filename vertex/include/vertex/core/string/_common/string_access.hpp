@@ -47,7 +47,7 @@ struct resize_result;
 template <>
 struct resize_result<bool>
 {
-    static err::code get(bool ok) noexcept
+    static error get(bool ok) noexcept
     {
         return ok ? err::none : err::out_of_memory;
     }
@@ -56,16 +56,34 @@ struct resize_result<bool>
 template <>
 struct resize_result<err::code>
 {
-    static err::code get(err::code e) noexcept
+    static error get(err::code e) noexcept
     {
         return e;
+    }
+};
+
+template <>
+struct resize_result<error>
+{
+    static error get(error e) noexcept
+    {
+        return e;
+    }
+};
+
+template <>
+struct resize_result<success>
+{
+    static error get(success s) noexcept
+    {
+        return s;
     }
 };
 
 template <typename S, typename R = decltype(traits::declval<S&>().resize(size_t{}))>
 struct resizer
 {
-    static err::code apply(S& s, size_t n)
+    static error apply(S& s, size_t n)
     {
         return resize_result<R>::get(s.resize(n));
     }
@@ -75,7 +93,7 @@ struct resizer
 template <typename S>
 struct resizer<S, void>
 {
-    static err::code apply(S& s, size_t n)
+    static error apply(S& s, size_t n)
     {
         s.resize(n);
         return err::none;
@@ -84,9 +102,9 @@ struct resizer<S, void>
 
 } // namespace detail
 
-// resize() with an error result, for resize() returning void, bool or err::code.
+// resize() with an error result, for resize() returning void, bool, err::code or error.
 template <typename S>
-err::code try_resize(S& s, const size_t n)
+error try_resize(S& s, const size_t n)
 {
     return detail::resizer<S>::apply(s, n);
 }

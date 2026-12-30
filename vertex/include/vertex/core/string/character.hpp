@@ -198,11 +198,12 @@ constexpr C to_lower(const C c) noexcept
 namespace ascii {
 
 // Precondition: c is an ASCII letter. Other characters are altered by the bit
-// operation (e.g. '@' becomes '`').
+// operation (e.g. '@' becomes '`'). Not asserted, so it is safe to use when
+// only testing for a particular letter: (to_lower(c) == 'x') is true only for
+// 'x' and 'X', whatever c is.
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr C to_lower(const C c) noexcept
 {
-    VX_ASSERT(is_ascii(c));
     return static_cast<C>(c | static_cast<C>(0x20));
 }
 
@@ -225,7 +226,6 @@ namespace ascii {
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr C to_upper(const C c) noexcept
 {
-    VX_ASSERT(is_ascii(c));
     return static_cast<C>(c & static_cast<C>(~0x20));
 }
 
@@ -248,8 +248,6 @@ namespace ascii {
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr int case_compare(const C c1, const C c2) noexcept
 {
-    VX_ASSERT(is_ascii(c1));
-    VX_ASSERT(is_ascii(c2));
     return compare(ascii::to_lower(c1), ascii::to_lower(c2));
 }
 

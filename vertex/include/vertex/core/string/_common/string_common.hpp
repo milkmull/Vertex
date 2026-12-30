@@ -29,10 +29,12 @@ namespace detail {
 // compare pointers against it to detect an empty string: each module (dll) has
 // its own copy.
 template <typename C>
+inline constexpr C empty_string_storage[1] = {};
+
+template <typename C>
 constexpr const C* empty_string() noexcept
 {
-    static constexpr C s_empty_string_storage[1] = {};
-    return s_empty_string_storage;
+    return empty_string_storage<C>;
 }
 
 } // namespace detail
@@ -69,8 +71,9 @@ S1 operator+(const S1& lhs, const S2& rhs) noexcept
     VX_VERIFY(b <= npos - a);
 
     S1 result(lhs);
-    const err::code e = try_resize(result, a + b);
-    VX_VERIFY(e == err::none);
+    const error e = try_resize(result, a + b);
+    const bool resized = (e == err::none);
+    VX_VERIFY(resized);
 
     if (b)
     {

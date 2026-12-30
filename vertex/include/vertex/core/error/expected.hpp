@@ -24,9 +24,9 @@ struct unexpected
 };
 
 template <typename E>
-auto make_unexpected(E&& error)
+auto make_unexpected(E&& e)
 {
-    return unexpected<typename traits::decay<E>::type>{ vx::forward<E>(error) };
+    return unexpected<typename traits::decay<E>::type>{ vx::forward<E>(e) };
 }
 
 namespace detail {

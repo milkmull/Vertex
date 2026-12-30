@@ -580,8 +580,15 @@ constexpr bool starts_with_case_insensitive(
     const C* s2,
     size_t size2) noexcept
 {
+    if (size1 < size2)
+    {
+        return false;
+    }
+
     for (; size2; --size2, ++s1, ++s2)
     {
+        // NOTE: *s1 is unchecked input. ascii::to_lower is enough here because
+        // s2 holds only lowercase letters, so nothing else can match.
         if (str::ascii::to_lower(*s1) != *s2)
         {
             return false;
@@ -656,7 +663,6 @@ constexpr from_string_error assemble_float_shifted(
     F& value) noexcept
 {
     using traits = float_traits<F>;
-    using uint_type = typename traits::uint_type;
 
     constexpr int min_binary_exponent = traits::min_exponent - 1;
     constexpr int max_binary_exponent = traits::max_exponent - 1;
@@ -889,7 +895,6 @@ constexpr from_string_error string_to_float_decimal(float_digit_stream<C>& strea
     using traits = typename read_traits::traits;
     using uint_type = typename traits::uint_type;
 
-    using limb_type = typename read_traits::limb_type;
     using big_int_type = typename read_traits::big_int_type;
     constexpr uint32_t required_precision_bits = static_cast<uint32_t>(read_traits::required_precision_bits);
 
@@ -1154,6 +1159,8 @@ constexpr bool is_nchar(C c) noexcept
         return true;
     }
 
+    // NOTE: c is unchecked input. ascii::to_lower is enough here because only
+    // letters can land in the range [a, z].
     c = str::ascii::to_lower(c);
     if (static_cast<C>('a') <= c && c <= static_cast<C>('z'))
     {
@@ -1245,7 +1252,6 @@ constexpr from_string_result parse_nan(const C* const str, size_t str_size, F& v
 template <typename F, typename C>
 constexpr from_string_result parse_float_impl(const C* str, size_t str_size, F& value, const float_from_string_format_options<C>& fmt, bool is_negative, size_t i) noexcept
 {
-    using traits = float_traits<F>;
     constexpr size_t max_mantissa_digits = float_reading_traits_base::max_decimal_digits;
 
     const bool is_hex = fmt.format == float_format::hex;
@@ -1562,7 +1568,7 @@ constexpr from_string_result parse_float_impl(const C* str, size_t str_size, F& 
         0
     };
 
-    from_string_error err;
+    from_string_error err{};
     if (is_hex)
     {
         err = string_to_float_hex(stream, value, is_negative, exponent, tail_bits == 0);

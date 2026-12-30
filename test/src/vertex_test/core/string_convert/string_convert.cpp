@@ -3,6 +3,7 @@
 #include <iostream>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #define VX_STRING_CONVERT_BASE_36_SUPPORT
 #define VX_STRING_CONVERT_IND_NAN_SUPPORT
@@ -1601,6 +1602,73 @@ VX_TEST_CASE(test_long_and_tiny_float_input)
     const std::string long_input = std::string(900, '1') + "e-900";
     VX_CHECK(strconv::from_string(long_input.data(), long_input.size(), f).err == strconv::from_string_error::none);
     VX_CHECK(f == 1.0f / 9.0f);
+}
+
+//==============================================================================
+// float keywords (inf, nan) with unexpected input
+//==============================================================================
+
+// ascii::to_lower is just c | 0x20. That is enough to look for a letter, because
+// only the letter itself and its uppercase form can produce it.
+template <typename C>
+static void test_ascii_lower_has_no_false_matches(const uint32_t last)
+{
+    size_t mismatches = 0;
+    for (uint32_t i = 0; i <= last; ++i)
+    {
+        const C c = static_cast<C>(i);
+        for (uint32_t letter = 'a'; letter <= 'z'; ++letter)
+        {
+            const bool matched = str::ascii::to_lower(c) == static_cast<C>(letter);
+            const bool expected = i == letter || i == letter - ('a' - 'A');
+            mismatches += (matched != expected);
+        }
+    }
+    VX_CHECK(mismatches == 0);
+}
+
+VX_TEST_CASE(test_ascii_lower_matches_only_letters)
+{
+    test_ascii_lower_has_no_false_matches<char>(0xFF);
+    test_ascii_lower_has_no_false_matches<char16_t>(0xFFFF);
+}
+
+static void check_float_keyword(const std::string_view text, const strconv::from_string_error err, const size_t count)
+{
+    // exactly sized, with no terminator, so a sanitizer can catch over-reads
+    const std::vector<char> input(text.begin(), text.end());
+    float f = 0.0f;
+    const auto res = strconv::from_string(input.data(), input.size(), f);
+    VX_CHECK(res.err == err);
+    VX_CHECK(res.count == count);
+}
+
+VX_TEST_CASE(test_float_keywords_with_non_ascii_input)
+{
+    constexpr auto invalid = strconv::from_string_error::invalid_argument;
+    constexpr auto none = strconv::from_string_error::none;
+
+    check_float_keyword("i\xC3\xA9", invalid, 0);
+    check_float_keyword("n\xC3\xA9", invalid, 0);
+    check_float_keyword("in\xC3", invalid, 0);
+    check_float_keyword("inf\xC3\xA9", none, 3);
+    check_float_keyword("nan\xC3\xA9", none, 3);
+    check_float_keyword("nan(\xC3\xA9)", none, 3);
+    check_float_keyword("nan(ab\x80", none, 3);
+}
+
+VX_TEST_CASE(test_truncated_float_keywords)
+{
+    constexpr auto invalid = strconv::from_string_error::invalid_argument;
+    constexpr auto none = strconv::from_string_error::none;
+
+    check_float_keyword("i", invalid, 0);
+    check_float_keyword("in", invalid, 0);
+    check_float_keyword("n", invalid, 0);
+    check_float_keyword("na", invalid, 0);
+    check_float_keyword("-i", invalid, 0);
+    check_float_keyword("infin", none, 3);
+    check_float_keyword("nan(", none, 3);
 }
 
 //==============================================================================

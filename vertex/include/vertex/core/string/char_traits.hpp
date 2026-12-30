@@ -41,7 +41,7 @@ struct char_traits
 
     static constexpr C* assign(C* s, const size_type count, const C c) noexcept
     {
-        return fill_n(s, count, c), s);
+        return count ? (fill_n(s, count, c), s) : s;
     }
 
     static constexpr bool eq(const C a, const C b) noexcept
@@ -56,7 +56,7 @@ struct char_traits
 
     static constexpr C* copy(C* dst, const C* src, const size_type count) noexcept
     {
-        return (copy_n(dst, src, count), dst);
+        return count ? (copy_n(dst, src, count), dst) : dst;
     }
 
     static constexpr C* move(C* dst, const C* src, const size_type count) noexcept

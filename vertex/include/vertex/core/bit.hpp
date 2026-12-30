@@ -5,6 +5,7 @@
 #include "vertex/core/requires.hpp"
 #include "vertex/core/traits/bool_constant.hpp"
 #include "vertex/core/traits/is_same.hpp"
+#include "vertex/core/traits/is_trivially_constructible.hpp"
 #include "vertex/core/traits/is_trivially_copyable.hpp"
 #include "vertex/core/traits/is_unsigned.hpp"
 

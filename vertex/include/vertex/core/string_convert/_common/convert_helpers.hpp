@@ -144,7 +144,7 @@ inline constexpr char get_integer_digit(U x) noexcept
 
 #else
 
-    return hex::digits[x];
+    return static_cast<char>(hex::digits[x]);
 
 #endif // VX_STRING_CONVERT_BASE_36_SUPPORT
 }
@@ -208,18 +208,18 @@ constexpr size_t base2_exp_digit_count(const int e2) noexcept
     return base2_exp_digit_counter<F>::count(e2);
 }
 
-inline constexpr uint32_t log10_pow2(int e) noexcept
+inline constexpr int log10_pow2(int e) noexcept
 {
     VX_ASSERT(e >= 0);
     VX_ASSERT(e <= 1650);
-    return static_cast<uint32_t>((static_cast<uint64_t>(e) * 0x13441350fbdll) >> 42);
+    return static_cast<int>((static_cast<uint64_t>(e) * uint64_t{ 0x13441350fbd }) >> 42);
 }
 
 inline constexpr int log10_pow5(int e) noexcept
 {
     VX_ASSERT(e >= 0);
     VX_ASSERT(e <= 2620);
-    return (static_cast<uint32_t>(e) * 732923u) >> 20;
+    return static_cast<int>((static_cast<uint32_t>(e) * 732923u) >> 20);
 }
 
 inline constexpr size_t ceil_log10_pow2(size_t bits) noexcept
@@ -234,14 +234,14 @@ inline constexpr uint32_t pow10_bit_width(uint32_t e)
 }
 
 template <typename F>
-constexpr uint32_t subnormal_pow10(const typename float_traits<F>::uint_type m_bits) noexcept
+constexpr int subnormal_pow10(const typename float_traits<F>::uint_type m_bits) noexcept
 {
     // this estimate may be 1 less than the actual power of 10
     using traits = float_traits<F>;
     using uint_type = typename traits::uint_type;
     constexpr size_t uint_bits = sizeof(uint_type) * CHAR_BIT;
 
-    const int leading = bit::countl_zero(m_bits) - (uint_bits - traits::mantissa_bits);
+    const int leading = bit::countl_zero(m_bits) - static_cast<int>(uint_bits - traits::mantissa_bits);
     const int e2 = 1 - traits::exponent_bias - leading;
     const int e10 = -(log10_pow5(-e2) + e2);
     return e10;
@@ -353,8 +353,8 @@ struct big_int
     constexpr big_int(wide_type m, int shift) noexcept
         : bits{}
     {
-        const uint32_t base_limb = shift / limb_bits;
-        const uint32_t bit_offset = shift % limb_bits;
+        const size_t base_limb = static_cast<size_t>(shift) / limb_bits;
+        const uint32_t bit_offset = static_cast<uint32_t>(static_cast<size_t>(shift) % limb_bits);
 
         // 1. Store into the first limb
         bits[base_limb] = static_cast<limb_type>(m << bit_offset);

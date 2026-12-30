@@ -243,7 +243,7 @@ public:
         return subscript(pos);
     }
 
-    constexpr expected<bool, error> test(size_t pos) const
+    expected<bool, error> test(size_t pos) const
     {
         VX_RET_UNEXPECTED_ERR_IF(pos >= bits, err::out_of_range);
         return test_unchecked(pos);
@@ -296,7 +296,7 @@ public:
     // Converts to any unsigned integer type. Returns err::overflow if a set bit
     // does not fit in T. Relies on the padding bits being zero (see trim()).
     template <typename T, VX_REQUIRES(traits::is_unsigned<T>::value && !traits::is_same<T, bool>::value)>
-    constexpr expected<T, error> to_integer() const
+    expected<T, error> to_integer() const
     {
         constexpr size_t t_bits = sizeof(T) * CHAR_BIT;
 

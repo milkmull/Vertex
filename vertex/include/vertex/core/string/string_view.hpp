@@ -71,7 +71,7 @@ public:
         : m_data(ptr), m_size(traits_type::length(ptr))
     {}
 
-    basic_string_view(nullptr_t) = delete;
+    basic_string_view(decltype(nullptr)) = delete;
 
     constexpr basic_string_view(const T* ptr, const size_type count) noexcept
         : m_data(ptr), m_size(count)
@@ -153,7 +153,7 @@ public:
         return m_data[i];
     }
 
-    expected<const T&, err::code> at(size_type i) const noexcept
+    expected<const T&, error> at(size_type i) const noexcept
     {
         VX_RET_UNEXPECTED_ERR_IF(i >= size(), err::out_of_range);
         return operator[](i);

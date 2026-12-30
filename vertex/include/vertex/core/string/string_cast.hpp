@@ -93,7 +93,7 @@ transcode_result<from_char_t, to_char_t> string_cast(
 // units, so embedded nulls are kept. Results are any
 // traits::is_mutable_string_like type, chosen by the caller:
 //     auto w = str::string_cast<wide_string_type>(source);
-// They return expected<To, err::code>, which holds an error if resizing fails.
+// They return expected<To, error>, which holds an error if resizing fails.
 //==============================================================================
 
 template <typename to_char_t, typename S, VX_REQUIRES(traits::is_char<to_char_t>::value&& traits::is_string_like<S>::value)>
@@ -118,16 +118,16 @@ transcode_result<typename S::value_type, to_char_t> string_cast(
 namespace detail {
 
 template <typename To, typename from_char_t>
-expected<To, err::code> string_cast_to(const from_char_t* src, size_type size, typename To::value_type replacement, size_type* replaced)
+expected<To, error> string_cast_to(const from_char_t* src, size_type size, typename To::value_type replacement, size_type* replaced)
 {
     using to_char_t = typename To::value_type;
 
     To result{};
     const size_type needed = transcode_size<to_char_t>(src, size);
-    const err::code e = try_resize(result, needed);
+    const error e = try_resize(result, needed);
     if (e != err::none)
     {
-        return make_unexpected(err::code(e));
+        return make_unexpected(error(e));
     }
 
     const size_type count = transcode(src, size, mutable_data(result), needed, replacement).replaced;
@@ -142,7 +142,7 @@ expected<To, err::code> string_cast_to(const from_char_t* src, size_type size, t
 } // namespace detail
 
 template <typename To, typename S, VX_REQUIRES(traits::is_mutable_string_like<To>::value&& traits::is_string_like<S>::value)>
-expected<To, err::code> string_cast(
+expected<To, error> string_cast(
     const S& src,
     typename To::value_type replacement = typename To::value_type('?'),
     size_type* replaced = nullptr)
@@ -151,7 +151,7 @@ expected<To, err::code> string_cast(
 }
 
 template <typename To, typename from_char_t, VX_REQUIRES(traits::is_mutable_string_like<To>::value&& traits::is_char<from_char_t>::value)>
-expected<To, err::code> string_cast(
+expected<To, error> string_cast(
     const from_char_t* src,
     typename To::value_type replacement = typename To::value_type('?'),
     size_type* replaced = nullptr)

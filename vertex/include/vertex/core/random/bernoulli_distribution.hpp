@@ -2,6 +2,7 @@
 
 #include "vertex/core/error/assert.hpp"
 #include "vertex/core/limits.hpp"
+#include "vertex/core/random/generate_canonical.hpp"
 #include "vertex/core/types.hpp"
 
 namespace vx {

@@ -38,10 +38,10 @@ public:
     using size_type = str::size_type;
     using difference_type = ptrdiff_t;
 
-    using iterator = detail::pointer_iterator<basic_cstring_view, const value_type>;
-    using const_iterator = detail::pointer_iterator<basic_cstring_view, const value_type>;
-    using reverse_iterator = detail::reverse_pointer_iterator<iterator>;
-    using const_reverse_iterator = detail::reverse_pointer_iterator<const_iterator>;
+    using iterator = vx::detail::pointer_iterator<basic_cstring_view, const value_type>;
+    using const_iterator = vx::detail::pointer_iterator<basic_cstring_view, const value_type>;
+    using reverse_iterator = vx::detail::reverse_pointer_iterator<iterator>;
+    using const_reverse_iterator = vx::detail::reverse_pointer_iterator<const_iterator>;
 
     static constexpr size_type npos = str::npos;
 
@@ -69,13 +69,16 @@ public:
         : m_view(ptr, traits_type::length(ptr))
     {}
 
-    basic_cstring_view(nullptr_t) = delete;
+    basic_cstring_view(decltype(nullptr)) = delete;
 
     template <typename Allocator>
     constexpr basic_cstring_view(const str::basic_string<T, Traits, Allocator>& s) noexcept
         : m_view(s.c_str(), s.size())
     {}
 
+    // The caller must guarantee that ptr is not null and ptr[count] == T(),
+    // so ptr + count is the null terminator. This is only checked by assert.
+    // For a range that is not null terminated, use basic_string_view.
     constexpr basic_cstring_view(const T* ptr, const size_type count) noexcept
         : m_view(ptr, count)
     {
@@ -115,7 +118,7 @@ public:
         return m_view[i];
     }
 
-    expected<const T&, err::code> at(size_type i) const noexcept
+    expected<const T&, error> at(size_type i) const noexcept
     {
         VX_RET_UNEXPECTED_ERR_IF(i >= m_view.size(), err::out_of_range);
         return operator[](i);
@@ -219,7 +222,7 @@ public:
     constexpr basic_cstring_view substr(const size_type off = 0) const
     {
         VX_ASSERT(off <= m_view.size());
-        return basic_cstring_view(unsafe, m_view.data() + off, m_view.size() - off);
+        return basic_cstring_view(m_view.data() + off, m_view.size() - off);
     }
 
     constexpr basic_string_view<T, Traits> view(const size_type off = 0, const size_type count = npos) const noexcept
@@ -234,6 +237,11 @@ public:
     constexpr int compare(const basic_string_view<T, Traits> right) const noexcept
     {
         return m_view.compare(right);
+    }
+
+    constexpr int compare(const basic_cstring_view right) const noexcept
+    {
+        return m_view.compare(right.m_view);
     }
 
     constexpr int compare(const T* const ptr) const noexcept

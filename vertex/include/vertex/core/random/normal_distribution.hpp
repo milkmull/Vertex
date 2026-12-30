@@ -4,6 +4,7 @@
 #include "vertex/core/limits.hpp"
 #include "vertex/core/math/log.hpp"
 #include "vertex/core/math/sqrt.hpp"
+#include "vertex/core/random/generate_canonical.hpp"
 #include "vertex/core/traits/is_floating_point.hpp"
 #include "vertex/core/traits/is_integral.hpp"
 #include "vertex/core/traits/is_unsigned.hpp"
