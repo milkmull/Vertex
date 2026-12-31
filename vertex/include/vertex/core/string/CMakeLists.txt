@@ -18,6 +18,7 @@ file(GLOB VX_CORE_STR_HEADER_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/_common/str_common.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/string_cast.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/transcode.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/string.hpp"
 
     # Configuration
     "${CMAKE_CURRENT_SOURCE_DIR}/_config/platform.hpp"
