@@ -52,7 +52,7 @@ struct is_char_of<O, C, traits::void_t<typename O::value_type>>
 
 // A view of a text argument, using the traits of the destination O.
 template <typename O>
-using text_view = basic_string_view<typename O::value_type, typename O::traits_type>;
+using text_view = basic_string_view<typename O::value_type>;
 
 template <typename O, typename S, VX_REQUIRES(traits::is_string_compatible<O, S>::value)>
 text_view<O> as_text(const S& s) noexcept

@@ -95,15 +95,6 @@ static void test_compare_cases()
     }
 }
 
-VX_TEST_CASE(compare_custom_traits)
-{
-    const str::basic_string_view<char, nocase_traits> v("HeLLo");
-    const str::basic_string_view<char, nocase_traits> w("hello");
-    VX_CHECK(str::equal(v, w) && str::compare(v, w) == 0);
-    VX_CHECK(str::equal(v, "HELLO") && str::compare("hellp", v) > 0);
-}
-
-
 //=============================================================================
 // trim and replace tables
 //=============================================================================
@@ -312,7 +303,7 @@ VX_TEST_CASE(modify_allocation_failures)
     // a failed replace must leave the string untouched
     small_string s;
     VX_CHECK(str::try_resize(s, 4) == err::none);
-    str::char_traits<char>::assign(s.data(), 4, 'a');
+    str::fill_n(s.data(), 4, 'a');
 
     VX_CHECK(str::replace(s, "a", "bb") == err::out_of_memory);
     VX_CHECK(str::equal(str::basic_string_view<char>(s.data(), s.size()), "aaaa"));
@@ -513,10 +504,6 @@ VX_TEST_CASE(utils_views_point_into_the_source)
     VX_CHECK(str::rstrip(s).data() == s.data());
     VX_CHECK(str::trim_prefix(s, "  ").data() == s.data() + 2);
     VX_CHECK(str::trim_suffix(s, "  ").data() == s.data());
-
-    const str::basic_string_view<char, nocase_traits> v("XxAxX");
-    VX_CHECK(str::equal(str::strip(v, "x"), "a"));
-    VX_CHECK(str::equal(str::trim_prefix(v, "xx"), "axx"));
 }
 
 } // namespace test

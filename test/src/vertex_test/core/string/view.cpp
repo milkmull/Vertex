@@ -181,16 +181,6 @@ VX_TEST_CASE(string_view_modifiers) { VX_TEST_FOR_ALL_CHARS(test_modifiers); }
 VX_TEST_CASE(string_view_substr_and_copy) { VX_TEST_FOR_ALL_CHARS(test_substr_and_copy); }
 VX_TEST_CASE(string_view_compare_overloads) { VX_TEST_FOR_ALL_CHARS(test_compare_overloads); }
 
-VX_TEST_CASE(string_view_custom_traits)
-{
-    const str::basic_string_view<char, nocase_traits> v("HeLLo");
-    VX_CHECK(v == "hello");
-    VX_CHECK(v.compare("HELLP") < 0);
-    VX_CHECK(v.find("ll") == 2);
-    VX_CHECK(v.rfind('L') == 3);
-    VX_CHECK(v.find_first_of("E") == 1);
-    VX_CHECK(v.find_first_not_of("h") == 1);
-}
 //=============================================================================
 // cstring_view
 //=============================================================================
@@ -312,11 +302,12 @@ VX_TEST_CASE(cstring_view_compare_and_find) { VX_TEST_FOR_ALL_CHARS(test_cstring
 // string traits
 //=============================================================================
 
-// A growable string that uses str::char_traits, so it mixes with the views.
+// A third party style growable string. It declares a traits_type like the
+// standard strings do, which is how it is recognized as string-like.
 struct owned_string
 {
     using value_type = char;
-    using traits_type = str::char_traits<char>;
+    using traits_type = std::char_traits<char>;
 
     std::string s;
 
@@ -347,7 +338,6 @@ struct bool_resize
 
 using view = str::basic_string_view<char>;
 using cview = str::basic_cstring_view<char>;
-using nview = str::basic_string_view<char, nocase_traits>;
 
 static_assert(traits::is_char_sequence<std::vector<char>>::value, "");
 static_assert(traits::is_char_sequence<std::array<char, 3>>::value, "");
@@ -379,8 +369,8 @@ static_assert(!traits::is_string_of<int, char>::value, "");
 
 static_assert(traits::is_string_compatible<view, cview>::value, "");
 static_assert(traits::is_string_compatible<std::string, std::string_view>::value, "");
-static_assert(!traits::is_string_compatible<std::string, view>::value, ""); // traits differ
-static_assert(!traits::is_string_compatible<view, nview>::value, "");
+static_assert(traits::is_string_compatible<std::string, view>::value, "");
+static_assert(!traits::is_string_compatible<std::wstring, view>::value, "");
 static_assert(traits::is_string_compatible_operator<view, cview>::value, "");
 static_assert(!traits::is_string_compatible_operator<view, view>::value, "");
 

@@ -3,7 +3,6 @@
 #include "vertex/core/requires.hpp"
 #include "vertex/core/string/_common/str_access.hpp"
 #include "vertex/core/string/_common/str_common.hpp"
-#include "vertex/core/string/char_traits.hpp"
 #include "vertex/core/string/character.hpp"
 #include "vertex/core/string/cstring.hpp"
 #include "vertex/core/string/search.hpp"
@@ -425,8 +424,8 @@ void to_title(S& s) noexcept
 
 namespace detail {
 
-template <typename Tr, bool Left, bool Right, typename C = typename Tr::char_type>
-constexpr basic_string_view<C, Tr> strip_space(const C* s, const size_type size) noexcept
+template <bool Left, bool Right, typename C>
+constexpr basic_string_view<C> strip_space(const C* s, const size_type size) noexcept
 {
     size_type start = 0;
     size_type end = size;
@@ -441,32 +440,32 @@ constexpr basic_string_view<C, Tr> strip_space(const C* s, const size_type size)
     return { s + start, end - start };
 }
 
-template <typename Tr, bool Left, bool Right, typename C = typename Tr::char_type>
-constexpr basic_string_view<C, Tr> strip_set(const C* s, const size_type size, const C* v, const size_type vn) noexcept
+template <bool Left, bool Right, typename C>
+constexpr basic_string_view<C> strip_set(const C* s, const size_type size, const C* v, const size_type vn) noexcept
 {
     size_type start = 0;
     size_type end = size;
-    while (Left && start < end && contains_char<Tr>(v, vn, s[start]))
+    while (Left && start < end && contains_char(v, vn, s[start]))
     {
         ++start;
     }
-    while (Right && end > start && contains_char<Tr>(v, vn, s[end - 1]))
+    while (Right && end > start && contains_char(v, vn, s[end - 1]))
     {
         --end;
     }
     return { s + start, end - start };
 }
 
-template <typename Tr, typename C = typename Tr::char_type>
-constexpr basic_string_view<C, Tr> trim_prefix(const C* s, const size_type n, const C* v, const size_type vn) noexcept
+template <typename C>
+constexpr basic_string_view<C> trim_prefix(const C* s, const size_type n, const C* v, const size_type vn) noexcept
 {
-    return starts_with<Tr>(s, n, v, vn) ? basic_string_view<C, Tr>(s + vn, n - vn) : basic_string_view<C, Tr>(s, n);
+    return starts_with(s, n, v, vn) ? basic_string_view<C>(s + vn, n - vn) : basic_string_view<C>(s, n);
 }
 
-template <typename Tr, typename C = typename Tr::char_type>
-constexpr basic_string_view<C, Tr> trim_suffix(const C* s, const size_type n, const C* v, const size_type vn) noexcept
+template <typename C>
+constexpr basic_string_view<C> trim_suffix(const C* s, const size_type n, const C* v, const size_type vn) noexcept
 {
-    return basic_string_view<C, Tr>(s, ends_with<Tr>(s, n, v, vn) ? n - vn : n);
+    return basic_string_view<C>(s, ends_with(s, n, v, vn) ? n - vn : n);
 }
 
 } // namespace detail
@@ -478,7 +477,7 @@ constexpr basic_string_view<C, Tr> trim_suffix(const C* s, const size_type n, co
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr basic_string_view<C> strip(const C* s, const size_type size) noexcept
 {
-    return detail::strip_space<char_traits<C>, true, true>(s, size);
+    return detail::strip_space<true, true>(s, size);
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
@@ -488,15 +487,15 @@ constexpr basic_string_view<C> strip(const C* s) noexcept
 }
 
 template <typename S, VX_REQUIRES(traits::is_string_like<S>::value)>
-constexpr basic_string_view<typename S::value_type, typename S::traits_type> strip(const S& s) noexcept
+constexpr basic_string_view<typename S::value_type> strip(const S& s) noexcept
 {
-    return detail::strip_space<typename S::traits_type, true, true>(s.data(), s.size());
+    return detail::strip_space<true, true>(s.data(), s.size());
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr basic_string_view<C> strip(const C* s, const size_type size, const C* v, const size_type v_size) noexcept
 {
-    return detail::strip_set<char_traits<C>, true, true>(s, size, v, v_size);
+    return detail::strip_set<true, true>(s, size, v, v_size);
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
@@ -506,21 +505,21 @@ constexpr basic_string_view<C> strip(const C* s, const C* v) noexcept
 }
 
 template <typename S1, typename S2, VX_REQUIRES(traits::is_string_compatible<S1, S2>::value)>
-constexpr basic_string_view<typename S1::value_type, typename S1::traits_type> strip(const S1& s, const S2& v) noexcept
+constexpr basic_string_view<typename S1::value_type> strip(const S1& s, const S2& v) noexcept
 {
-    return detail::strip_set<typename S1::traits_type, true, true>(s.data(), s.size(), v.data(), v.size());
+    return detail::strip_set<true, true>(s.data(), s.size(), v.data(), v.size());
 }
 
 template <typename S, typename C, VX_REQUIRES(traits::is_string_of<S, C>::value)>
-constexpr basic_string_view<C, typename S::traits_type> strip(const S& s, const C* v) noexcept
+constexpr basic_string_view<C> strip(const S& s, const C* v) noexcept
 {
-    return detail::strip_set<typename S::traits_type, true, true>(s.data(), s.size(), v, length(v));
+    return detail::strip_set<true, true>(s.data(), s.size(), v, length(v));
 }
 
 template <typename S, typename C, VX_REQUIRES(traits::is_string_of<S, C>::value)>
-constexpr basic_string_view<C, typename S::traits_type> strip(const C* s, const S& v) noexcept
+constexpr basic_string_view<C> strip(const C* s, const S& v) noexcept
 {
-    return detail::strip_set<typename S::traits_type, true, true>(s, length(s), v.data(), v.size());
+    return detail::strip_set<true, true>(s, length(s), v.data(), v.size());
 }
 
 //=========================================================================
@@ -530,7 +529,7 @@ constexpr basic_string_view<C, typename S::traits_type> strip(const C* s, const 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr basic_string_view<C> lstrip(const C* s, const size_type size) noexcept
 {
-    return detail::strip_space<char_traits<C>, true, false>(s, size);
+    return detail::strip_space<true, false>(s, size);
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
@@ -540,15 +539,15 @@ constexpr basic_string_view<C> lstrip(const C* s) noexcept
 }
 
 template <typename S, VX_REQUIRES(traits::is_string_like<S>::value)>
-constexpr basic_string_view<typename S::value_type, typename S::traits_type> lstrip(const S& s) noexcept
+constexpr basic_string_view<typename S::value_type> lstrip(const S& s) noexcept
 {
-    return detail::strip_space<typename S::traits_type, true, false>(s.data(), s.size());
+    return detail::strip_space<true, false>(s.data(), s.size());
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr basic_string_view<C> lstrip(const C* s, const size_type size, const C* v, const size_type v_size) noexcept
 {
-    return detail::strip_set<char_traits<C>, true, false>(s, size, v, v_size);
+    return detail::strip_set<true, false>(s, size, v, v_size);
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
@@ -558,21 +557,21 @@ constexpr basic_string_view<C> lstrip(const C* s, const C* v) noexcept
 }
 
 template <typename S1, typename S2, VX_REQUIRES(traits::is_string_compatible<S1, S2>::value)>
-constexpr basic_string_view<typename S1::value_type, typename S1::traits_type> lstrip(const S1& s, const S2& v) noexcept
+constexpr basic_string_view<typename S1::value_type> lstrip(const S1& s, const S2& v) noexcept
 {
-    return detail::strip_set<typename S1::traits_type, true, false>(s.data(), s.size(), v.data(), v.size());
+    return detail::strip_set<true, false>(s.data(), s.size(), v.data(), v.size());
 }
 
 template <typename S, typename C, VX_REQUIRES(traits::is_string_of<S, C>::value)>
-constexpr basic_string_view<C, typename S::traits_type> lstrip(const S& s, const C* v) noexcept
+constexpr basic_string_view<C> lstrip(const S& s, const C* v) noexcept
 {
-    return detail::strip_set<typename S::traits_type, true, false>(s.data(), s.size(), v, length(v));
+    return detail::strip_set<true, false>(s.data(), s.size(), v, length(v));
 }
 
 template <typename S, typename C, VX_REQUIRES(traits::is_string_of<S, C>::value)>
-constexpr basic_string_view<C, typename S::traits_type> lstrip(const C* s, const S& v) noexcept
+constexpr basic_string_view<C> lstrip(const C* s, const S& v) noexcept
 {
-    return detail::strip_set<typename S::traits_type, true, false>(s, length(s), v.data(), v.size());
+    return detail::strip_set<true, false>(s, length(s), v.data(), v.size());
 }
 
 //=========================================================================
@@ -582,7 +581,7 @@ constexpr basic_string_view<C, typename S::traits_type> lstrip(const C* s, const
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr basic_string_view<C> rstrip(const C* s, const size_type size) noexcept
 {
-    return detail::strip_space<char_traits<C>, false, true>(s, size);
+    return detail::strip_space<false, true>(s, size);
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
@@ -592,15 +591,15 @@ constexpr basic_string_view<C> rstrip(const C* s) noexcept
 }
 
 template <typename S, VX_REQUIRES(traits::is_string_like<S>::value)>
-constexpr basic_string_view<typename S::value_type, typename S::traits_type> rstrip(const S& s) noexcept
+constexpr basic_string_view<typename S::value_type> rstrip(const S& s) noexcept
 {
-    return detail::strip_space<typename S::traits_type, false, true>(s.data(), s.size());
+    return detail::strip_space<false, true>(s.data(), s.size());
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr basic_string_view<C> rstrip(const C* s, const size_type size, const C* v, const size_type v_size) noexcept
 {
-    return detail::strip_set<char_traits<C>, false, true>(s, size, v, v_size);
+    return detail::strip_set<false, true>(s, size, v, v_size);
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
@@ -610,21 +609,21 @@ constexpr basic_string_view<C> rstrip(const C* s, const C* v) noexcept
 }
 
 template <typename S1, typename S2, VX_REQUIRES(traits::is_string_compatible<S1, S2>::value)>
-constexpr basic_string_view<typename S1::value_type, typename S1::traits_type> rstrip(const S1& s, const S2& v) noexcept
+constexpr basic_string_view<typename S1::value_type> rstrip(const S1& s, const S2& v) noexcept
 {
-    return detail::strip_set<typename S1::traits_type, false, true>(s.data(), s.size(), v.data(), v.size());
+    return detail::strip_set<false, true>(s.data(), s.size(), v.data(), v.size());
 }
 
 template <typename S, typename C, VX_REQUIRES(traits::is_string_of<S, C>::value)>
-constexpr basic_string_view<C, typename S::traits_type> rstrip(const S& s, const C* v) noexcept
+constexpr basic_string_view<C> rstrip(const S& s, const C* v) noexcept
 {
-    return detail::strip_set<typename S::traits_type, false, true>(s.data(), s.size(), v, length(v));
+    return detail::strip_set<false, true>(s.data(), s.size(), v, length(v));
 }
 
 template <typename S, typename C, VX_REQUIRES(traits::is_string_of<S, C>::value)>
-constexpr basic_string_view<C, typename S::traits_type> rstrip(const C* s, const S& v) noexcept
+constexpr basic_string_view<C> rstrip(const C* s, const S& v) noexcept
 {
-    return detail::strip_set<typename S::traits_type, false, true>(s, length(s), v.data(), v.size());
+    return detail::strip_set<false, true>(s, length(s), v.data(), v.size());
 }
 
 //=========================================================================
@@ -634,7 +633,7 @@ constexpr basic_string_view<C, typename S::traits_type> rstrip(const C* s, const
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr basic_string_view<C> trim_prefix(const C* s, const size_type size, const C* v, const size_type v_size) noexcept
 {
-    return detail::trim_prefix<char_traits<C>>(s, size, v, v_size);
+    return detail::trim_prefix(s, size, v, v_size);
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
@@ -644,21 +643,21 @@ constexpr basic_string_view<C> trim_prefix(const C* s, const C* v) noexcept
 }
 
 template <typename S1, typename S2, VX_REQUIRES(traits::is_string_compatible<S1, S2>::value)>
-constexpr basic_string_view<typename S1::value_type, typename S1::traits_type> trim_prefix(const S1& s, const S2& v) noexcept
+constexpr basic_string_view<typename S1::value_type> trim_prefix(const S1& s, const S2& v) noexcept
 {
-    return detail::trim_prefix<typename S1::traits_type>(s.data(), s.size(), v.data(), v.size());
+    return detail::trim_prefix(s.data(), s.size(), v.data(), v.size());
 }
 
 template <typename S, typename C, VX_REQUIRES(traits::is_string_of<S, C>::value)>
-constexpr basic_string_view<C, typename S::traits_type> trim_prefix(const S& s, const C* v) noexcept
+constexpr basic_string_view<C> trim_prefix(const S& s, const C* v) noexcept
 {
-    return detail::trim_prefix<typename S::traits_type>(s.data(), s.size(), v, length(v));
+    return detail::trim_prefix(s.data(), s.size(), v, length(v));
 }
 
 template <typename S, typename C, VX_REQUIRES(traits::is_string_of<S, C>::value)>
-constexpr basic_string_view<C, typename S::traits_type> trim_prefix(const C* s, const S& v) noexcept
+constexpr basic_string_view<C> trim_prefix(const C* s, const S& v) noexcept
 {
-    return detail::trim_prefix<typename S::traits_type>(s, length(s), v.data(), v.size());
+    return detail::trim_prefix(s, length(s), v.data(), v.size());
 }
 
 //=========================================================================
@@ -668,7 +667,7 @@ constexpr basic_string_view<C, typename S::traits_type> trim_prefix(const C* s, 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr basic_string_view<C> trim_suffix(const C* s, const size_type size, const C* v, const size_type v_size) noexcept
 {
-    return detail::trim_suffix<char_traits<C>>(s, size, v, v_size);
+    return detail::trim_suffix(s, size, v, v_size);
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
@@ -678,21 +677,21 @@ constexpr basic_string_view<C> trim_suffix(const C* s, const C* v) noexcept
 }
 
 template <typename S1, typename S2, VX_REQUIRES(traits::is_string_compatible<S1, S2>::value)>
-constexpr basic_string_view<typename S1::value_type, typename S1::traits_type> trim_suffix(const S1& s, const S2& v) noexcept
+constexpr basic_string_view<typename S1::value_type> trim_suffix(const S1& s, const S2& v) noexcept
 {
-    return detail::trim_suffix<typename S1::traits_type>(s.data(), s.size(), v.data(), v.size());
+    return detail::trim_suffix(s.data(), s.size(), v.data(), v.size());
 }
 
 template <typename S, typename C, VX_REQUIRES(traits::is_string_of<S, C>::value)>
-constexpr basic_string_view<C, typename S::traits_type> trim_suffix(const S& s, const C* v) noexcept
+constexpr basic_string_view<C> trim_suffix(const S& s, const C* v) noexcept
 {
-    return detail::trim_suffix<typename S::traits_type>(s.data(), s.size(), v, length(v));
+    return detail::trim_suffix(s.data(), s.size(), v, length(v));
 }
 
 template <typename S, typename C, VX_REQUIRES(traits::is_string_of<S, C>::value)>
-constexpr basic_string_view<C, typename S::traits_type> trim_suffix(const C* s, const S& v) noexcept
+constexpr basic_string_view<C> trim_suffix(const C* s, const S& v) noexcept
 {
-    return detail::trim_suffix<typename S::traits_type>(s, length(s), v.data(), v.size());
+    return detail::trim_suffix(s, length(s), v.data(), v.size());
 }
 
 } // namespace str

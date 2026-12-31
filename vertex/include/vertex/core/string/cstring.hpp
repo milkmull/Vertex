@@ -504,13 +504,16 @@ struct char_ordinal<C, 1>
 } // namespace detail
 
 //=========================================================================
-// ranged compare
+// range helpers used by the string types
 //=========================================================================
-// Lexicographic compare of two ranges. Nulls are ordinary characters and
-// char is ordered as unsigned char.
+// Unlike the functions above these accept a count of zero with null pointers,
+// treat nulls as ordinary characters, and work in constant evaluation.
 
-template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
-constexpr int compare(const C* a, const size_type a_size, const C* b, const size_type b_size) noexcept
+namespace detail {
+
+// Lexicographic compare of two ranges. char is ordered as unsigned char.
+template <typename C>
+constexpr int compare_chars(const C* a, const size_type a_size, const C* b, const size_type b_size) noexcept
 {
     const size_type n = a_size < b_size ? a_size : b_size;
 
@@ -537,11 +540,76 @@ constexpr int compare(const C* a, const size_type a_size, const C* b, const size
     {
         if (a[i] != b[i])
         {
-            return detail::char_ordinal<C>::get(a[i]) < detail::char_ordinal<C>::get(b[i]) ? -1 : 1;
+            return char_ordinal<C>::get(a[i]) < char_ordinal<C>::get(b[i]) ? -1 : 1;
         }
     }
 
     return (a_size < b_size) ? -1 : (a_size > b_size);
+}
+
+// The ranges must not overlap.
+template <typename C>
+constexpr C* copy_chars(C* dst, const C* src, const size_type count) noexcept
+{
+    if (count)
+    {
+        str::copy_n(dst, src, count);
+    }
+    return dst;
+}
+
+// The ranges may overlap.
+template <typename C>
+constexpr C* move_chars(C* dst, const C* src, const size_type count) noexcept
+{
+    if (VX_IS_CONSTANT_EVALUATED())
+    {
+        bool backward = false;
+        for (size_type i = 1; i < count; ++i)
+        {
+            backward = backward || (dst == src + i);
+        }
+        for (size_type i = 0; i < count; ++i)
+        {
+            const size_type j = backward ? count - 1 - i : i;
+            dst[j] = src[j];
+        }
+    }
+    else
+    {
+        mem::move(dst, src, count * sizeof(C));
+    }
+    return dst;
+}
+
+template <typename C>
+constexpr C* fill_chars(C* dst, const size_type count, const C c) noexcept
+{
+    if (count)
+    {
+        str::fill_n(dst, count, c);
+    }
+    return dst;
+}
+
+template <typename C>
+constexpr const C* find_char_in(const C* s, const size_type count, const C c) noexcept
+{
+    return count ? str::find_n(s, count, c) : nullptr;
+}
+
+} // namespace detail
+
+//=========================================================================
+// ranged compare
+//=========================================================================
+// Lexicographic compare of two ranges. Nulls are ordinary characters and
+// char is ordered as unsigned char.
+
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr int compare(const C* a, const size_type a_size, const C* b, const size_type b_size) noexcept
+{
+    return detail::compare_chars(a, a_size, b, b_size);
 }
 
 } // namespace str

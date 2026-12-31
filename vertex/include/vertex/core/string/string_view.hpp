@@ -20,7 +20,7 @@
 namespace vx {
 namespace str {
 
-template <typename T, typename Traits>
+template <typename T>
 class basic_string_view
 {
     static_assert((traits::is_char<T>::value), "T must be character type");
@@ -35,7 +35,6 @@ public:
     // member types
     //=========================================================================
 
-    using traits_type = Traits;
     using value_type = T;
     using pointer = const T*;
     using const_pointer = const T*;
@@ -68,7 +67,7 @@ public:
     {}
 
     constexpr basic_string_view(const T* ptr) noexcept
-        : m_data(ptr), m_size(traits_type::length(ptr))
+        : m_data(ptr), m_size(str::length(ptr))
     {}
 
     basic_string_view(decltype(nullptr)) = delete;
@@ -299,7 +298,7 @@ public:
         }
 
         count = detail::clamp_suffix_size(m_size, off, count);
-        traits_type::copy(ptr, m_data + off, count);
+        detail::copy_chars(ptr, m_data + off, count);
         return count;
     }
 
@@ -325,7 +324,7 @@ public:
 
     constexpr int compare(const basic_string_view right) const noexcept
     {
-        return detail::compare<traits_type>(m_data, m_size, right.m_data, right.m_size);
+        return detail::compare_chars(m_data, m_size, right.m_data, right.m_size);
     }
 
     constexpr int compare(const size_type off, const size_type nx, const basic_string_view right) const
@@ -359,122 +358,122 @@ public:
 
     constexpr size_type find(const basic_string_view right, const size_type off = 0) const noexcept
     {
-        return detail::find<traits_type>(m_data, m_size, off, right.m_data, right.m_size);
+        return detail::find(m_data, m_size, off, right.m_data, right.m_size);
     }
 
     constexpr size_type find(const T c, const size_type off = 0) const noexcept
     {
-        return detail::find_ch<traits_type>(m_data, m_size, off, c);
+        return detail::find_ch(m_data, m_size, off, c);
     }
 
     constexpr size_type find(const T* const ptr, const size_type off, const size_type count) const noexcept
     {
-        return detail::find<traits_type>(m_data, m_size, off, ptr, count);
+        return detail::find(m_data, m_size, off, ptr, count);
     }
 
     constexpr size_type find(const T* const ptr, const size_type off = 0) const noexcept
     {
-        return detail::find<traits_type>(m_data, m_size, off, ptr, traits_type::length(ptr));
+        return detail::find(m_data, m_size, off, ptr, str::length(ptr));
     }
 
     constexpr size_type rfind(const basic_string_view right, const size_type off = npos) const noexcept
     {
-        return detail::rfind<traits_type>(m_data, m_size, off, right.m_data, right.m_size);
+        return detail::rfind(m_data, m_size, off, right.m_data, right.m_size);
     }
 
     constexpr size_type rfind(const T c, const size_type off = npos) const noexcept
     {
-        return detail::rfind_ch<traits_type>(m_data, m_size, off, c);
+        return detail::rfind_ch(m_data, m_size, off, c);
     }
 
     constexpr size_type rfind(const T* const ptr, const size_type off, const size_type count) const noexcept
     {
-        return detail::rfind<traits_type>(m_data, m_size, off, ptr, count);
+        return detail::rfind(m_data, m_size, off, ptr, count);
     }
 
     constexpr size_type rfind(const T* const ptr, const size_type off = npos) const noexcept
     {
-        return detail::rfind<traits_type>(m_data, m_size, off, ptr, traits_type::length(ptr));
+        return detail::rfind(m_data, m_size, off, ptr, str::length(ptr));
     }
 
     constexpr size_type find_first_of(const basic_string_view right, const size_type off = 0) const noexcept
     {
-        return detail::find_first_of<traits_type>(m_data, m_size, off, right.m_data, right.m_size);
+        return detail::find_first_of(m_data, m_size, off, right.m_data, right.m_size);
     }
 
     constexpr size_type find_first_of(const T c, const size_type off = 0) const noexcept
     {
-        return detail::find_ch<traits_type>(m_data, m_size, off, c);
+        return detail::find_ch(m_data, m_size, off, c);
     }
 
     constexpr size_type find_first_of(const T* const ptr, const size_type off, const size_type count) const noexcept
     {
-        return detail::find_first_of<traits_type>(m_data, m_size, off, ptr, count);
+        return detail::find_first_of(m_data, m_size, off, ptr, count);
     }
 
     constexpr size_type find_first_of(const T* const ptr, const size_type off = 0) const noexcept
     {
-        return detail::find_first_of<traits_type>(m_data, m_size, off, ptr, traits_type::length(ptr));
+        return detail::find_first_of(m_data, m_size, off, ptr, str::length(ptr));
     }
 
     constexpr size_type find_last_of(const basic_string_view right, const size_type off = npos) const noexcept
     {
-        return detail::find_last_of<traits_type>(m_data, m_size, off, right.m_data, right.m_size);
+        return detail::find_last_of(m_data, m_size, off, right.m_data, right.m_size);
     }
 
     constexpr size_type find_last_of(const T c, const size_type off = npos) const noexcept
     {
-        return detail::rfind_ch<traits_type>(m_data, m_size, off, c);
+        return detail::rfind_ch(m_data, m_size, off, c);
     }
 
     constexpr size_type find_last_of(const T* const ptr, const size_type off, const size_type count) const noexcept
     {
-        return detail::find_last_of<traits_type>(m_data, m_size, off, ptr, count);
+        return detail::find_last_of(m_data, m_size, off, ptr, count);
     }
 
     constexpr size_type find_last_of(const T* const ptr, const size_type off = npos) const noexcept
     {
-        return detail::find_last_of<traits_type>(m_data, m_size, off, ptr, traits_type::length(ptr));
+        return detail::find_last_of(m_data, m_size, off, ptr, str::length(ptr));
     }
 
     constexpr size_type find_first_not_of(const basic_string_view right, const size_type off = 0) const noexcept
     {
-        return detail::find_first_not_of<traits_type>(m_data, m_size, off, right.m_data, right.m_size);
+        return detail::find_first_not_of(m_data, m_size, off, right.m_data, right.m_size);
     }
 
     constexpr size_type find_first_not_of(const T c, const size_type off = 0) const noexcept
     {
-        return detail::find_not_ch<traits_type>(m_data, m_size, off, c);
+        return detail::find_not_ch(m_data, m_size, off, c);
     }
 
     constexpr size_type find_first_not_of(const T* const ptr, const size_type off, const size_type count) const noexcept
     {
-        return detail::find_first_not_of<traits_type>(m_data, m_size, off, ptr, count);
+        return detail::find_first_not_of(m_data, m_size, off, ptr, count);
     }
 
     constexpr size_type find_first_not_of(const T* const ptr, const size_type off = 0) const noexcept
     {
-        return detail::find_first_not_of<traits_type>(m_data, m_size, off, ptr, traits_type::length(ptr));
+        return detail::find_first_not_of(m_data, m_size, off, ptr, str::length(ptr));
     }
 
     constexpr size_type find_last_not_of(const basic_string_view right, const size_type off = npos) const noexcept
     {
-        return detail::find_last_not_of<traits_type>(m_data, m_size, off, right.m_data, right.m_size);
+        return detail::find_last_not_of(m_data, m_size, off, right.m_data, right.m_size);
     }
 
     constexpr size_type find_last_not_of(const T c, const size_type off = npos) const noexcept
     {
-        return detail::rfind_not_ch<traits_type>(m_data, m_size, off, c);
+        return detail::rfind_not_ch(m_data, m_size, off, c);
     }
 
     constexpr size_type find_last_not_of(const T* const ptr, const size_type off, const size_type count) const noexcept
     {
-        return detail::find_last_not_of<traits_type>(m_data, m_size, off, ptr, count);
+        return detail::find_last_not_of(m_data, m_size, off, ptr, count);
     }
 
     constexpr size_type find_last_not_of(const T* const ptr, const size_type off = npos) const noexcept
     {
-        return detail::find_last_not_of<traits_type>(m_data, m_size, off, ptr, traits_type::length(ptr));
+        return detail::find_last_not_of(m_data, m_size, off, ptr, str::length(ptr));
     }
 
 private:
@@ -487,55 +486,52 @@ private:
 // comparison operators
 //=========================================================================
 
-template <typename T, typename Traits>
+template <typename T>
 constexpr bool operator==(
-    const basic_string_view<T, Traits> lhs,
-    const basic_string_view<T, Traits> rhs) noexcept
+    const basic_string_view<T> lhs,
+    const basic_string_view<T> rhs) noexcept
 {
-    using traits_type = typename basic_string_view<T, Traits>::traits_type;
-    return detail::equal<traits_type>(lhs.data(), lhs.size(), rhs.data(), rhs.size());
+    return detail::equal(lhs.data(), lhs.size(), rhs.data(), rhs.size());
 }
 
-template <typename T, typename Traits, int = 1>
+template <typename T, int = 1>
 constexpr bool operator==(
-    const basic_string_view<T, Traits> lhs,
-    const typename traits::type_identity<basic_string_view<T, Traits>>::type rhs) noexcept
+    const basic_string_view<T> lhs,
+    const typename traits::type_identity<basic_string_view<T>>::type rhs) noexcept
 {
-    using traits_type = typename basic_string_view<T, Traits>::traits_type;
-    return detail::equal<traits_type>(lhs.data(), lhs.size(), rhs.data(), rhs.size());
+    return detail::equal(lhs.data(), lhs.size(), rhs.data(), rhs.size());
 }
 
-template <typename T, typename Traits, int = 2>
+template <typename T, int = 2>
 constexpr bool operator==(
-    const typename traits::type_identity<basic_string_view<T, Traits>>::type lhs,
-    const basic_string_view<T, Traits> rhs) noexcept
+    const typename traits::type_identity<basic_string_view<T>>::type lhs,
+    const basic_string_view<T> rhs) noexcept
 {
-    using traits_type = typename basic_string_view<T, Traits>::traits_type;
-    return detail::equal<traits_type>(lhs.data(), lhs.size(), rhs.data(), rhs.size());
+    return detail::equal(lhs.data(), lhs.size(), rhs.data(), rhs.size());
 }
 
 //=========================================================================
 
-template <typename T, typename Traits>
+template <typename T>
 constexpr bool operator!=(
-    basic_string_view<T, Traits> lhs,
-    basic_string_view<T, Traits> rhs) noexcept
+    basic_string_view<T> lhs,
+    basic_string_view<T> rhs) noexcept
 {
     return !(lhs == rhs);
 }
 
-template <typename T, typename Traits, int = 1>
+template <typename T, int = 1>
 constexpr bool operator!=(
-    basic_string_view<T, Traits> lhs,
-    typename traits::type_identity<basic_string_view<T, Traits>>::type rhs) noexcept
+    basic_string_view<T> lhs,
+    typename traits::type_identity<basic_string_view<T>>::type rhs) noexcept
 {
     return !(lhs == rhs);
 }
 
-template <typename T, typename Traits, int = 2>
+template <typename T, int = 2>
 constexpr bool operator!=(
-    typename traits::type_identity<basic_string_view<T, Traits>>::type lhs,
-    basic_string_view<T, Traits> rhs) noexcept
+    typename traits::type_identity<basic_string_view<T>>::type lhs,
+    basic_string_view<T> rhs) noexcept
 {
     return !(lhs == rhs);
 }
@@ -543,104 +539,104 @@ constexpr bool operator!=(
 //=========================================================================
 
 
-template <typename T, typename Traits>
+template <typename T>
 constexpr bool operator<(
-    basic_string_view<T, Traits> lhs,
-    basic_string_view<T, Traits> rhs) noexcept
+    basic_string_view<T> lhs,
+    basic_string_view<T> rhs) noexcept
 {
     return lhs.compare(rhs) < 0;
 }
 
-template <typename T, typename Traits, int = 1>
+template <typename T, int = 1>
 constexpr bool operator<(
-    basic_string_view<T, Traits> lhs,
-    typename traits::type_identity<basic_string_view<T, Traits>>::type rhs) noexcept
+    basic_string_view<T> lhs,
+    typename traits::type_identity<basic_string_view<T>>::type rhs) noexcept
 {
     return lhs.compare(rhs) < 0;
 }
 
-template <typename T, typename Traits, int = 2>
+template <typename T, int = 2>
 constexpr bool operator<(
-    typename traits::type_identity<basic_string_view<T, Traits>>::type lhs,
-    basic_string_view<T, Traits> rhs) noexcept
+    typename traits::type_identity<basic_string_view<T>>::type lhs,
+    basic_string_view<T> rhs) noexcept
 {
     return lhs.compare(rhs) < 0;
 }
 
 //=========================================================================
 
-template <typename T, typename Traits>
+template <typename T>
 constexpr bool operator>(
-    basic_string_view<T, Traits> lhs,
-    basic_string_view<T, Traits> rhs) noexcept
+    basic_string_view<T> lhs,
+    basic_string_view<T> rhs) noexcept
 {
     return rhs < lhs;
 }
 
-template <typename T, typename Traits, int = 1>
+template <typename T, int = 1>
 constexpr bool operator>(
-    basic_string_view<T, Traits> lhs,
-    typename traits::type_identity<basic_string_view<T, Traits>>::type rhs) noexcept
+    basic_string_view<T> lhs,
+    typename traits::type_identity<basic_string_view<T>>::type rhs) noexcept
 {
     return rhs < lhs;
 }
 
-template <typename T, typename Traits, int = 2>
+template <typename T, int = 2>
 constexpr bool operator>(
-    typename traits::type_identity<basic_string_view<T, Traits>>::type lhs,
-    basic_string_view<T, Traits> rhs) noexcept
+    typename traits::type_identity<basic_string_view<T>>::type lhs,
+    basic_string_view<T> rhs) noexcept
 {
     return rhs < lhs;
 }
 
 //=========================================================================
 
-template <typename T, typename Traits>
+template <typename T>
 constexpr bool operator<=(
-    basic_string_view<T, Traits> lhs,
-    basic_string_view<T, Traits> rhs) noexcept
+    basic_string_view<T> lhs,
+    basic_string_view<T> rhs) noexcept
 {
     return !(rhs < lhs);
 }
 
-template <typename T, typename Traits, int = 1>
+template <typename T, int = 1>
 constexpr bool operator<=(
-    basic_string_view<T, Traits> lhs,
-    typename traits::type_identity<basic_string_view<T, Traits>>::type rhs) noexcept
+    basic_string_view<T> lhs,
+    typename traits::type_identity<basic_string_view<T>>::type rhs) noexcept
 {
     return !(rhs < lhs);
 }
 
-template <typename T, typename Traits, int = 2>
+template <typename T, int = 2>
 constexpr bool operator<=(
-    typename traits::type_identity<basic_string_view<T, Traits>>::type lhs,
-    basic_string_view<T, Traits> rhs) noexcept
+    typename traits::type_identity<basic_string_view<T>>::type lhs,
+    basic_string_view<T> rhs) noexcept
 {
     return !(rhs < lhs);
 }
 
 //=========================================================================
 
-template <typename T, typename Traits>
+template <typename T>
 constexpr bool operator>=(
-    basic_string_view<T, Traits> lhs,
-    basic_string_view<T, Traits> rhs) noexcept
+    basic_string_view<T> lhs,
+    basic_string_view<T> rhs) noexcept
 {
     return !(lhs < rhs);
 }
 
-template <typename T, typename Traits, int = 1>
+template <typename T, int = 1>
 constexpr bool operator>=(
-    basic_string_view<T, Traits> lhs,
-    typename traits::type_identity<basic_string_view<T, Traits>>::type rhs) noexcept
+    basic_string_view<T> lhs,
+    typename traits::type_identity<basic_string_view<T>>::type rhs) noexcept
 {
     return !(lhs < rhs);
 }
 
-template <typename T, typename Traits, int = 2>
+template <typename T, int = 2>
 constexpr bool operator>=(
-    typename traits::type_identity<basic_string_view<T, Traits>>::type lhs,
-    basic_string_view<T, Traits> rhs) noexcept
+    typename traits::type_identity<basic_string_view<T>>::type lhs,
+    basic_string_view<T> rhs) noexcept
 {
     return !(lhs < rhs);
 }

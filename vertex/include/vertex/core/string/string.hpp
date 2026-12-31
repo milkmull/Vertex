@@ -15,7 +15,7 @@
 #include "vertex/core/memory/default_allocator.hpp"
 #include "vertex/core/string/_common/str_bounds.hpp"
 #include "vertex/core/string/_common/str_common.hpp"
-#include "vertex/core/string/char_traits.hpp"
+#include "vertex/core/string/cstring.hpp"
 #include "vertex/core/string/cstring_view.hpp"
 #include "vertex/core/string/search.hpp"
 #include "vertex/core/string/string_compare.hpp"
@@ -32,7 +32,7 @@
 namespace vx {
 namespace str {
 
-template <typename T, typename Traits, typename Allocator>
+template <typename T, typename Allocator>
 class basic_string
 {
     //=========================================================================
@@ -53,7 +53,7 @@ private:
     };
 
     template <typename Allocator2>
-    struct is_compatible_string<basic_string<T, Traits, Allocator2>> : traits::true_type
+    struct is_compatible_string<basic_string<T, Allocator2>> : traits::true_type
     {};
 
     using data_type = vx::detail::dynamic_array_data<T, str::size_type>;
@@ -71,7 +71,6 @@ private:
 
 public:
 
-    using traits_type = Traits;
 
     using allocator_type = Allocator;
     // Grows by 1.5x, but the first heap block is never tiny. Starting at 1 costs
@@ -138,7 +137,7 @@ private:
     {
         for (; first != last; ++first, ++dst)
         {
-            traits_type::assign(*dst, *first);
+            *dst = *first;
         }
     }
 
@@ -235,24 +234,24 @@ private:
 
         if constexpr (M == construct_method::from_char_count)
         {
-            traits_type::assign(ptr, count, vx::forward<Args>(args)...);
-            traits_type::assign(ptr[count], T());
+            detail::fill_chars(ptr, count, vx::forward<Args>(args)...);
+            ptr[count] = T();
         }
         else if constexpr (M == construct_method::from_pointer)
         {
-            traits_type::copy(ptr, vx::forward<Args>(args)..., count);
-            traits_type::assign(ptr[count], T());
+            detail::copy_chars(ptr, vx::forward<Args>(args)..., count);
+            ptr[count] = T();
         }
         else if constexpr (M == construct_method::from_string)
         {
-            traits_type::copy(ptr, vx::forward<Args>(args)..., alloc_count);
+            detail::copy_chars(ptr, vx::forward<Args>(args)..., alloc_count);
         }
         else // VX_IF_CONSTEXPR(M == construct_method::from_iterator_range)
         {
             static_assert(M == construct_method::from_iterator_range, "invalid tag");
 
             copy_range(ptr, vx::forward<Args>(args)...);
-            traits_type::assign(ptr[count], T());
+            ptr[count] = T();
         }
 
         return success{};
@@ -393,7 +392,7 @@ public:
     basic_string(const T* const ptr, const allocator_type& alloc = allocator_type())
         : m_storage(vx::detail::one_then_variadic_args_tag{}, alloc)
     {
-        const size_type count = static_cast<size_type>(traits_type::length(ptr));
+        const size_type count = static_cast<size_type>(str::length(ptr));
         const auto ok = construct_n<construct_method::from_pointer>(count, ptr);
         VX_VERIFY(ok);
     }
@@ -535,7 +534,7 @@ public:
     {
         basic_string s(uninitialized_tag{}, alloc);
 
-        const size_type count = static_cast<size_type>(traits_type::length(ptr));
+        const size_type count = static_cast<size_type>(str::length(ptr));
         const auto ok = s.template construct_n<construct_method::from_pointer>(count, ptr);
         VX_RET_UNEXPECTED_ERR_IF(!ok, ok);
         return s;
@@ -624,14 +623,14 @@ public:
     // operators
     //=========================================================================
 
-    operator basic_string_view<T, Traits>() const noexcept
+    operator basic_string_view<T>() const noexcept
     {
-        return basic_string_view<T, Traits>(data(), size());
+        return basic_string_view<T>(data(), size());
     }
 
-    operator basic_cstring_view<T, Traits>() const noexcept
+    operator basic_cstring_view<T>() const noexcept
     {
-        return basic_cstring_view<T, Traits>(*this);
+        return basic_cstring_view<T>(*this);
     }
 
 private:
@@ -655,28 +654,28 @@ private:
 
         if constexpr (M == construct_method::from_char)
         {
-            traits_type::assign(*new_ptr, vx::forward<Args>(args)...);
-            traits_type::assign(new_ptr[count], T());
+            *new_ptr = T(vx::forward<Args>(args)...);
+            new_ptr[count] = T();
         }
         else if constexpr (M == construct_method::from_char_count)
         {
-            traits_type::assign(new_ptr, count, vx::forward<Args>(args)...);
-            traits_type::assign(new_ptr[count], T());
+            detail::fill_chars(new_ptr, count, vx::forward<Args>(args)...);
+            new_ptr[count] = T();
         }
         else if constexpr (M == construct_method::from_pointer)
         {
-            traits_type::copy(new_ptr, vx::forward<Args>(args)..., count);
-            traits_type::assign(new_ptr[count], T());
+            detail::copy_chars(new_ptr, vx::forward<Args>(args)..., count);
+            new_ptr[count] = T();
         }
         else if constexpr (M == construct_method::from_string)
         {
-            traits_type::copy(new_ptr, vx::forward<Args>(args)..., count + 1);
+            detail::copy_chars(new_ptr, vx::forward<Args>(args)..., count + 1);
         }
         else
         {
             static_assert(M == construct_method::from_iterator_range, "invalid tag");
             copy_range(new_ptr, vx::forward<Args>(args)...);
-            traits_type::assign(new_ptr[count], T());
+            new_ptr[count] = T();
         }
 
         destroy_and_deallocate(ptr, size, capacity);
@@ -721,44 +720,44 @@ private:
 
         if constexpr (M == construct_method::from_char)
         {
-            traits_type::assign(*ptr, vx::forward<Args>(args)...);
-            traits_type::assign(ptr[count], T());
+            *ptr = T(vx::forward<Args>(args)...);
+            ptr[count] = T();
         }
         else if constexpr (M == construct_method::from_char_count)
         {
-            traits_type::assign(ptr, count, vx::forward<Args>(args)...);
-            traits_type::assign(ptr[count], T());
+            detail::fill_chars(ptr, count, vx::forward<Args>(args)...);
+            ptr[count] = T();
         }
         else if constexpr (M == construct_method::from_pointer)
         {
             if constexpr (Unsafe)
             {
-                traits_type::copy(ptr, vx::forward<Args>(args)..., count);
+                detail::copy_chars(ptr, vx::forward<Args>(args)..., count);
             }
             else
             {
-                traits_type::move(ptr, vx::forward<Args>(args)..., count);
+                detail::move_chars(ptr, vx::forward<Args>(args)..., count);
             }
 
-            traits_type::assign(ptr[count], T());
+            ptr[count] = T();
         }
         else if constexpr (M == construct_method::from_string)
         {
             if constexpr (Unsafe)
             {
-                traits_type::copy(ptr, vx::forward<Args>(args)..., count + 1);
+                detail::copy_chars(ptr, vx::forward<Args>(args)..., count + 1);
             }
             else
             {
-                traits_type::move(ptr, vx::forward<Args>(args)..., count);
-                traits_type::assign(ptr[count], T());
+                detail::move_chars(ptr, vx::forward<Args>(args)..., count);
+                ptr[count] = T();
             }
         }
         else
         {
             static_assert(M == construct_method::from_iterator_range, "invalid tag");
             copy_range(ptr, vx::forward<Args>(args)...);
-            traits_type::assign(ptr[count], T());
+            ptr[count] = T();
         }
 
         if constexpr (!Unsafe)
@@ -860,7 +859,7 @@ public:
 
     basic_string& operator=(const T* const ptr)
     {
-        const size_type count = static_cast<size_type>(traits_type::length(ptr));
+        const size_type count = static_cast<size_type>(str::length(ptr));
         const auto ok = assign_from<construct_method::from_pointer>(count, ptr);
         VX_VERIFY(ok);
         return *this;
@@ -931,7 +930,7 @@ public:
 
     success assign(const T* const ptr)
     {
-        const size_type count = static_cast<size_type>(traits_type::length(ptr));
+        const size_type count = static_cast<size_type>(str::length(ptr));
         return assign_from<construct_method::from_pointer>(count, ptr);
     }
 
@@ -1147,15 +1146,15 @@ private:
 
         if constexpr (M == construct_method::from_char)
         {
-            traits_type::assign(*dst, vx::forward<Args>(args)...);
+            *dst = T(vx::forward<Args>(args)...);
         }
         else if constexpr (M == construct_method::from_char_count)
         {
-            traits_type::assign(dst, count, vx::forward<Args>(args)...);
+            detail::fill_chars(dst, count, vx::forward<Args>(args)...);
         }
         else if constexpr (M == construct_method::from_pointer)
         {
-            traits_type::move(dst, vx::forward<Args>(args)..., count);
+            detail::move_chars(dst, vx::forward<Args>(args)..., count);
         }
         else // if constexpr (M == construct_method::from_iterator_range)
         {
@@ -1163,7 +1162,7 @@ private:
             copy_range(dst, vx::forward<Args>(args)...);
         }
 
-        traits_type::assign(dst[count], T());
+        dst[count] = T();
     }
 
     // Changes the capacity and keeps the contents. new_capacity must be at least
@@ -1182,7 +1181,7 @@ private:
 
             if (!owned)
             {
-                traits_type::assign(new_ptr[0], T());
+                new_ptr[0] = T();
             }
 
             d.ptr = new_ptr;
@@ -1193,7 +1192,7 @@ private:
             VX_RET_ERR_IF(!new_ptr, err::out_of_memory);
 
             range::construct(new_ptr, new_capacity + 1);
-            traits_type::copy(new_ptr, d.ptr, d.size + 1);
+            detail::copy_chars(new_ptr, d.ptr, d.size + 1);
             destroy_and_deallocate(d.ptr, d.size, d.capacity);
             d.ptr = new_ptr;
         }
@@ -1249,19 +1248,19 @@ private:
         range::construct(new_ptr, new_size + 1);
 
         // copy prefix [ptr, ptr + size) to [new_ptr, ...), then construct suffix [ptr + size, ...)
-        traits_type::copy(new_ptr, ptr, size);
+        detail::copy_chars(new_ptr, ptr, size);
 
         if constexpr (M == construct_method::from_char)
         {
-            traits_type::assign(new_ptr[size], vx::forward<Args>(args)...);
+            new_ptr[size] = T(vx::forward<Args>(args)...);
         }
         else if constexpr (M == construct_method::from_char_count)
         {
-            traits_type::assign(new_ptr + size, count, vx::forward<Args>(args)...);
+            detail::fill_chars(new_ptr + size, count, vx::forward<Args>(args)...);
         }
         else if constexpr (M == construct_method::from_pointer)
         {
-            traits_type::copy(new_ptr + size, vx::forward<Args>(args)..., count);
+            detail::copy_chars(new_ptr + size, vx::forward<Args>(args)..., count);
         }
         else // if constexpr (M == construct_method::from_iterator_range)
         {
@@ -1269,7 +1268,7 @@ private:
             copy_range(new_ptr + size, vx::forward<Args>(args)...);
         }
 
-        traits_type::assign(new_ptr[new_size], T());
+        new_ptr[new_size] = T();
 
         // destroy original range
         destroy_and_deallocate(ptr, size, capacity);
@@ -1347,7 +1346,7 @@ public:
     template <typename op_growth_policy = growth_policy>
     success append(const T* const s)
     {
-        const size_type count = static_cast<size_type>(traits_type::length(s));
+        const size_type count = static_cast<size_type>(str::length(s));
         return append_n<op_growth_policy, construct_method::from_pointer>(count, s);
     }
 
@@ -1464,7 +1463,7 @@ private:
         range::construct(back + 1, count);
 
         const size_type tail_count = static_cast<size_type>(back - pos) + 1;
-        traits_type::move(pos + count, pos, tail_count);
+        detail::move_chars(pos + count, pos, tail_count);
 
         size += count;
     }
@@ -1476,16 +1475,16 @@ private:
 
         if constexpr (M == construct_method::from_char)
         {
-            traits_type::assign(*pos, vx::forward<Args>(args)...);
+            *pos = T(vx::forward<Args>(args)...);
         }
         else if constexpr (M == construct_method::from_char_count)
         {
-            traits_type::assign(pos, count, vx::forward<Args>(args)...);
+            detail::fill_chars(pos, count, vx::forward<Args>(args)...);
         }
         else
         {
             static_assert(M == construct_method::from_pointer, "invalid tag");
-            traits_type::copy(pos, vx::forward<Args>(args)..., count);
+            detail::copy_chars(pos, vx::forward<Args>(args)..., count);
         }
 
         return pos;
@@ -1526,10 +1525,10 @@ private:
         insert_shift_tail(pos, count);
 
         // untouched leading part: read from its original address
-        traits_type::copy(pos, src, unshifted);
+        detail::copy_chars(pos, src, unshifted);
 
         // relocated trailing part: read from its post-shift address
-        traits_type::copy(pos + unshifted, src + count + unshifted, count - unshifted);
+        detail::copy_chars(pos + unshifted, src + count + unshifted, count - unshifted);
 
         return pos;
     }
@@ -1571,26 +1570,26 @@ private:
 
         range::construct(new_ptr, new_size + 1);
         // copy first range
-        traits_type::copy(new_ptr, ptr, off);
+        detail::copy_chars(new_ptr, ptr, off);
 
         pointer dst = new_ptr + off;
 
         if constexpr (M == construct_method::from_char)
         {
-            traits_type::assign(*dst, vx::forward<Args>(args)...);
+            *dst = T(vx::forward<Args>(args)...);
         }
         else if constexpr (M == construct_method::from_char_count)
         {
-            traits_type::assign(dst, count, vx::forward<Args>(args)...);
+            detail::fill_chars(dst, count, vx::forward<Args>(args)...);
         }
         else
         {
             static_assert(M == construct_method::from_pointer, "invalid tag");
-            traits_type::copy(dst, vx::forward<Args>(args)..., count);
+            detail::copy_chars(dst, vx::forward<Args>(args)..., count);
         }
 
         // copy second range (includes null terminator)
-        traits_type::copy(dst + count, pos, (size - off) + 1);
+        detail::copy_chars(dst + count, pos, (size - off) + 1);
 
         // destroy original range
         destroy_and_deallocate(ptr, size, capacity);
@@ -1683,7 +1682,7 @@ public:
     template <typename op_growth_policy = growth_policy>
     expected<iterator, error> insert(size_type off, const T* const s)
     {
-        const size_type count = static_cast<size_type>(traits_type::length(s));
+        const size_type count = static_cast<size_type>(str::length(s));
         return insert_checked<op_growth_policy, construct_method::from_pointer>(off, count, s);
     }
 
@@ -1789,7 +1788,7 @@ public:
     template <typename op_growth_policy = growth_policy>
     iterator insert(const_iterator pos, const T* const s)
     {
-        const size_type count = static_cast<size_type>(traits_type::length(s));
+        const size_type count = static_cast<size_type>(str::length(s));
         return insert_unchecked<op_growth_policy, construct_method::from_pointer>(pos, count, s);
     }
 
@@ -1862,7 +1861,7 @@ public:
 
             range::destroy(ptr + 1, size);
             size = 0;
-            traits_type::assign(*ptr, T());
+            *ptr = T();
         }
     }
 
@@ -1979,7 +1978,7 @@ public:
             const size_type shrink_count = size - new_size;
             pointer end_ptr = ptr + new_size;
             range::destroy(end_ptr + 1, shrink_count);
-            traits_type::assign(*end_ptr, T());
+            *end_ptr = T();
             m_data().size = new_size;
             return success{};
         }
@@ -2005,8 +2004,8 @@ private:
 
         // new terminator slot; dst is already alive
         mem::construct_in_place(dst + 1);
-        traits_type::assign(dst[0], c);
-        traits_type::assign(dst[1], T());
+        dst[0] = c;
+        dst[1] = T();
     }
 
 public:
@@ -2046,7 +2045,7 @@ private:
         // Move the tail plus the null terminator
         // old end:  ptr[size] == '\0'
         // new end:  ptr[new_size] must become '\0'
-        traits_type::move(ptr + off, ptr + off + count, tail_count + 1);
+        detail::move_chars(ptr + off, ptr + off + count, tail_count + 1);
 
         // terminator at new_size stays alive; destroy the `count` slots after it
         range::destroy(ptr + new_size + 1, count);
@@ -2096,7 +2095,7 @@ public:
             T* const last = m_data().ptr + size;
             m_data().size = size - 1;
             mem::destroy_in_place(last);
-            traits_type::assign(*(last - 1), T());
+            *(last - 1) = T();
         }
     }
 
@@ -2111,7 +2110,7 @@ public:
             return 0;
         }
         count = static_cast<size_type>(detail::clamp_suffix_size(size(), off, count));
-        traits_type::copy(dst, m_data().ptr + off, count);
+        detail::copy_chars(dst, m_data().ptr + off, count);
         return count;
     }
 
@@ -2133,14 +2132,14 @@ public:
     // views
     //=========================================================================
 
-    basic_string_view<T, Traits> view(size_type off = 0, size_type count = npos) const noexcept
+    basic_string_view<T> view(size_type off = 0, size_type count = npos) const noexcept
     {
         if (!detail::check_offset(size(), off))
         {
-            return basic_string_view<T, Traits>();
+            return basic_string_view<T>();
         }
         count = static_cast<size_type>(detail::clamp_suffix_size(size(), off, count));
-        return basic_string_view<T, Traits>(m_data().ptr + off, count);
+        return basic_string_view<T>(m_data().ptr + off, count);
     }
 
     //=========================================================================
@@ -2161,7 +2160,7 @@ private:
             range::construct(back, diff);
 
             const size_type tail_count = static_cast<size_type>(back - (pos + out_count));
-            traits_type::move(pos + in_count, pos + out_count, tail_count);
+            detail::move_chars(pos + in_count, pos + out_count, tail_count);
 
             size += diff;
         }
@@ -2170,7 +2169,7 @@ private:
             const size_type diff = out_count - in_count;
             const pointer back = ptr + size + 1;
             const size_type tail_count = static_cast<size_type>(back - (pos + out_count));
-            traits_type::move(pos + in_count, pos + out_count, tail_count);
+            detail::move_chars(pos + in_count, pos + out_count, tail_count);
 
             range::destroy(back - diff, diff);
 
@@ -2185,12 +2184,12 @@ private:
 
         if constexpr (M == construct_method::from_char_count)
         {
-            traits_type::assign(pos, in_count, vx::forward<Args>(args)...);
+            detail::fill_chars(pos, in_count, vx::forward<Args>(args)...);
         }
         else
         {
             static_assert(M == construct_method::from_pointer, "invalid tag");
-            traits_type::copy(pos, vx::forward<Args>(args)..., in_count);
+            detail::copy_chars(pos, vx::forward<Args>(args)..., in_count);
         }
     }
 
@@ -2208,7 +2207,7 @@ private:
             // semantics), then shift. The write only touches
             // [pos, pos + in_count), inside the replaced range, which the
             // shift never reads. The source is intact when read.
-            traits_type::move(pos, src, in_count);
+            detail::move_chars(pos, src, in_count);
             replace_shift_tail(pos, in_count, out_count);
             return;
         }
@@ -2242,8 +2241,8 @@ private:
 
         replace_shift_tail(pos, in_count, out_count);
 
-        traits_type::move(pos, src, unshifted);
-        traits_type::move(pos + unshifted, src + unshifted + diff, in_count - unshifted);
+        detail::move_chars(pos, src, unshifted);
+        detail::move_chars(pos + unshifted, src + unshifted + diff, in_count - unshifted);
     }
 
     template <construct_method M, typename... Args>
@@ -2275,30 +2274,31 @@ private:
         VX_RET_ERR_IF(!new_ptr, err::out_of_memory);
 
         const size_type off = static_cast<size_type>(pos - ptr);
+        const size_type new_size = size - out_count + in_count;
         pointer dst = new_ptr + off;
 
         // copy prefix [ptr, ptr + size) to [new_ptr, ...), then construct suffix [ptr + size, ...)
-        range::construct(new_ptr, new_capacity + 1);
-        traits_type::copy(new_ptr, ptr, off);
+        range::construct(new_ptr, new_size + 1);
+        detail::copy_chars(new_ptr, ptr, off);
 
         if constexpr (M == construct_method::from_char_count)
         {
-            traits_type::assign(dst, in_count, vx::forward<Args>(args)...);
+            detail::fill_chars(dst, in_count, vx::forward<Args>(args)...);
         }
         else
         {
             static_assert(M == construct_method::from_pointer, "invalid tag");
-            traits_type::copy(dst, vx::forward<Args>(args)..., in_count);
+            detail::copy_chars(dst, vx::forward<Args>(args)..., in_count);
         }
 
         // copy second range
-        traits_type::copy(dst + in_count, pos + out_count, (size - off - out_count) + 1);
+        detail::copy_chars(dst + in_count, pos + out_count, (size - off - out_count) + 1);
 
         // destroy original range
         destroy_and_deallocate(ptr, size, capacity);
 
         ptr = new_ptr;
-        size = new_capacity;
+        size = new_size;
         capacity = new_capacity;
 
         return success{};
@@ -2330,7 +2330,9 @@ private:
             return success{};
         }
 
-        return replace_reallocate<M>(ptr, in_count, out_count, new_size, vx::forward<Args>(args)...);
+        // grow like append and insert do, so repeated replaces do not reallocate every time
+        const size_type new_capacity = growth_policy::next_capacity(capacity, new_size, max_size());
+        return replace_reallocate<M>(ptr, in_count, out_count, new_capacity, vx::forward<Args>(args)...);
     }
 
 public:
@@ -2367,7 +2369,7 @@ public:
     {
         VX_RET_ERR_IF(!detail::check_offset(size(), off), err::out_of_range);
         count = static_cast<size_type>(detail::clamp_suffix_size(size(), off, count));
-        const size_type count2 = static_cast<size_type>(traits_type::length(s));
+        const size_type count2 = static_cast<size_type>(str::length(s));
         return replace_n<construct_method::from_pointer>(m_data().ptr + off, count2, count, s);
     }
 
@@ -2478,7 +2480,7 @@ public:
         VX_DETAIL_ASSERT_CONTIG_CONTAINED_RANGE(first, last);
 
         const size_type count = static_cast<size_type>(vx::distance(first, last));
-        const size_type count2 = static_cast<size_type>(traits_type::length(s));
+        const size_type count2 = static_cast<size_type>(str::length(s));
         return replace_n<construct_method::from_pointer>(first.ptr(), count2, count, s);
     }
 
@@ -2585,33 +2587,33 @@ public:
 
     size_type find(const basic_string& other, size_type off = 0) const noexcept
     {
-        return static_cast<size_type>(detail::find<traits_type>(
+        return static_cast<size_type>(detail::find(
             m_data().ptr, m_data().size, off, other.data(), other.size()));
     }
 
     size_type find(const T c, size_type off = 0) const noexcept
     {
-        return static_cast<size_type>(detail::find_ch<traits_type>(
+        return static_cast<size_type>(detail::find_ch(
             m_data().ptr, m_data().size, off, c));
     }
 
     size_type find(const T* const s, size_type off = 0) const noexcept
     {
-        const size_type s_len = static_cast<size_type>(traits_type::length(s));
-        return static_cast<size_type>(detail::find<traits_type>(
+        const size_type s_len = static_cast<size_type>(str::length(s));
+        return static_cast<size_type>(detail::find(
             m_data().ptr, m_data().size, off, s, s_len));
     }
 
     size_type find(const T* const s, size_type off, size_type count) const noexcept
     {
-        return static_cast<size_type>(detail::find<traits_type>(
+        return static_cast<size_type>(detail::find(
             m_data().ptr, m_data().size, off, s, count));
     }
 
     template <typename S, VX_REQUIRES(is_compatible_string<S>::value)>
     size_type find(const S& other, size_type off = 0) const noexcept
     {
-        return static_cast<size_type>(detail::find<traits_type>(
+        return static_cast<size_type>(detail::find(
             m_data().ptr, m_data().size, off, other.data(), other.size()));
     }
 
@@ -2619,33 +2621,33 @@ public:
 
     size_type rfind(const basic_string& other, size_type off = npos) const noexcept
     {
-        return static_cast<size_type>(detail::rfind<traits_type>(
+        return static_cast<size_type>(detail::rfind(
             m_data().ptr, m_data().size, off, other.data(), other.size()));
     }
 
     size_type rfind(const T c, size_type off = npos) const noexcept
     {
-        return static_cast<size_type>(detail::rfind_ch<traits_type>(
+        return static_cast<size_type>(detail::rfind_ch(
             m_data().ptr, m_data().size, off, c));
     }
 
     size_type rfind(const T* const s, size_type off = npos) const noexcept
     {
-        const size_type s_len = static_cast<size_type>(traits_type::length(s));
-        return static_cast<size_type>(detail::rfind<traits_type>(
+        const size_type s_len = static_cast<size_type>(str::length(s));
+        return static_cast<size_type>(detail::rfind(
             m_data().ptr, m_data().size, off, s, s_len));
     }
 
     size_type rfind(const T* const s, size_type off, size_type count) const noexcept
     {
-        return static_cast<size_type>(detail::rfind<traits_type>(
+        return static_cast<size_type>(detail::rfind(
             m_data().ptr, m_data().size, off, s, count));
     }
 
     template <typename S, VX_REQUIRES(is_compatible_string<S>::value)>
     size_type rfind(const S& other, size_type off = npos) const noexcept
     {
-        return static_cast<size_type>(detail::rfind<traits_type>(
+        return static_cast<size_type>(detail::rfind(
             m_data().ptr, m_data().size, off, other.data(), other.size()));
     }
 
@@ -2653,33 +2655,33 @@ public:
 
     size_type find_first_of(const basic_string& other, size_type off = 0) const noexcept
     {
-        return static_cast<size_type>(detail::find_first_of<traits_type>(
+        return static_cast<size_type>(detail::find_first_of(
             m_data().ptr, m_data().size, off, other.data(), other.size()));
     }
 
     size_type find_first_of(const T c, size_type off = 0) const noexcept
     {
-        return static_cast<size_type>(detail::find_ch<traits_type>(
+        return static_cast<size_type>(detail::find_ch(
             m_data().ptr, m_data().size, off, c));
     }
 
     size_type find_first_of(const T* const s, size_type off = 0) const noexcept
     {
-        const size_type s_len = static_cast<size_type>(traits_type::length(s));
-        return static_cast<size_type>(detail::find_first_of<traits_type>(
+        const size_type s_len = static_cast<size_type>(str::length(s));
+        return static_cast<size_type>(detail::find_first_of(
             m_data().ptr, m_data().size, off, s, s_len));
     }
 
     size_type find_first_of(const T* const s, size_type off, size_type count) const noexcept
     {
-        return static_cast<size_type>(detail::find_first_of<traits_type>(
+        return static_cast<size_type>(detail::find_first_of(
             m_data().ptr, m_data().size, off, s, count));
     }
 
     template <typename S, VX_REQUIRES(is_compatible_string<S>::value)>
     size_type find_first_of(const S& other, size_type off = 0) const noexcept
     {
-        return static_cast<size_type>(detail::find_first_of<traits_type>(
+        return static_cast<size_type>(detail::find_first_of(
             m_data().ptr, m_data().size, off, other.data(), other.size()));
     }
 
@@ -2687,33 +2689,33 @@ public:
 
     size_type find_last_of(const basic_string& other, size_type off = npos) const noexcept
     {
-        return static_cast<size_type>(detail::find_last_of<traits_type>(
+        return static_cast<size_type>(detail::find_last_of(
             m_data().ptr, m_data().size, off, other.data(), other.size()));
     }
 
     size_type find_last_of(const T c, size_type off = npos) const noexcept
     {
-        return static_cast<size_type>(detail::rfind_ch<traits_type>(
+        return static_cast<size_type>(detail::rfind_ch(
             m_data().ptr, m_data().size, off, c));
     }
 
     size_type find_last_of(const T* const s, size_type off = npos) const noexcept
     {
-        const size_type s_len = static_cast<size_type>(traits_type::length(s));
-        return static_cast<size_type>(detail::find_last_of<traits_type>(
+        const size_type s_len = static_cast<size_type>(str::length(s));
+        return static_cast<size_type>(detail::find_last_of(
             m_data().ptr, m_data().size, off, s, s_len));
     }
 
     size_type find_last_of(const T* const s, size_type off, size_type count) const noexcept
     {
-        return static_cast<size_type>(detail::find_last_of<traits_type>(
+        return static_cast<size_type>(detail::find_last_of(
             m_data().ptr, m_data().size, off, s, count));
     }
 
     template <typename S, VX_REQUIRES(is_compatible_string<S>::value)>
     size_type find_last_of(const S& other, size_type off = npos) const noexcept
     {
-        return static_cast<size_type>(detail::find_last_of<traits_type>(
+        return static_cast<size_type>(detail::find_last_of(
             m_data().ptr, m_data().size, off, other.data(), other.size()));
     }
 
@@ -2721,33 +2723,33 @@ public:
 
     size_type find_first_not_of(const basic_string& other, size_type off = 0) const noexcept
     {
-        return static_cast<size_type>(detail::find_first_not_of<traits_type>(
+        return static_cast<size_type>(detail::find_first_not_of(
             m_data().ptr, m_data().size, off, other.data(), other.size()));
     }
 
     size_type find_first_not_of(const T c, size_type off = 0) const noexcept
     {
-        return static_cast<size_type>(detail::find_not_ch<traits_type>(
+        return static_cast<size_type>(detail::find_not_ch(
             m_data().ptr, m_data().size, off, c));
     }
 
     size_type find_first_not_of(const T* const s, size_type off = 0) const noexcept
     {
-        const size_type s_len = static_cast<size_type>(traits_type::length(s));
-        return static_cast<size_type>(detail::find_first_not_of<traits_type>(
+        const size_type s_len = static_cast<size_type>(str::length(s));
+        return static_cast<size_type>(detail::find_first_not_of(
             m_data().ptr, m_data().size, off, s, s_len));
     }
 
     size_type find_first_not_of(const T* const s, size_type off, size_type count) const noexcept
     {
-        return static_cast<size_type>(detail::find_first_not_of<traits_type>(
+        return static_cast<size_type>(detail::find_first_not_of(
             m_data().ptr, m_data().size, off, s, count));
     }
 
     template <typename S, VX_REQUIRES(is_compatible_string<S>::value)>
     size_type find_first_not_of(const S& other, size_type off = 0) const noexcept
     {
-        return static_cast<size_type>(detail::find_first_not_of<traits_type>(
+        return static_cast<size_type>(detail::find_first_not_of(
             m_data().ptr, m_data().size, off, other.data(), other.size()));
     }
 
@@ -2755,33 +2757,33 @@ public:
 
     size_type find_last_not_of(const basic_string& other, size_type off = npos) const noexcept
     {
-        return static_cast<size_type>(detail::find_last_not_of<traits_type>(
+        return static_cast<size_type>(detail::find_last_not_of(
             m_data().ptr, m_data().size, off, other.data(), other.size()));
     }
 
     size_type find_last_not_of(const T c, size_type off = npos) const noexcept
     {
-        return static_cast<size_type>(detail::rfind_not_ch<traits_type>(
+        return static_cast<size_type>(detail::rfind_not_ch(
             m_data().ptr, m_data().size, off, c));
     }
 
     size_type find_last_not_of(const T* const s, size_type off = npos) const noexcept
     {
-        const size_type s_len = static_cast<size_type>(traits_type::length(s));
-        return static_cast<size_type>(detail::find_last_not_of<traits_type>(
+        const size_type s_len = static_cast<size_type>(str::length(s));
+        return static_cast<size_type>(detail::find_last_not_of(
             m_data().ptr, m_data().size, off, s, s_len));
     }
 
     size_type find_last_not_of(const T* const s, size_type off, size_type count) const noexcept
     {
-        return static_cast<size_type>(detail::find_last_not_of<traits_type>(
+        return static_cast<size_type>(detail::find_last_not_of(
             m_data().ptr, m_data().size, off, s, count));
     }
 
     template <typename S, VX_REQUIRES(is_compatible_string<S>::value)>
     size_type find_last_not_of(const S& other, size_type off = npos) const noexcept
     {
-        return static_cast<size_type>(detail::find_last_not_of<traits_type>(
+        return static_cast<size_type>(detail::find_last_not_of(
             m_data().ptr, m_data().size, off, other.data(), other.size()));
     }
 
@@ -2791,7 +2793,7 @@ public:
 
     int compare(const basic_string& other) const noexcept
     {
-        return detail::compare<traits_type>(
+        return detail::compare_chars(
             m_data().ptr, m_data().size,
             other.data(), other.size());
     }
@@ -2800,7 +2802,7 @@ public:
     {
         off = detail::clamp_offset(size(), off);
         count = static_cast<size_type>(detail::clamp_suffix_size(size(), off, count));
-        return detail::compare<traits_type>(
+        return detail::compare_chars(
             m_data().ptr + off, count,
             other.data(), other.size());
     }
@@ -2811,7 +2813,7 @@ public:
         off2 = detail::clamp_offset(other.size(), off2);
         count1 = static_cast<size_type>(detail::clamp_suffix_size(size(), off1, count1));
         count2 = static_cast<size_type>(detail::clamp_suffix_size(other.size(), off2, count2));
-        return detail::compare<traits_type>(
+        return detail::compare_chars(
             m_data().ptr + off1, count1,
             other.data() + off2, count2);
     }
@@ -2820,8 +2822,8 @@ public:
 
     int compare(const T* const s) const noexcept
     {
-        const size_type s_len = static_cast<size_type>(traits_type::length(s));
-        return detail::compare<traits_type>(
+        const size_type s_len = static_cast<size_type>(str::length(s));
+        return detail::compare_chars(
             m_data().ptr, m_data().size,
             s, s_len);
     }
@@ -2830,7 +2832,7 @@ public:
     {
         off = detail::clamp_offset(size(), off);
         count = static_cast<size_type>(detail::clamp_suffix_size(size(), off, count));
-        const size_type s_len = static_cast<size_type>(traits_type::length(s));
+        const size_type s_len = static_cast<size_type>(str::length(s));
         return compare(off, count, s, s_len);
     }
 
@@ -2838,7 +2840,7 @@ public:
     {
         off = detail::clamp_offset(size(), off);
         count1 = static_cast<size_type>(detail::clamp_suffix_size(size(), off, count1));
-        return detail::compare<traits_type>(
+        return detail::compare_chars(
             m_data().ptr + off, count1,
             s, count2);
     }
@@ -2849,7 +2851,7 @@ public:
     int compare(const S& other) const noexcept
     {
         const size_type other_len = static_cast<size_type>(other.size());
-        return detail::compare<traits_type>(
+        return detail::compare_chars(
             m_data().ptr, m_data().size,
             other.data(), other_len);
     }
@@ -2861,7 +2863,7 @@ public:
         off2 = detail::clamp_offset(other.size(), off2);
         count1 = static_cast<size_type>(detail::clamp_suffix_size(size(), off1, count1));
         count2 = static_cast<size_type>(detail::clamp_suffix_size(other.size(), off2, count2));
-        return detail::compare<traits_type>(
+        return detail::compare_chars(
             m_data().ptr + off1, count1,
             other.data() + off2, count2);
     }
@@ -2882,7 +2884,7 @@ public:
     {
         VX_ASSERT(detail::check_offset(size(), off));
         count = static_cast<size_type>(detail::clamp_suffix_size(size(), off, count));
-        traits_type::copy(dst, data() + off, count);
+        detail::copy_chars(dst, data() + off, count);
         return count;
     }
 
@@ -2901,11 +2903,11 @@ public:
     // views
     //=====================================================================
 
-    basic_string_view<T, Traits> view_assume_in_range(size_type off, size_type count) const noexcept
+    basic_string_view<T> view_assume_in_range(size_type off, size_type count) const noexcept
     {
         VX_ASSERT(detail::check_offset(size(), off));
         count = static_cast<size_type>(detail::clamp_suffix_size(size(), off, count));
-        return basic_string_view<T, Traits>(data() + off, count);
+        return basic_string_view<T>(data() + off, count);
     }
 
     //=====================================================================
@@ -2975,20 +2977,20 @@ public:
 
     success assign_assume_no_alias(const T* const ptr)
     {
-        const size_type count = static_cast<size_type>(traits_type::length(ptr));
+        const size_type count = static_cast<size_type>(str::length(ptr));
         VX_DETAIL_ASSERT_CONTIG_NOT_SELF_RANGE(ptr, ptr + count);
         return assign_from_assume_no_alias<construct_method::from_pointer>(count, ptr);
     }
 
     void assign_assume_capacity(const T* const ptr)
     {
-        const size_type count = static_cast<size_type>(traits_type::length(ptr));
+        const size_type count = static_cast<size_type>(str::length(ptr));
         assign_from_assume_capacity<construct_method::from_pointer>(count, ptr);
     }
 
     void assign_assume_no_alias_and_capacity(const T* const ptr)
     {
-        const size_type count = static_cast<size_type>(traits_type::length(ptr));
+        const size_type count = static_cast<size_type>(str::length(ptr));
         VX_DETAIL_ASSERT_CONTIG_NOT_SELF_RANGE(ptr, ptr + count);
         assign_from_assume_capacity_no_alias<construct_method::from_pointer>(count, ptr);
     }
@@ -3188,7 +3190,7 @@ public:
 
     void append_assume_capacity(const T* const s)
     {
-        const size_type count = static_cast<size_type>(traits_type::length(s));
+        const size_type count = static_cast<size_type>(str::length(s));
         append_n_assume_capacity<construct_method::from_pointer>(count, s);
     }
 
@@ -3320,7 +3322,7 @@ public:
             const size_type shrink_count = size - new_size;
             pointer end_ptr = ptr + new_size;
             range::destroy(end_ptr + 1, shrink_count);
-            traits_type::assign(*end_ptr, T());
+            *end_ptr = T();
             size = new_size;
             return;
         }
@@ -3362,7 +3364,7 @@ public:
         T* const last = m_data().ptr + size;
         m_data().size = size - 1;
         mem::destroy_in_place(last);
-        traits_type::assign(*(last - 1), T());
+        *(last - 1) = T();
     }
 };
 
@@ -3370,8 +3372,8 @@ public:
 // swap
 //=========================================================================
 
-template <typename T, typename Traits, typename Allocator>
-void swap(basic_string<T, Traits, Allocator>& a, basic_string<T, Traits, Allocator>& b) noexcept
+template <typename T, typename Allocator>
+void swap(basic_string<T, Allocator>& a, basic_string<T, Allocator>& b) noexcept
 {
     a.swap(b);
 }
@@ -3380,10 +3382,10 @@ void swap(basic_string<T, Traits, Allocator>& a, basic_string<T, Traits, Allocat
 // binary + operators
 //=========================================================================
 
-template <typename T, typename Traits, typename Allocator>
-basic_string<T, Traits, Allocator> operator+(const basic_string<T, Traits, Allocator>& lhs, const basic_string<T, Traits, Allocator>& rhs)
+template <typename T, typename Allocator>
+basic_string<T, Allocator> operator+(const basic_string<T, Allocator>& lhs, const basic_string<T, Allocator>& rhs)
 {
-    basic_string<T, Traits, Allocator> result(lhs.get_allocator());
+    basic_string<T, Allocator> result(lhs.get_allocator());
     const auto r = result.reserve(lhs.size() + rhs.size());
     VX_VERIFY(r);
 
@@ -3393,8 +3395,8 @@ basic_string<T, Traits, Allocator> operator+(const basic_string<T, Traits, Alloc
     return result;
 }
 
-template <typename T, typename Traits, typename Allocator>
-basic_string<T, Traits, Allocator> operator+(basic_string<T, Traits, Allocator>&& lhs, basic_string<T, Traits, Allocator>&& rhs)
+template <typename T, typename Allocator>
+basic_string<T, Allocator> operator+(basic_string<T, Allocator>&& lhs, basic_string<T, Allocator>&& rhs)
 {
     lhs += rhs;
     return vx::move(lhs);
@@ -3402,53 +3404,53 @@ basic_string<T, Traits, Allocator> operator+(basic_string<T, Traits, Allocator>&
 
 //=========================================================================
 
-template <typename T, typename Traits, typename Allocator>
-basic_string<T, Traits, Allocator> operator+(const basic_string<T, Traits, Allocator>& lhs, const T rhs)
+template <typename T, typename Allocator>
+basic_string<T, Allocator> operator+(const basic_string<T, Allocator>& lhs, const T rhs)
 {
-    basic_string<T, Traits, Allocator> result(lhs);
+    basic_string<T, Allocator> result(lhs);
     result += rhs;
     return result;
 }
 
-template <typename T, typename Traits, typename Allocator>
-basic_string<T, Traits, Allocator> operator+(const T lhs, const basic_string<T, Traits, Allocator>& rhs)
+template <typename T, typename Allocator>
+basic_string<T, Allocator> operator+(const T lhs, const basic_string<T, Allocator>& rhs)
 {
-    basic_string<T, Traits, Allocator> result(1, lhs, rhs.get_allocator());
-    result += rhs;
-    return result;
-}
-
-//=========================================================================
-
-template <typename T, typename Traits, typename Allocator>
-basic_string<T, Traits, Allocator> operator+(const basic_string<T, Traits, Allocator>& lhs, const T* const rhs)
-{
-    basic_string<T, Traits, Allocator> result(lhs);
-    result += rhs;
-    return result;
-}
-
-template <typename T, typename Traits, typename Allocator>
-basic_string<T, Traits, Allocator> operator+(const T* const lhs, const basic_string<T, Traits, Allocator>& rhs)
-{
-    basic_string<T, Traits, Allocator> result(lhs, rhs.get_allocator());
+    basic_string<T, Allocator> result(1, lhs, rhs.get_allocator());
     result += rhs;
     return result;
 }
 
 //=========================================================================
 
-template <typename T, typename Traits, typename Allocator>
-basic_string<T, Traits, Allocator> operator+(basic_string<T, Traits, Allocator>&& lhs, const basic_string<T, Traits, Allocator>& rhs)
+template <typename T, typename Allocator>
+basic_string<T, Allocator> operator+(const basic_string<T, Allocator>& lhs, const T* const rhs)
+{
+    basic_string<T, Allocator> result(lhs);
+    result += rhs;
+    return result;
+}
+
+template <typename T, typename Allocator>
+basic_string<T, Allocator> operator+(const T* const lhs, const basic_string<T, Allocator>& rhs)
+{
+    basic_string<T, Allocator> result(lhs, rhs.get_allocator());
+    result += rhs;
+    return result;
+}
+
+//=========================================================================
+
+template <typename T, typename Allocator>
+basic_string<T, Allocator> operator+(basic_string<T, Allocator>&& lhs, const basic_string<T, Allocator>& rhs)
 {
     lhs += rhs;
     return vx::move(lhs);
 }
 
-template <typename T, typename Traits, typename Allocator>
-basic_string<T, Traits, Allocator> operator+(const basic_string<T, Traits, Allocator>& lhs, basic_string<T, Traits, Allocator>&& rhs)
+template <typename T, typename Allocator>
+basic_string<T, Allocator> operator+(const basic_string<T, Allocator>& lhs, basic_string<T, Allocator>&& rhs)
 {
-    const typename basic_string<T, Traits, Allocator>::size_type front = 0;
+    const typename basic_string<T, Allocator>::size_type front = 0;
     const auto ok = rhs.insert(front, lhs.data(), lhs.size());
     VX_VERIFY(ok);
     return vx::move(rhs);
@@ -3456,17 +3458,17 @@ basic_string<T, Traits, Allocator> operator+(const basic_string<T, Traits, Alloc
 
 //=========================================================================
 
-template <typename T, typename Traits, typename Allocator>
-basic_string<T, Traits, Allocator> operator+(basic_string<T, Traits, Allocator>&& lhs, const T rhs)
+template <typename T, typename Allocator>
+basic_string<T, Allocator> operator+(basic_string<T, Allocator>&& lhs, const T rhs)
 {
     lhs += rhs;
     return vx::move(lhs);
 }
 
-template <typename T, typename Traits, typename Allocator>
-basic_string<T, Traits, Allocator> operator+(const T lhs, basic_string<T, Traits, Allocator>&& rhs)
+template <typename T, typename Allocator>
+basic_string<T, Allocator> operator+(const T lhs, basic_string<T, Allocator>&& rhs)
 {
-    using size_type = typename basic_string<T, Traits, Allocator>::size_type;
+    using size_type = typename basic_string<T, Allocator>::size_type;
     const size_type front = 0;
     const auto ok = rhs.insert(front, size_type{ 1 }, lhs);
     VX_VERIFY(ok);
@@ -3475,17 +3477,17 @@ basic_string<T, Traits, Allocator> operator+(const T lhs, basic_string<T, Traits
 
 //=========================================================================
 
-template <typename T, typename Traits, typename Allocator>
-basic_string<T, Traits, Allocator> operator+(basic_string<T, Traits, Allocator>&& lhs, const T* const rhs)
+template <typename T, typename Allocator>
+basic_string<T, Allocator> operator+(basic_string<T, Allocator>&& lhs, const T* const rhs)
 {
     lhs += rhs;
     return vx::move(lhs);
 }
 
-template <typename T, typename Traits, typename Allocator>
-basic_string<T, Traits, Allocator> operator+(const T* const lhs, basic_string<T, Traits, Allocator>&& rhs)
+template <typename T, typename Allocator>
+basic_string<T, Allocator> operator+(const T* const lhs, basic_string<T, Allocator>&& rhs)
 {
-    const typename basic_string<T, Traits, Allocator>::size_type front = 0;
+    const typename basic_string<T, Allocator>::size_type front = 0;
     const auto ok = rhs.insert(front, lhs);
     VX_VERIFY(ok);
     return vx::move(rhs);
@@ -3495,110 +3497,110 @@ basic_string<T, Traits, Allocator> operator+(const T* const lhs, basic_string<T,
 // comparison operators
 //=========================================================================
 
-template <typename T, typename Traits, typename Allocator>
-bool operator==(const basic_string<T, Traits, Allocator>& lhs, const basic_string<T, Traits, Allocator>& rhs) noexcept
+template <typename T, typename Allocator>
+bool operator==(const basic_string<T, Allocator>& lhs, const basic_string<T, Allocator>& rhs) noexcept
 {
     return lhs.size() == rhs.size() && lhs.compare(rhs) == 0;
 }
 
-template <typename T, typename Traits, typename Allocator>
-bool operator==(const basic_string<T, Traits, Allocator>& lhs, const T* const rhs) noexcept
+template <typename T, typename Allocator>
+bool operator==(const basic_string<T, Allocator>& lhs, const T* const rhs) noexcept
 {
     return lhs.compare(rhs) == 0;
 }
 
-template <typename T, typename Traits, typename Allocator>
-bool operator==(const T* const lhs, const basic_string<T, Traits, Allocator>& rhs) noexcept
+template <typename T, typename Allocator>
+bool operator==(const T* const lhs, const basic_string<T, Allocator>& rhs) noexcept
 {
     return rhs.compare(lhs) == 0;
 }
 
-template <typename T, typename Traits, typename Allocator>
-bool operator!=(const basic_string<T, Traits, Allocator>& lhs, const basic_string<T, Traits, Allocator>& rhs) noexcept
+template <typename T, typename Allocator>
+bool operator!=(const basic_string<T, Allocator>& lhs, const basic_string<T, Allocator>& rhs) noexcept
 {
     return lhs.size() != rhs.size() || lhs.compare(rhs) != 0;
 }
 
-template <typename T, typename Traits, typename Allocator>
-bool operator!=(const basic_string<T, Traits, Allocator>& lhs, const T* const rhs) noexcept
+template <typename T, typename Allocator>
+bool operator!=(const basic_string<T, Allocator>& lhs, const T* const rhs) noexcept
 {
     return lhs.compare(rhs) != 0;
 }
 
-template <typename T, typename Traits, typename Allocator>
-bool operator!=(const T* const lhs, const basic_string<T, Traits, Allocator>& rhs) noexcept
+template <typename T, typename Allocator>
+bool operator!=(const T* const lhs, const basic_string<T, Allocator>& rhs) noexcept
 {
     return rhs.compare(lhs) != 0;
 }
 
-template <typename T, typename Traits, typename Allocator>
-bool operator<(const basic_string<T, Traits, Allocator>& lhs, const basic_string<T, Traits, Allocator>& rhs) noexcept
+template <typename T, typename Allocator>
+bool operator<(const basic_string<T, Allocator>& lhs, const basic_string<T, Allocator>& rhs) noexcept
 {
     return lhs.compare(rhs) < 0;
 }
 
-template <typename T, typename Traits, typename Allocator>
-bool operator<(const basic_string<T, Traits, Allocator>& lhs, const T* const rhs) noexcept
+template <typename T, typename Allocator>
+bool operator<(const basic_string<T, Allocator>& lhs, const T* const rhs) noexcept
 {
     return lhs.compare(rhs) < 0;
 }
 
-template <typename T, typename Traits, typename Allocator>
-bool operator<(const T* const lhs, const basic_string<T, Traits, Allocator>& rhs) noexcept
+template <typename T, typename Allocator>
+bool operator<(const T* const lhs, const basic_string<T, Allocator>& rhs) noexcept
 {
     return rhs.compare(lhs) > 0;
 }
 
-template <typename T, typename Traits, typename Allocator>
-bool operator>(const basic_string<T, Traits, Allocator>& lhs, const basic_string<T, Traits, Allocator>& rhs) noexcept
+template <typename T, typename Allocator>
+bool operator>(const basic_string<T, Allocator>& lhs, const basic_string<T, Allocator>& rhs) noexcept
 {
     return lhs.compare(rhs) > 0;
 }
 
-template <typename T, typename Traits, typename Allocator>
-bool operator>(const basic_string<T, Traits, Allocator>& lhs, const T* const rhs) noexcept
+template <typename T, typename Allocator>
+bool operator>(const basic_string<T, Allocator>& lhs, const T* const rhs) noexcept
 {
     return lhs.compare(rhs) > 0;
 }
 
-template <typename T, typename Traits, typename Allocator>
-bool operator>(const T* const lhs, const basic_string<T, Traits, Allocator>& rhs) noexcept
+template <typename T, typename Allocator>
+bool operator>(const T* const lhs, const basic_string<T, Allocator>& rhs) noexcept
 {
     return rhs.compare(lhs) < 0;
 }
 
-template <typename T, typename Traits, typename Allocator>
-bool operator<=(const basic_string<T, Traits, Allocator>& lhs, const basic_string<T, Traits, Allocator>& rhs) noexcept
+template <typename T, typename Allocator>
+bool operator<=(const basic_string<T, Allocator>& lhs, const basic_string<T, Allocator>& rhs) noexcept
 {
     return lhs.compare(rhs) <= 0;
 }
 
-template <typename T, typename Traits, typename Allocator>
-bool operator<=(const basic_string<T, Traits, Allocator>& lhs, const T* const rhs) noexcept
+template <typename T, typename Allocator>
+bool operator<=(const basic_string<T, Allocator>& lhs, const T* const rhs) noexcept
 {
     return lhs.compare(rhs) <= 0;
 }
 
-template <typename T, typename Traits, typename Allocator>
-bool operator<=(const T* const lhs, const basic_string<T, Traits, Allocator>& rhs) noexcept
+template <typename T, typename Allocator>
+bool operator<=(const T* const lhs, const basic_string<T, Allocator>& rhs) noexcept
 {
     return rhs.compare(lhs) >= 0;
 }
 
-template <typename T, typename Traits, typename Allocator>
-bool operator>=(const basic_string<T, Traits, Allocator>& lhs, const basic_string<T, Traits, Allocator>& rhs) noexcept
+template <typename T, typename Allocator>
+bool operator>=(const basic_string<T, Allocator>& lhs, const basic_string<T, Allocator>& rhs) noexcept
 {
     return lhs.compare(rhs) >= 0;
 }
 
-template <typename T, typename Traits, typename Allocator>
-bool operator>=(const basic_string<T, Traits, Allocator>& lhs, const T* const rhs) noexcept
+template <typename T, typename Allocator>
+bool operator>=(const basic_string<T, Allocator>& lhs, const T* const rhs) noexcept
 {
     return lhs.compare(rhs) >= 0;
 }
 
-template <typename T, typename Traits, typename Allocator>
-bool operator>=(const T* const lhs, const basic_string<T, Traits, Allocator>& rhs) noexcept
+template <typename T, typename Allocator>
+bool operator>=(const T* const lhs, const basic_string<T, Allocator>& rhs) noexcept
 {
     return rhs.compare(lhs) <= 0;
 }

@@ -5,7 +5,6 @@
 # Source files for vertex/include/vertex/core/string
 file(GLOB VX_CORE_STR_HEADER_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/character.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/char_traits.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/cstring.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/cstring_view.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/search.hpp"

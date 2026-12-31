@@ -19,20 +19,17 @@ class default_allocator;
 
 namespace str {
 
-template <typename C>
-struct char_traits;
-
-template <typename T, typename Traits = char_traits<T>>
+template <typename T>
 class basic_string_view;
 
-template <typename T, typename Traits = char_traits<T>>
+template <typename T>
 class basic_cstring_view;
 
 // Define your string types with this parameter order. Defaults live here only.
-template <typename T, typename Traits = char_traits<T>, typename Allocator = mem::default_allocator<T>>
+template <typename T, typename Allocator = mem::default_allocator<T>>
 class basic_string;
 
-template <size_t N, typename T, typename Traits = char_traits<T>>
+template <size_t N, typename T>
 class basic_static_string;
 
 } // namespace str
@@ -77,7 +74,8 @@ struct is_char_sequence : detail::is_char_sequence_impl<VX_TRAITS_STRIP_T(T)>
 
 namespace detail {
 
-// Strict: a character sequence that also declares matching traits_type.
+// Strict: a character sequence that also declares a matching traits_type, as the
+// standard string types do. Our own string types are listed explicitly below.
 template <typename S, typename = void>
 struct has_string_interface : false_type
 {};
@@ -102,20 +100,20 @@ template <typename S>
 struct is_string_like_impl : has_string_interface<S>
 {};
 
-template <typename T, typename Tr>
-struct is_string_like_impl<str::basic_string_view<T, Tr>> : true_type
+template <typename T>
+struct is_string_like_impl<str::basic_string_view<T>> : true_type
 {};
 
-template <typename T, typename Tr>
-struct is_string_like_impl<str::basic_cstring_view<T, Tr>> : true_type
+template <typename T>
+struct is_string_like_impl<str::basic_cstring_view<T>> : true_type
 {};
 
-template <size_t N, typename T, typename Tr>
-struct is_string_like_impl<str::basic_static_string<N, T, Tr>> : true_type
+template <size_t N, typename T>
+struct is_string_like_impl<str::basic_static_string<N, T>> : true_type
 {};
 
-template <typename T, typename Tr, typename Allocator>
-struct is_string_like_impl<str::basic_string<T, Tr, Allocator>> : true_type
+template <typename T, typename Allocator>
+struct is_string_like_impl<str::basic_string<T, Allocator>> : true_type
 {};
 
 } // namespace detail
@@ -132,12 +130,12 @@ template <typename>
 struct is_string_view_impl : false_type
 {};
 
-template <typename T, typename Tr>
-struct is_string_view_impl<str::basic_string_view<T, Tr>> : true_type
+template <typename T>
+struct is_string_view_impl<str::basic_string_view<T>> : true_type
 {};
 
-template <typename T, typename Tr>
-struct is_string_view_impl<str::basic_cstring_view<T, Tr>> : true_type
+template <typename T>
+struct is_string_view_impl<str::basic_cstring_view<T>> : true_type
 {};
 
 } // namespace detail
@@ -154,16 +152,16 @@ template <typename>
 struct is_null_terminated_string_like_impl : false_type
 {};
 
-template <typename T, typename Tr>
-struct is_null_terminated_string_like_impl<str::basic_cstring_view<T, Tr>> : true_type
+template <typename T>
+struct is_null_terminated_string_like_impl<str::basic_cstring_view<T>> : true_type
 {};
 
-template <size_t N, typename T, typename Tr>
-struct is_null_terminated_string_like_impl<str::basic_static_string<N, T, Tr>> : true_type
+template <size_t N, typename T>
+struct is_null_terminated_string_like_impl<str::basic_static_string<N, T>> : true_type
 {};
 
-template <typename T, typename Tr, typename Allocator>
-struct is_null_terminated_string_like_impl<str::basic_string<T, Tr, Allocator>> : true_type
+template <typename T, typename Allocator>
+struct is_null_terminated_string_like_impl<str::basic_string<T, Allocator>> : true_type
 {};
 
 } // namespace detail
@@ -202,12 +200,12 @@ template <typename S>
 struct is_mutable_string_like_impl : has_mutable_string_interface<S>
 {};
 
-template <size_t N, typename T, typename Tr>
-struct is_mutable_string_like_impl<str::basic_static_string<N, T, Tr>> : true_type
+template <size_t N, typename T>
+struct is_mutable_string_like_impl<str::basic_static_string<N, T>> : true_type
 {};
 
-template <typename T, typename Tr, typename Allocator>
-struct is_mutable_string_like_impl<str::basic_string<T, Tr, Allocator>> : true_type
+template <typename T, typename Allocator>
+struct is_mutable_string_like_impl<str::basic_string<T, Allocator>> : true_type
 {};
 
 } // namespace detail
@@ -238,15 +236,6 @@ struct is_string_of : detail::is_string_of_impl<VX_TRAITS_STRIP_T(S), T>
 
 namespace detail {
 
-template <typename S1, typename S2, typename = void>
-struct has_same_traits : false_type
-{};
-
-template <typename S1, typename S2>
-struct has_same_traits<S1, S2, void_t<typename S1::traits_type, typename S2::traits_type>>
-    : is_same<typename S1::traits_type, typename S2::traits_type>
-{};
-
 template <typename, typename, typename = void>
 struct is_string_compatible_impl : false_type
 {};
@@ -261,8 +250,7 @@ struct is_string_compatible_impl<
     : bool_constant<
         is_string_like<S1>::value &&
         is_string_like<S2>::value &&
-        is_same<typename S1::value_type, typename S2::value_type>::value &&
-        has_same_traits<S1, S2>::value
+        is_same<typename S1::value_type, typename S2::value_type>::value
     >
 {};
 // clang-format on
@@ -292,7 +280,6 @@ struct is_string_compatible_operator_impl<
         is_string_like<S1>::value &&
         is_string_like<S2>::value &&
         is_same<typename S1::value_type, typename S2::value_type>::value &&
-        has_same_traits<S1, S2>::value &&
         !is_same<S1, S2>::value
     >
 {};

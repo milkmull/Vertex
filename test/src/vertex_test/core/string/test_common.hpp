@@ -4,7 +4,6 @@
 
 #include "vertex/config/feature_detection.hpp"
 #include "vertex/core/error/error_code.hpp"
-#include "vertex/core/string/char_traits.hpp"
 #include "vertex/core/string/character.hpp"
 #include "vertex_test/test.hpp"
 
@@ -38,30 +37,11 @@ std::basic_string<C> nth_string(size_t n, const std::basic_string<C>& alphabet)
     return r;
 }
 
-// Case-insensitive traits, to prove the traits parameter is honored.
-struct nocase_traits : str::char_traits<char>
-{
-    static constexpr bool eq(char a, char b) noexcept { return str::to_lower(a) == str::to_lower(b); }
-    static constexpr bool lt(char a, char b) noexcept { return str::to_lower(a) < str::to_lower(b); }
-
-    static constexpr int compare(const char* a, const char* b, size_t n) noexcept
-    {
-        for (size_t i = 0; i < n; ++i)
-        {
-            if (!eq(a[i], b[i]))
-            {
-                return lt(a[i], b[i]) ? -1 : 1;
-            }
-        }
-        return 0;
-    }
-};
-
 // Fixed capacity of 4; resize() reports failure with an err::code.
 struct small_string
 {
     using value_type = char;
-    using traits_type = str::char_traits<char>;
+    using traits_type = std::char_traits<char>;
 
     char buf[5]{};
     size_t len = 0;

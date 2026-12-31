@@ -42,21 +42,18 @@ constexpr const C* empty_string() noexcept
 //=========================================================================
 // operators between compatible string types
 //=========================================================================
-// For two different string types with the same character type and traits.
+// For two different string types with the same character type.
 
 namespace detail {
+
+// defined in cstring.hpp
+template <typename C>
+constexpr int compare_chars(const C* a, const size_type a_size, const C* b, const size_type b_size) noexcept;
 
 template <typename S1, typename S2>
 constexpr int compare_strings(const S1& a, const S2& b) noexcept
 {
-    using Tr = typename S1::traits_type;
-
-    const size_type an = a.size();
-    const size_type bn = b.size();
-    const size_type n = an < bn ? an : bn;
-    const int r = n ? Tr::compare(a.data(), b.data(), n) : 0;
-
-    return r != 0 ? (r < 0 ? -1 : 1) : (an < bn ? -1 : (an > bn));
+    return compare_chars(a.data(), a.size(), b.data(), b.size());
 }
 
 } // namespace detail

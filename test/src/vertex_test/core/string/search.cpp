@@ -167,17 +167,12 @@ static void test_long_search()
 // tests
 //=============================================================================
 
-VX_TEST_CASE(search_std_types_and_custom_traits)
+VX_TEST_CASE(search_std_types)
 {
     const std::string s = "abcabc";
     const std::string_view sv = "bc";
     VX_CHECK(str::find(s, sv) == 1);
     VX_CHECK(str::count(s, sv) == 2);
-
-    const str::basic_string_view<char, nocase_traits> v("HeLLo");
-    VX_CHECK(str::find(v, "LO") == 3 && str::rfind(v, 'l') == 3);
-    VX_CHECK(str::starts_with(v, "hE") && str::ends_with(v, "LO"));
-    VX_CHECK(str::count(v, "l") == 2);
 }
 
 #define VX_ALGORITHM_TEST(name) \
