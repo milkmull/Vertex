@@ -3,7 +3,7 @@
 // Counts calls to vx::mem::copy / move / set / compare / find, so tests can check
 // which path an algorithm took. Must be included before any vertex header.
 
-#if defined(VX_MEM_ON_CALL)
+#if defined(VX_DETAIL_MEM_ON_CALL)
     #error "mem_call_counter.hpp must be included before any vertex header"
 #endif
 
