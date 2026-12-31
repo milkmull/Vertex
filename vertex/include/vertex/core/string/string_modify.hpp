@@ -3,6 +3,7 @@
 #include "vertex/core/algorithm/remove.hpp"
 #include "vertex/core/error/error_code.hpp"
 #include "vertex/core/requires.hpp"
+#include "vertex/core/string/_common/char_ranges.hpp"
 #include "vertex/core/string/_common/str_access.hpp"
 #include "vertex/core/string/_common/str_common.hpp"
 #include "vertex/core/string/cstring.hpp"
@@ -80,22 +81,8 @@ inline error checked_size(const size_type base, const size_type count, const siz
 template <typename C>
 C* append(C* dst, const C* src, const size_type count) noexcept
 {
-    if (count)
-    {
-        copy_n(dst, src, count);
-    }
+    copy_chars(dst, src, count);
     return dst + count;
-}
-
-template <typename O, typename C = typename O::value_type>
-error assign(const C* s, const size_type size, O& out)
-{
-    const error e = try_resize(out, size);
-    if (e == err::none && size)
-    {
-        append(mutable_data(out), s, size);
-    }
-    return e;
 }
 
 // An empty old value inserts the new value before, between and after all characters.
@@ -110,7 +97,7 @@ error replace_into(const text_view<O> s, const text_view<O> from, const text_vie
     {
         e = try_resize(out, total);
     }
-    if (e != err::none || total == 0)
+    if (e != err::none)
     {
         return e;
     }
@@ -139,11 +126,6 @@ error replace_into(const text_view<O> s, const text_view<O> from, const text_vie
 template <typename S, typename C, VX_REQUIRES(detail::is_char_of<S, C>::value)>
 error remove(S& s, const C c)
 {
-    if (s.empty())
-    {
-        return err::none;
-    }
-
     auto* const data = mutable_data(s);
     auto* const end = range::remove(data, s.size(), c);
     return try_resize(s, static_cast<size_type>(end - data));

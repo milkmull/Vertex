@@ -1,6 +1,6 @@
 #pragma once
 
-#include "_common/str_bounds.hpp"
+#include "vertex/core/string/_common/str_bounds.hpp"
 #include "vertex/config/cxx_features.hpp"
 #include "vertex/core/container/_common/pointer_iterator.hpp"
 #include "vertex/core/error/assert.hpp"
@@ -9,7 +9,9 @@
 #include "vertex/core/error/return_macros.hpp"
 #include "vertex/core/memory.hpp"
 #include "vertex/core/requires.hpp"
+#include "vertex/core/string/_common/char_ranges.hpp"
 #include "vertex/core/string/_common/str_common.hpp"
+#include "vertex/core/string/_common/str_operators.hpp"
 #include "vertex/core/string/cstring.hpp"
 #include "vertex/core/string/search.hpp"
 #include "vertex/core/traits/is_character.hpp"
@@ -324,7 +326,7 @@ public:
 
     constexpr int compare(const basic_string_view right) const noexcept
     {
-        return detail::compare_chars(m_data, m_size, right.m_data, right.m_size);
+        return str::compare(m_data, m_size, right.m_data, right.m_size);
     }
 
     constexpr int compare(const size_type off, const size_type nx, const basic_string_view right) const
@@ -358,122 +360,122 @@ public:
 
     constexpr size_type find(const basic_string_view right, const size_type off = 0) const noexcept
     {
-        return detail::find(m_data, m_size, off, right.m_data, right.m_size);
+        return str::find(m_data, m_size, right.m_data, right.m_size, off);
     }
 
     constexpr size_type find(const T c, const size_type off = 0) const noexcept
     {
-        return detail::find_ch(m_data, m_size, off, c);
+        return str::find(m_data, m_size, c, off);
     }
 
     constexpr size_type find(const T* const ptr, const size_type off, const size_type count) const noexcept
     {
-        return detail::find(m_data, m_size, off, ptr, count);
+        return str::find(m_data, m_size, ptr, count, off);
     }
 
     constexpr size_type find(const T* const ptr, const size_type off = 0) const noexcept
     {
-        return detail::find(m_data, m_size, off, ptr, str::length(ptr));
+        return str::find(m_data, m_size, ptr, str::length(ptr), off);
     }
 
     constexpr size_type rfind(const basic_string_view right, const size_type off = npos) const noexcept
     {
-        return detail::rfind(m_data, m_size, off, right.m_data, right.m_size);
+        return str::rfind(m_data, m_size, right.m_data, right.m_size, off);
     }
 
     constexpr size_type rfind(const T c, const size_type off = npos) const noexcept
     {
-        return detail::rfind_ch(m_data, m_size, off, c);
+        return str::rfind(m_data, m_size, c, off);
     }
 
     constexpr size_type rfind(const T* const ptr, const size_type off, const size_type count) const noexcept
     {
-        return detail::rfind(m_data, m_size, off, ptr, count);
+        return str::rfind(m_data, m_size, ptr, count, off);
     }
 
     constexpr size_type rfind(const T* const ptr, const size_type off = npos) const noexcept
     {
-        return detail::rfind(m_data, m_size, off, ptr, str::length(ptr));
+        return str::rfind(m_data, m_size, ptr, str::length(ptr), off);
     }
 
     constexpr size_type find_first_of(const basic_string_view right, const size_type off = 0) const noexcept
     {
-        return detail::find_first_of(m_data, m_size, off, right.m_data, right.m_size);
+        return str::find_first_of(m_data, m_size, right.m_data, right.m_size, off);
     }
 
     constexpr size_type find_first_of(const T c, const size_type off = 0) const noexcept
     {
-        return detail::find_ch(m_data, m_size, off, c);
+        return str::find(m_data, m_size, c, off);
     }
 
     constexpr size_type find_first_of(const T* const ptr, const size_type off, const size_type count) const noexcept
     {
-        return detail::find_first_of(m_data, m_size, off, ptr, count);
+        return str::find_first_of(m_data, m_size, ptr, count, off);
     }
 
     constexpr size_type find_first_of(const T* const ptr, const size_type off = 0) const noexcept
     {
-        return detail::find_first_of(m_data, m_size, off, ptr, str::length(ptr));
+        return str::find_first_of(m_data, m_size, ptr, str::length(ptr), off);
     }
 
     constexpr size_type find_last_of(const basic_string_view right, const size_type off = npos) const noexcept
     {
-        return detail::find_last_of(m_data, m_size, off, right.m_data, right.m_size);
+        return str::find_last_of(m_data, m_size, right.m_data, right.m_size, off);
     }
 
     constexpr size_type find_last_of(const T c, const size_type off = npos) const noexcept
     {
-        return detail::rfind_ch(m_data, m_size, off, c);
+        return str::rfind(m_data, m_size, c, off);
     }
 
     constexpr size_type find_last_of(const T* const ptr, const size_type off, const size_type count) const noexcept
     {
-        return detail::find_last_of(m_data, m_size, off, ptr, count);
+        return str::find_last_of(m_data, m_size, ptr, count, off);
     }
 
     constexpr size_type find_last_of(const T* const ptr, const size_type off = npos) const noexcept
     {
-        return detail::find_last_of(m_data, m_size, off, ptr, str::length(ptr));
+        return str::find_last_of(m_data, m_size, ptr, str::length(ptr), off);
     }
 
     constexpr size_type find_first_not_of(const basic_string_view right, const size_type off = 0) const noexcept
     {
-        return detail::find_first_not_of(m_data, m_size, off, right.m_data, right.m_size);
+        return str::find_first_not_of(m_data, m_size, right.m_data, right.m_size, off);
     }
 
     constexpr size_type find_first_not_of(const T c, const size_type off = 0) const noexcept
     {
-        return detail::find_not_ch(m_data, m_size, off, c);
+        return str::find_first_not_of(m_data, m_size, c, off);
     }
 
     constexpr size_type find_first_not_of(const T* const ptr, const size_type off, const size_type count) const noexcept
     {
-        return detail::find_first_not_of(m_data, m_size, off, ptr, count);
+        return str::find_first_not_of(m_data, m_size, ptr, count, off);
     }
 
     constexpr size_type find_first_not_of(const T* const ptr, const size_type off = 0) const noexcept
     {
-        return detail::find_first_not_of(m_data, m_size, off, ptr, str::length(ptr));
+        return str::find_first_not_of(m_data, m_size, ptr, str::length(ptr), off);
     }
 
     constexpr size_type find_last_not_of(const basic_string_view right, const size_type off = npos) const noexcept
     {
-        return detail::find_last_not_of(m_data, m_size, off, right.m_data, right.m_size);
+        return str::find_last_not_of(m_data, m_size, right.m_data, right.m_size, off);
     }
 
     constexpr size_type find_last_not_of(const T c, const size_type off = npos) const noexcept
     {
-        return detail::rfind_not_ch(m_data, m_size, off, c);
+        return str::find_last_not_of(m_data, m_size, c, off);
     }
 
     constexpr size_type find_last_not_of(const T* const ptr, const size_type off, const size_type count) const noexcept
     {
-        return detail::find_last_not_of(m_data, m_size, off, ptr, count);
+        return str::find_last_not_of(m_data, m_size, ptr, count, off);
     }
 
     constexpr size_type find_last_not_of(const T* const ptr, const size_type off = npos) const noexcept
     {
-        return detail::find_last_not_of(m_data, m_size, off, ptr, str::length(ptr));
+        return str::find_last_not_of(m_data, m_size, ptr, str::length(ptr), off);
     }
 
 private:
@@ -491,7 +493,7 @@ constexpr bool operator==(
     const basic_string_view<T> lhs,
     const basic_string_view<T> rhs) noexcept
 {
-    return detail::equal(lhs.data(), lhs.size(), rhs.data(), rhs.size());
+    return str::equal(lhs.data(), lhs.size(), rhs.data(), rhs.size());
 }
 
 template <typename T, int = 1>
@@ -499,7 +501,7 @@ constexpr bool operator==(
     const basic_string_view<T> lhs,
     const typename traits::type_identity<basic_string_view<T>>::type rhs) noexcept
 {
-    return detail::equal(lhs.data(), lhs.size(), rhs.data(), rhs.size());
+    return str::equal(lhs.data(), lhs.size(), rhs.data(), rhs.size());
 }
 
 template <typename T, int = 2>
@@ -507,7 +509,7 @@ constexpr bool operator==(
     const typename traits::type_identity<basic_string_view<T>>::type lhs,
     const basic_string_view<T> rhs) noexcept
 {
-    return detail::equal(lhs.data(), lhs.size(), rhs.data(), rhs.size());
+    return str::equal(lhs.data(), lhs.size(), rhs.data(), rhs.size());
 }
 
 //=========================================================================

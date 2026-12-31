@@ -1,6 +1,8 @@
 #include <type_traits>
 
-#include "vertex/core/string/cstring.hpp"
+#include "vertex/core/string/_common/char_ranges.hpp"
+#include "vertex/core/string/search.hpp"
+#include "vertex/core/string/string_compare.hpp"
 #include "vertex_test/core/string/test_common.hpp"
 
 namespace vx {
@@ -23,15 +25,15 @@ static void test_ranges()
     VX_CHECK(str::detail::fill_chars(buf, 0, C('!')) == buf);
     VX_CHECK(buf[0] == C('q'));
 
-    VX_CHECK(str::detail::compare_chars(src.data(), 5, src.data(), 5) == 0);
-    VX_CHECK(str::detail::compare_chars(src.data(), 5, widen<C>("ab\0ce").data(), 5) < 0);
-    VX_CHECK(str::detail::compare_chars(widen<C>("ab\0ce").data(), 5, src.data(), 5) > 0);
-    VX_CHECK(str::detail::compare_chars(src.data(), 0, widen<C>("zz").data(), 0) == 0);
+    VX_CHECK(str::compare(src.data(), 5, src.data(), 5) == 0);
+    VX_CHECK(str::compare(src.data(), 5, widen<C>("ab\0ce").data(), 5) < 0);
+    VX_CHECK(str::compare(widen<C>("ab\0ce").data(), 5, src.data(), 5) > 0);
+    VX_CHECK(str::compare(src.data(), 0, widen<C>("zz").data(), 0) == 0);
 
-    VX_CHECK(str::detail::find_char_in(src.data(), 5, C('c')) == src.data() + 3);
-    VX_CHECK(str::detail::find_char_in(src.data(), 5, C()) == src.data() + 2);
-    VX_CHECK(str::detail::find_char_in(src.data(), 3, C('c')) == nullptr);
-    VX_CHECK(str::detail::find_char_in(src.data(), 0, C('a')) == nullptr);
+    VX_CHECK(str::find(src.data(), 5, C('c')) == 3);
+    VX_CHECK(str::find(src.data(), 5, C()) == 2);
+    VX_CHECK(str::find(src.data(), 3, C('c')) == str::npos);
+    VX_CHECK(str::find(src.data(), 0, C('a')) == str::npos);
 }
 
 struct move_case
@@ -95,7 +97,7 @@ constexpr bool constexpr_move()
 }
 
 static_assert(constexpr_move(), "");
-static_assert(str::detail::compare_chars("abc", 3, "abd", 3) < 0, "");
+static_assert(str::compare("abc", 3, "abd", 3) < 0, "");
 
 VX_TEST_CASE(char_ranges_ranges)
 {
@@ -118,9 +120,8 @@ static void test_empty_null_ranges()
     VX_CHECK(str::detail::copy_chars(null, buf, 0) == nullptr);
     VX_CHECK(str::detail::move_chars(buf, static_cast<const C*>(nullptr), 0) == buf);
     VX_CHECK(str::detail::move_chars(null, buf, 0) == nullptr);
-    VX_CHECK(str::detail::fill_chars(null, 0, C('x')) == nullptr);
-    VX_CHECK(str::detail::compare_chars<C>(nullptr, 0, nullptr, 0) == 0);
-    VX_CHECK(str::detail::find_char_in(static_cast<const C*>(nullptr), 0, C('a')) == nullptr);
+    VX_CHECK(str::compare<C>(nullptr, 0, nullptr, 0) == 0);
+    VX_CHECK(str::find(static_cast<const C*>(nullptr), 0, C('a')) == str::npos);
     VX_CHECK(buf[0] == C('a'));
 }
 
@@ -131,7 +132,7 @@ VX_TEST_CASE(char_ranges_empty_null_ranges)
 
 VX_TEST_CASE(char_ranges_high_bytes_are_unsigned)
 {
-    VX_CHECK(str::detail::compare_chars("\x80", 1, "\x7f", 1) > 0);
+    VX_CHECK(str::compare("\x80", 1, "\x7f", 1) > 0);
 }
 
 } // namespace test

@@ -14,7 +14,9 @@
 #include "vertex/core/memory/allocator_traits.hpp"
 #include "vertex/core/memory/default_allocator.hpp"
 #include "vertex/core/string/_common/str_bounds.hpp"
+#include "vertex/core/string/_common/char_ranges.hpp"
 #include "vertex/core/string/_common/str_common.hpp"
+#include "vertex/core/string/_common/str_operators.hpp"
 #include "vertex/core/string/cstring.hpp"
 #include "vertex/core/string/cstring_view.hpp"
 #include "vertex/core/string/search.hpp"
@@ -1492,11 +1494,6 @@ private:
 
     T* insert_capacity_pointer_safe(T* pos, size_type count, const T* src)
     {
-        if (count == 0)
-        {
-            return pos;
-        }
-
         auto& ptr = m_data().ptr;
         auto& size = m_data().size;
         const T* const old_back = ptr + size;
@@ -1533,7 +1530,8 @@ private:
         return pos;
     }
 
-    template <construct_method M, typename... Args>
+    // MayAlias is false when the source is known not to point into this string
+    template <construct_method M, bool MayAlias = true, typename... Args>
     T* insert_capacity(T* pos, size_type count, Args&&... args)
     {
         if (count == 0)
@@ -1541,7 +1539,7 @@ private:
             return pos;
         }
 
-        if constexpr (M == construct_method::from_pointer)
+        if constexpr (M == construct_method::from_pointer && MayAlias)
         {
             return insert_capacity_pointer_safe(pos, count, vx::forward<Args>(args)...);
         }
@@ -1602,7 +1600,7 @@ private:
     }
 
     // Offsett based insertion with runtime range checks.
-    template <typename op_growth_policy, construct_method M, typename... Args>
+    template <typename op_growth_policy, construct_method M, bool MayAlias = true, typename... Args>
     expected<iterator, error> insert_checked(size_type off, size_type count, Args&&... args)
     {
         VX_RET_UNEXPECTED_ERR_IF(off > m_data().size, err::out_of_range);
@@ -1611,7 +1609,7 @@ private:
         const size_type available = m_data().capacity - m_data().size;
         if (count <= available)
         {
-            ptr = insert_capacity<M>(ptr, count, vx::forward<Args>(args)...);
+            ptr = insert_capacity<M, MayAlias>(ptr, count, vx::forward<Args>(args)...);
             return ptr;
         }
         else
@@ -1623,7 +1621,7 @@ private:
     }
 
     // Iterator based insertion with no runtime checks (only assert)
-    template <typename op_growth_policy, construct_method M, typename... Args>
+    template <typename op_growth_policy, construct_method M, bool MayAlias = true, typename... Args>
     iterator insert_unchecked(const_iterator pos, size_type count, Args&&... args)
     {
         VX_DETAIL_ASSERT_CONTIG_INSERTABLE_POSITION(pos);
@@ -1632,7 +1630,7 @@ private:
         const size_type available = m_data().capacity - m_data().size;
         if (count <= available)
         {
-            ptr = insert_capacity<M>(ptr, count, vx::forward<Args>(args)...);
+            ptr = insert_capacity<M, MayAlias>(ptr, count, vx::forward<Args>(args)...);
             return iterator(ptr);
         }
         else
@@ -1698,7 +1696,7 @@ public:
     expected<iterator, error> insert(size_type off, std::initializer_list<T> init)
     {
         const size_type count = static_cast<size_type>(init.size());
-        return insert_checked<op_growth_policy, construct_method::from_pointer>(off, count, init.begin());
+        return insert_checked<op_growth_policy, construct_method::from_pointer, false>(off, count, init.begin());
     }
 
     //=========================================================================
@@ -1721,7 +1719,7 @@ public:
         else
         {
             const basic_string tmp(first, last, get_allocator());
-            return insert_checked<op_growth_policy, construct_method::from_pointer>(off, tmp.size(), tmp.data());
+            return insert_checked<op_growth_policy, construct_method::from_pointer, false>(off, tmp.size(), tmp.data());
         }
     }
 
@@ -1740,6 +1738,30 @@ public:
         VX_RET_UNEXPECTED_ERR_IF(!detail::check_offset(other.size(), other_off), err::out_of_range);
         count = static_cast<size_type>(detail::clamp_suffix_size(other.size(), other_off, count));
         return insert_checked<op_growth_policy, construct_method::from_pointer>(off, count, other.data() + other_off);
+    }
+
+    //=========================================================================
+    // insert: the source must not point into this string (only asserted).
+    // Smaller code than insert, which handles that case.
+    //=========================================================================
+
+    template <typename op_growth_policy = growth_policy>
+    expected<iterator, error> insert_assume_no_alias(size_type off, const T* const s, size_type count)
+    {
+        VX_DETAIL_ASSERT_CONTIG_NOT_SELF_RANGE(s, s + count);
+        return insert_checked<op_growth_policy, construct_method::from_pointer, false>(off, count, s);
+    }
+
+    template <typename op_growth_policy = growth_policy>
+    expected<iterator, error> insert_assume_no_alias(size_type off, const T* const s)
+    {
+        return insert_assume_no_alias<op_growth_policy>(off, s, static_cast<size_type>(str::length(s)));
+    }
+
+    template <typename op_growth_policy = growth_policy, typename S, VX_REQUIRES(is_compatible_string<S>::value)>
+    expected<iterator, error> insert_assume_no_alias(size_type off, const S& other)
+    {
+        return insert_assume_no_alias<op_growth_policy>(off, other.data(), static_cast<size_type>(other.size()));
     }
 
     //=========================================================================
@@ -1798,7 +1820,7 @@ public:
     iterator insert(const_iterator pos, std::initializer_list<T> init)
     {
         const size_type count = static_cast<size_type>(init.size());
-        return insert_unchecked<op_growth_policy, construct_method::from_pointer>(pos, count, init.begin());
+        return insert_unchecked<op_growth_policy, construct_method::from_pointer, false>(pos, count, init.begin());
     }
 
     //=========================================================================
@@ -1821,7 +1843,7 @@ public:
         else
         {
             const basic_string tmp(first, last, get_allocator());
-            return insert_unchecked<op_growth_policy, construct_method::from_pointer>(pos, tmp.size(), tmp.data());
+            return insert_unchecked<op_growth_policy, construct_method::from_pointer, false>(pos, tmp.size(), tmp.data());
         }
     }
 
@@ -2195,12 +2217,6 @@ private:
 
     void replace_capacity_pointer_safe(pointer pos, size_type in_count, size_type out_count, const T* src)
     {
-        if (in_count == 0)
-        {
-            replace_shift_tail(pos, in_count, out_count);
-            return;
-        }
-
         if (in_count <= out_count)
         {
             // Shrinking or same size: write the replacement first (memmove
@@ -2245,7 +2261,7 @@ private:
         detail::move_chars(pos + unshifted, src + unshifted + diff, in_count - unshifted);
     }
 
-    template <construct_method M, typename... Args>
+    template <construct_method M, bool MayAlias = true, typename... Args>
     void replace_capacity(pointer pos, size_type in_count, size_type out_count, Args&&... args)
     {
         if (in_count == 0 && out_count == 0)
@@ -2253,7 +2269,7 @@ private:
             return;
         }
 
-        if constexpr (M == construct_method::from_pointer)
+        if constexpr (M == construct_method::from_pointer && MayAlias)
         {
             replace_capacity_pointer_safe(pos, in_count, out_count, vx::forward<Args>(args)...);
         }
@@ -2304,7 +2320,7 @@ private:
         return success{};
     }
 
-    template <construct_method M, typename... Args>
+    template <construct_method M, bool MayAlias = true, typename... Args>
     success replace_n(const T* pos, size_type in_count, size_type out_count, Args&&... args)
     {
         auto& size = m_data().size;
@@ -2326,7 +2342,7 @@ private:
 
         if (new_size <= capacity)
         {
-            replace_capacity<M>(ptr, in_count, out_count, vx::forward<Args>(args)...);
+            replace_capacity<M, MayAlias>(ptr, in_count, out_count, vx::forward<Args>(args)...);
             return success{};
         }
 
@@ -2387,7 +2403,7 @@ public:
         VX_RET_ERR_IF(!detail::check_offset(size(), off), err::out_of_range);
         count = static_cast<size_type>(detail::clamp_suffix_size(size(), off, count));
         const size_type count2 = static_cast<size_type>(init.size());
-        return replace_n<construct_method::from_pointer>(m_data().ptr + off, count2, count, init.begin());
+        return replace_n<construct_method::from_pointer, false>(m_data().ptr + off, count2, count, init.begin());
     }
 
     //=========================================================================
@@ -2412,7 +2428,7 @@ public:
         else
         {
             const basic_string tmp(first, last, get_allocator());
-            return replace_n<construct_method::from_pointer>(m_data().ptr + off, tmp.size(), count, tmp.data());
+            return replace_n<construct_method::from_pointer, false>(m_data().ptr + off, tmp.size(), count, tmp.data());
         }
     }
 
@@ -2436,6 +2452,30 @@ public:
         count = static_cast<size_type>(detail::clamp_suffix_size(size(), off, count));
         count2 = static_cast<size_type>(detail::clamp_suffix_size(other.size(), other_off, count2));
         return replace_n<construct_method::from_pointer>(m_data().ptr + off, count2, count, other.data() + other_off);
+    }
+
+    //=========================================================================
+    // replace: the source must not point into this string (only asserted).
+    // Smaller code than replace, which handles that case.
+    //=========================================================================
+
+    success replace_assume_no_alias(size_type off, size_type count, const T* const s, size_type count2)
+    {
+        VX_DETAIL_ASSERT_CONTIG_NOT_SELF_RANGE(s, s + count2);
+        VX_RET_ERR_IF(!detail::check_offset(size(), off), err::out_of_range);
+        count = static_cast<size_type>(detail::clamp_suffix_size(size(), off, count));
+        return replace_n<construct_method::from_pointer, false>(m_data().ptr + off, count2, count, s);
+    }
+
+    success replace_assume_no_alias(size_type off, size_type count, const T* const s)
+    {
+        return replace_assume_no_alias(off, count, s, static_cast<size_type>(str::length(s)));
+    }
+
+    template <typename S, VX_REQUIRES(is_compatible_string<S>::value)>
+    success replace_assume_no_alias(size_type off, size_type count, const S& other)
+    {
+        return replace_assume_no_alias(off, count, other.data(), static_cast<size_type>(other.size()));
     }
 
     //=========================================================================
@@ -2502,7 +2542,7 @@ public:
 
         const size_type count = static_cast<size_type>(vx::distance(first, last));
         const size_type count2 = static_cast<size_type>(init.size());
-        return replace_n<construct_method::from_pointer>(first.ptr(), count2, count, init.begin());
+        return replace_n<construct_method::from_pointer, false>(first.ptr(), count2, count, init.begin());
     }
 
     //=========================================================================
@@ -2529,7 +2569,7 @@ public:
         else
         {
             const basic_string tmp(first2, last2, get_allocator());
-            return replace_n<construct_method::from_pointer>(first.ptr(), tmp.size(), count, tmp.data());
+            return replace_n<construct_method::from_pointer, false>(first.ptr(), tmp.size(), count, tmp.data());
         }
     }
 
@@ -2587,204 +2627,204 @@ public:
 
     size_type find(const basic_string& other, size_type off = 0) const noexcept
     {
-        return static_cast<size_type>(detail::find(
-            m_data().ptr, m_data().size, off, other.data(), other.size()));
+        return static_cast<size_type>(str::find(
+            m_data().ptr, m_data().size, other.data(), other.size(), off));
     }
 
     size_type find(const T c, size_type off = 0) const noexcept
     {
-        return static_cast<size_type>(detail::find_ch(
-            m_data().ptr, m_data().size, off, c));
+        return static_cast<size_type>(str::find(
+            m_data().ptr, m_data().size, c, off));
     }
 
     size_type find(const T* const s, size_type off = 0) const noexcept
     {
         const size_type s_len = static_cast<size_type>(str::length(s));
-        return static_cast<size_type>(detail::find(
-            m_data().ptr, m_data().size, off, s, s_len));
+        return static_cast<size_type>(str::find(
+            m_data().ptr, m_data().size, s, s_len, off));
     }
 
     size_type find(const T* const s, size_type off, size_type count) const noexcept
     {
-        return static_cast<size_type>(detail::find(
-            m_data().ptr, m_data().size, off, s, count));
+        return static_cast<size_type>(str::find(
+            m_data().ptr, m_data().size, s, count, off));
     }
 
     template <typename S, VX_REQUIRES(is_compatible_string<S>::value)>
     size_type find(const S& other, size_type off = 0) const noexcept
     {
-        return static_cast<size_type>(detail::find(
-            m_data().ptr, m_data().size, off, other.data(), other.size()));
+        return static_cast<size_type>(str::find(
+            m_data().ptr, m_data().size, other.data(), other.size(), off));
     }
 
     //=========================================================================
 
     size_type rfind(const basic_string& other, size_type off = npos) const noexcept
     {
-        return static_cast<size_type>(detail::rfind(
-            m_data().ptr, m_data().size, off, other.data(), other.size()));
+        return static_cast<size_type>(str::rfind(
+            m_data().ptr, m_data().size, other.data(), other.size(), off));
     }
 
     size_type rfind(const T c, size_type off = npos) const noexcept
     {
-        return static_cast<size_type>(detail::rfind_ch(
-            m_data().ptr, m_data().size, off, c));
+        return static_cast<size_type>(str::rfind(
+            m_data().ptr, m_data().size, c, off));
     }
 
     size_type rfind(const T* const s, size_type off = npos) const noexcept
     {
         const size_type s_len = static_cast<size_type>(str::length(s));
-        return static_cast<size_type>(detail::rfind(
-            m_data().ptr, m_data().size, off, s, s_len));
+        return static_cast<size_type>(str::rfind(
+            m_data().ptr, m_data().size, s, s_len, off));
     }
 
     size_type rfind(const T* const s, size_type off, size_type count) const noexcept
     {
-        return static_cast<size_type>(detail::rfind(
-            m_data().ptr, m_data().size, off, s, count));
+        return static_cast<size_type>(str::rfind(
+            m_data().ptr, m_data().size, s, count, off));
     }
 
     template <typename S, VX_REQUIRES(is_compatible_string<S>::value)>
     size_type rfind(const S& other, size_type off = npos) const noexcept
     {
-        return static_cast<size_type>(detail::rfind(
-            m_data().ptr, m_data().size, off, other.data(), other.size()));
+        return static_cast<size_type>(str::rfind(
+            m_data().ptr, m_data().size, other.data(), other.size(), off));
     }
 
     //=========================================================================
 
     size_type find_first_of(const basic_string& other, size_type off = 0) const noexcept
     {
-        return static_cast<size_type>(detail::find_first_of(
-            m_data().ptr, m_data().size, off, other.data(), other.size()));
+        return static_cast<size_type>(str::find_first_of(
+            m_data().ptr, m_data().size, other.data(), other.size(), off));
     }
 
     size_type find_first_of(const T c, size_type off = 0) const noexcept
     {
-        return static_cast<size_type>(detail::find_ch(
-            m_data().ptr, m_data().size, off, c));
+        return static_cast<size_type>(str::find(
+            m_data().ptr, m_data().size, c, off));
     }
 
     size_type find_first_of(const T* const s, size_type off = 0) const noexcept
     {
         const size_type s_len = static_cast<size_type>(str::length(s));
-        return static_cast<size_type>(detail::find_first_of(
-            m_data().ptr, m_data().size, off, s, s_len));
+        return static_cast<size_type>(str::find_first_of(
+            m_data().ptr, m_data().size, s, s_len, off));
     }
 
     size_type find_first_of(const T* const s, size_type off, size_type count) const noexcept
     {
-        return static_cast<size_type>(detail::find_first_of(
-            m_data().ptr, m_data().size, off, s, count));
+        return static_cast<size_type>(str::find_first_of(
+            m_data().ptr, m_data().size, s, count, off));
     }
 
     template <typename S, VX_REQUIRES(is_compatible_string<S>::value)>
     size_type find_first_of(const S& other, size_type off = 0) const noexcept
     {
-        return static_cast<size_type>(detail::find_first_of(
-            m_data().ptr, m_data().size, off, other.data(), other.size()));
+        return static_cast<size_type>(str::find_first_of(
+            m_data().ptr, m_data().size, other.data(), other.size(), off));
     }
 
     //=========================================================================
 
     size_type find_last_of(const basic_string& other, size_type off = npos) const noexcept
     {
-        return static_cast<size_type>(detail::find_last_of(
-            m_data().ptr, m_data().size, off, other.data(), other.size()));
+        return static_cast<size_type>(str::find_last_of(
+            m_data().ptr, m_data().size, other.data(), other.size(), off));
     }
 
     size_type find_last_of(const T c, size_type off = npos) const noexcept
     {
-        return static_cast<size_type>(detail::rfind_ch(
-            m_data().ptr, m_data().size, off, c));
+        return static_cast<size_type>(str::rfind(
+            m_data().ptr, m_data().size, c, off));
     }
 
     size_type find_last_of(const T* const s, size_type off = npos) const noexcept
     {
         const size_type s_len = static_cast<size_type>(str::length(s));
-        return static_cast<size_type>(detail::find_last_of(
-            m_data().ptr, m_data().size, off, s, s_len));
+        return static_cast<size_type>(str::find_last_of(
+            m_data().ptr, m_data().size, s, s_len, off));
     }
 
     size_type find_last_of(const T* const s, size_type off, size_type count) const noexcept
     {
-        return static_cast<size_type>(detail::find_last_of(
-            m_data().ptr, m_data().size, off, s, count));
+        return static_cast<size_type>(str::find_last_of(
+            m_data().ptr, m_data().size, s, count, off));
     }
 
     template <typename S, VX_REQUIRES(is_compatible_string<S>::value)>
     size_type find_last_of(const S& other, size_type off = npos) const noexcept
     {
-        return static_cast<size_type>(detail::find_last_of(
-            m_data().ptr, m_data().size, off, other.data(), other.size()));
+        return static_cast<size_type>(str::find_last_of(
+            m_data().ptr, m_data().size, other.data(), other.size(), off));
     }
 
     //=========================================================================
 
     size_type find_first_not_of(const basic_string& other, size_type off = 0) const noexcept
     {
-        return static_cast<size_type>(detail::find_first_not_of(
-            m_data().ptr, m_data().size, off, other.data(), other.size()));
+        return static_cast<size_type>(str::find_first_not_of(
+            m_data().ptr, m_data().size, other.data(), other.size(), off));
     }
 
     size_type find_first_not_of(const T c, size_type off = 0) const noexcept
     {
-        return static_cast<size_type>(detail::find_not_ch(
-            m_data().ptr, m_data().size, off, c));
+        return static_cast<size_type>(str::find_first_not_of(
+            m_data().ptr, m_data().size, c, off));
     }
 
     size_type find_first_not_of(const T* const s, size_type off = 0) const noexcept
     {
         const size_type s_len = static_cast<size_type>(str::length(s));
-        return static_cast<size_type>(detail::find_first_not_of(
-            m_data().ptr, m_data().size, off, s, s_len));
+        return static_cast<size_type>(str::find_first_not_of(
+            m_data().ptr, m_data().size, s, s_len, off));
     }
 
     size_type find_first_not_of(const T* const s, size_type off, size_type count) const noexcept
     {
-        return static_cast<size_type>(detail::find_first_not_of(
-            m_data().ptr, m_data().size, off, s, count));
+        return static_cast<size_type>(str::find_first_not_of(
+            m_data().ptr, m_data().size, s, count, off));
     }
 
     template <typename S, VX_REQUIRES(is_compatible_string<S>::value)>
     size_type find_first_not_of(const S& other, size_type off = 0) const noexcept
     {
-        return static_cast<size_type>(detail::find_first_not_of(
-            m_data().ptr, m_data().size, off, other.data(), other.size()));
+        return static_cast<size_type>(str::find_first_not_of(
+            m_data().ptr, m_data().size, other.data(), other.size(), off));
     }
 
     //=========================================================================
 
     size_type find_last_not_of(const basic_string& other, size_type off = npos) const noexcept
     {
-        return static_cast<size_type>(detail::find_last_not_of(
-            m_data().ptr, m_data().size, off, other.data(), other.size()));
+        return static_cast<size_type>(str::find_last_not_of(
+            m_data().ptr, m_data().size, other.data(), other.size(), off));
     }
 
     size_type find_last_not_of(const T c, size_type off = npos) const noexcept
     {
-        return static_cast<size_type>(detail::rfind_not_ch(
-            m_data().ptr, m_data().size, off, c));
+        return static_cast<size_type>(str::find_last_not_of(
+            m_data().ptr, m_data().size, c, off));
     }
 
     size_type find_last_not_of(const T* const s, size_type off = npos) const noexcept
     {
         const size_type s_len = static_cast<size_type>(str::length(s));
-        return static_cast<size_type>(detail::find_last_not_of(
-            m_data().ptr, m_data().size, off, s, s_len));
+        return static_cast<size_type>(str::find_last_not_of(
+            m_data().ptr, m_data().size, s, s_len, off));
     }
 
     size_type find_last_not_of(const T* const s, size_type off, size_type count) const noexcept
     {
-        return static_cast<size_type>(detail::find_last_not_of(
-            m_data().ptr, m_data().size, off, s, count));
+        return static_cast<size_type>(str::find_last_not_of(
+            m_data().ptr, m_data().size, s, count, off));
     }
 
     template <typename S, VX_REQUIRES(is_compatible_string<S>::value)>
     size_type find_last_not_of(const S& other, size_type off = npos) const noexcept
     {
-        return static_cast<size_type>(detail::find_last_not_of(
-            m_data().ptr, m_data().size, off, other.data(), other.size()));
+        return static_cast<size_type>(str::find_last_not_of(
+            m_data().ptr, m_data().size, other.data(), other.size(), off));
     }
 
     //=========================================================================
@@ -2793,7 +2833,7 @@ public:
 
     int compare(const basic_string& other) const noexcept
     {
-        return detail::compare_chars(
+        return str::compare(
             m_data().ptr, m_data().size,
             other.data(), other.size());
     }
@@ -2802,7 +2842,7 @@ public:
     {
         off = detail::clamp_offset(size(), off);
         count = static_cast<size_type>(detail::clamp_suffix_size(size(), off, count));
-        return detail::compare_chars(
+        return str::compare(
             m_data().ptr + off, count,
             other.data(), other.size());
     }
@@ -2813,7 +2853,7 @@ public:
         off2 = detail::clamp_offset(other.size(), off2);
         count1 = static_cast<size_type>(detail::clamp_suffix_size(size(), off1, count1));
         count2 = static_cast<size_type>(detail::clamp_suffix_size(other.size(), off2, count2));
-        return detail::compare_chars(
+        return str::compare(
             m_data().ptr + off1, count1,
             other.data() + off2, count2);
     }
@@ -2823,7 +2863,7 @@ public:
     int compare(const T* const s) const noexcept
     {
         const size_type s_len = static_cast<size_type>(str::length(s));
-        return detail::compare_chars(
+        return str::compare(
             m_data().ptr, m_data().size,
             s, s_len);
     }
@@ -2840,7 +2880,7 @@ public:
     {
         off = detail::clamp_offset(size(), off);
         count1 = static_cast<size_type>(detail::clamp_suffix_size(size(), off, count1));
-        return detail::compare_chars(
+        return str::compare(
             m_data().ptr + off, count1,
             s, count2);
     }
@@ -2851,7 +2891,7 @@ public:
     int compare(const S& other) const noexcept
     {
         const size_type other_len = static_cast<size_type>(other.size());
-        return detail::compare_chars(
+        return str::compare(
             m_data().ptr, m_data().size,
             other.data(), other_len);
     }
@@ -2863,7 +2903,7 @@ public:
         off2 = detail::clamp_offset(other.size(), off2);
         count1 = static_cast<size_type>(detail::clamp_suffix_size(size(), off1, count1));
         count2 = static_cast<size_type>(detail::clamp_suffix_size(other.size(), off2, count2));
-        return detail::compare_chars(
+        return str::compare(
             m_data().ptr + off1, count1,
             other.data() + off2, count2);
     }

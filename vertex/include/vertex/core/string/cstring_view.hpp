@@ -8,6 +8,7 @@
 #include "vertex/core/error/return_macros.hpp"
 #include "vertex/core/memory.hpp"
 #include "vertex/core/string/_common/str_common.hpp"
+#include "vertex/core/string/_common/str_operators.hpp"
 #include "vertex/core/string/cstring.hpp"
 #include "vertex/core/string/search.hpp"
 #include "vertex/core/string/string_view.hpp"
@@ -306,7 +307,7 @@ constexpr bool operator==(
     const basic_cstring_view<T> lhs,
     const basic_cstring_view<T> rhs) noexcept
 {
-    return detail::equal(lhs.data(), lhs.size(), rhs.data(), rhs.size());
+    return str::equal(lhs.data(), lhs.size(), rhs.data(), rhs.size());
 }
 
 template <typename T, int = 1>
@@ -314,7 +315,7 @@ constexpr bool operator==(
     const basic_cstring_view<T> lhs,
     const typename traits::type_identity<basic_cstring_view<T>>::type rhs) noexcept
 {
-    return detail::equal(lhs.data(), lhs.size(), rhs.data(), rhs.size());
+    return str::equal(lhs.data(), lhs.size(), rhs.data(), rhs.size());
 }
 
 template <typename T, int = 2>
@@ -322,7 +323,7 @@ constexpr bool operator==(
     const typename traits::type_identity<basic_cstring_view<T>>::type lhs,
     const basic_cstring_view<T> rhs) noexcept
 {
-    return detail::equal(lhs.data(), lhs.size(), rhs.data(), rhs.size());
+    return str::equal(lhs.data(), lhs.size(), rhs.data(), rhs.size());
 }
 
 //=========================================================================

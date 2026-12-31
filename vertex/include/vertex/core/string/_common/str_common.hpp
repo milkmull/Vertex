@@ -1,12 +1,5 @@
 #pragma once
 
-#include "vertex/core/error/error_code.hpp"
-#include "vertex/core/error/verify.hpp"
-#include "vertex/core/memory.hpp"
-#include "vertex/core/requires.hpp"
-#include "vertex/core/string/_common/str_access.hpp"
-#include "vertex/core/traits/is_character.hpp"
-#include "vertex/core/traits/string_traits.hpp"
 #include "vertex/core/types.hpp"
 
 // Declarations shared by the string functions and string types.
@@ -38,83 +31,6 @@ constexpr const C* empty_string() noexcept
 }
 
 } // namespace detail
-
-//=========================================================================
-// operators between compatible string types
-//=========================================================================
-// For two different string types with the same character type.
-
-namespace detail {
-
-// defined in cstring.hpp
-template <typename C>
-constexpr int compare_chars(const C* a, const size_type a_size, const C* b, const size_type b_size) noexcept;
-
-template <typename S1, typename S2>
-constexpr int compare_strings(const S1& a, const S2& b) noexcept
-{
-    return compare_chars(a.data(), a.size(), b.data(), b.size());
-}
-
-} // namespace detail
-
-// An operator can't report a failure, so a failed allocation is fatal. Use the
-// string type's own functions to handle the error instead.
-template <typename S1, typename S2, VX_REQUIRES(traits::is_string_compatible_operator<S1, S2>::value && traits::is_mutable_string_like<S1>::value)>
-S1 operator+(const S1& lhs, const S2& rhs) noexcept
-{
-    const size_type a = lhs.size();
-    const size_type b = rhs.size();
-    VX_VERIFY(b <= npos - a);
-
-    S1 result(lhs);
-    const error e = try_resize(result, a + b);
-    const bool resized = (e == err::none);
-    VX_VERIFY(resized);
-
-    if (b)
-    {
-        mem::copy(mutable_data(result) + a, rhs.data(), b * sizeof(typename S1::value_type));
-    }
-
-    return result;
-}
-
-template <typename S1, typename S2, VX_REQUIRES(traits::is_string_compatible_operator<S1, S2>::value)>
-constexpr bool operator==(const S1& lhs, const S2& rhs) noexcept
-{
-    return detail::compare_strings(lhs, rhs) == 0;
-}
-
-template <typename S1, typename S2, VX_REQUIRES(traits::is_string_compatible_operator<S1, S2>::value)>
-constexpr bool operator!=(const S1& lhs, const S2& rhs) noexcept
-{
-    return detail::compare_strings(lhs, rhs) != 0;
-}
-
-template <typename S1, typename S2, VX_REQUIRES(traits::is_string_compatible_operator<S1, S2>::value)>
-constexpr bool operator<(const S1& lhs, const S2& rhs) noexcept
-{
-    return detail::compare_strings(lhs, rhs) < 0;
-}
-
-template <typename S1, typename S2, VX_REQUIRES(traits::is_string_compatible_operator<S1, S2>::value)>
-constexpr bool operator>(const S1& lhs, const S2& rhs) noexcept
-{
-    return detail::compare_strings(lhs, rhs) > 0;
-}
-
-template <typename S1, typename S2, VX_REQUIRES(traits::is_string_compatible_operator<S1, S2>::value)>
-constexpr bool operator<=(const S1& lhs, const S2& rhs) noexcept
-{
-    return detail::compare_strings(lhs, rhs) <= 0;
-}
-
-template <typename S1, typename S2, VX_REQUIRES(traits::is_string_compatible_operator<S1, S2>::value)>
-constexpr bool operator>=(const S1& lhs, const S2& rhs) noexcept
-{
-    return detail::compare_strings(lhs, rhs) >= 0;
-}
 
 } // namespace str
 } // namespace vx

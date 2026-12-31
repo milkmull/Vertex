@@ -17,12 +17,6 @@
     #define VX_DETAIL_STR_MSVC_STRNCMP(a, b, n) ::strncmp((a), (b), (n))
 #endif
 
-#if defined(VX_DETAIL_STR_MSVC_HAVE_BUILTIN_STRCPY)
-    #define VX_DETAIL_STR_MSVC_STRCPY(dst, src) __builtin_strcpy((dst), (src))
-#elif defined(VX_DETAIL_STR_MSVC_HAVE_STRCPY)
-    #define VX_DETAIL_STR_MSVC_STRCPY(dst, src) ::strcpy((dst), (src))
-#endif
-
 #if defined(VX_DETAIL_STR_MSVC_HAVE_BUILTIN_STRLEN)
     #define VX_DETAIL_STR_MSVC_STRLEN(s) __builtin_strlen((s))
 #elif defined(VX_DETAIL_STR_MSVC_HAVE_STRLEN)
@@ -45,12 +39,6 @@
     #define VX_DETAIL_STR_MSVC_WCSNCMP(a, b, n) __builtin_wcsncmp((a), (b), (n))
 #elif defined(VX_DETAIL_STR_MSVC_HAVE_WCSNCMP)
     #define VX_DETAIL_STR_MSVC_WCSNCMP(a, b, n) ::wcsncmp((a), (b), (n))
-#endif
-
-#if defined(VX_DETAIL_STR_MSVC_HAVE_BUILTIN_WCSCPY)
-    #define VX_DETAIL_STR_MSVC_WCSCPY(dst, src) __builtin_wcscpy((dst), (src))
-#elif defined(VX_DETAIL_STR_MSVC_HAVE_WCSCPY)
-    #define VX_DETAIL_STR_MSVC_WCSCPY(dst, src) ::wcscpy((dst), (src))
 #endif
 
 #if defined(VX_DETAIL_STR_MSVC_HAVE_BUILTIN_WMEMCPY)

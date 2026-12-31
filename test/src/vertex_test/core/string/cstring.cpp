@@ -5,6 +5,7 @@
 
 #include "vertex/config/feature_detection.hpp"
 #include "vertex/core/string/cstring.hpp"
+#include "vertex/core/string/string_compare.hpp"
 #include "vertex_test/core/string/test_common.hpp"
 #include "vertex_test/test.hpp"
 
@@ -172,20 +173,16 @@ constexpr int signatures_scenario()
 
     VX_TEST_CHK(1, (std::is_same<decltype(str::compare(std::declval<cp>(), std::declval<cp>())), int>::value));
     VX_TEST_CHK(2, (std::is_same<decltype(str::compare_n(std::declval<cp>(), std::declval<cp>(), size_t{})), int>::value));
-    VX_TEST_CHK(3, (std::is_same<decltype(str::copy(std::declval<p>(), std::declval<cp>())), C*>::value));
     VX_TEST_CHK(4, (std::is_same<decltype(str::copy_n(std::declval<p>(), std::declval<cp>(), size_t{})), C*>::value));
     VX_TEST_CHK(5, (std::is_same<decltype(str::length(std::declval<cp>())), size_t>::value));
-    VX_TEST_CHK(6, (std::is_same<decltype(str::fill(std::declval<p>(), C{})), C*>::value));
     VX_TEST_CHK(7, (std::is_same<decltype(str::fill_n(std::declval<p>(), size_t{}, C{})), C*>::value));
     VX_TEST_CHK(8, (std::is_same<decltype(str::find_char(std::declval<cp>(), C{})), cp>::value));
     VX_TEST_CHK(9, (std::is_same<decltype(str::find_n(std::declval<cp>(), size_t{}, C{})), cp>::value));
 
     VX_TEST_CHK(11, noexcept(str::compare(std::declval<cp>(), std::declval<cp>())));
     VX_TEST_CHK(12, noexcept(str::compare_n(std::declval<cp>(), std::declval<cp>(), size_t{})));
-    VX_TEST_CHK(13, noexcept(str::copy(std::declval<p>(), std::declval<cp>())));
     VX_TEST_CHK(14, noexcept(str::copy_n(std::declval<p>(), std::declval<cp>(), size_t{})));
     VX_TEST_CHK(15, noexcept(str::length(std::declval<cp>())));
-    VX_TEST_CHK(16, noexcept(str::fill(std::declval<p>(), C{})));
     VX_TEST_CHK(17, noexcept(str::fill_n(std::declval<p>(), size_t{}, C{})));
     VX_TEST_CHK(18, noexcept(str::find_char(std::declval<cp>(), C{})));
     VX_TEST_CHK(19, noexcept(str::find_n(std::declval<cp>(), size_t{}, C{})));
@@ -301,60 +298,8 @@ constexpr int compare_high_char_scenario()
 VX_STATIC_CHECK(compare_high_char_scenario() == 0);
 
 //=========================================================================
-// copy / copy_n
+// copy_n
 //=========================================================================
-
-template <typename C>
-constexpr int copy_scenario()
-{
-    const C z = ch<C>('z');
-    const C* const abc = lit_abc::get(C{});
-    const C* const empty = lit_empty::get(C{});
-
-    C dst[8] = {};
-    fill(dst, z);
-
-    C* r = str::copy(dst, abc);
-    VX_TEST_CHK(1, r == dst);
-    VX_TEST_CHK(2, eq<C>(dst, abc));
-    VX_TEST_CHK(3, dst[3] == C{}); // terminator copied
-    VX_TEST_CHK(4, dst[4] == z);   // nothing written past it
-    VX_TEST_CHK(5, dst[7] == z);
-
-    fill(dst, z);
-    r = str::copy(dst, empty);
-    VX_TEST_CHK(6, r == dst);
-    VX_TEST_CHK(7, dst[0] == C{});
-    VX_TEST_CHK(8, dst[1] == z);
-
-    // wide values, including one with a zero low byte
-    const C src[3] = { wide_char<C>(), low_zero<C>(), C{} };
-    fill(dst, z);
-    str::copy(dst, src);
-    VX_TEST_CHK(9, dst[0] == wide_char<C>());
-    VX_TEST_CHK(10, dst[1] == low_zero<C>());
-    VX_TEST_CHK(11, dst[2] == C{});
-    VX_TEST_CHK(12, dst[3] == z);
-
-    // every length across vector boundaries
-    C big_src[40] = {};
-    C big[40] = {};
-    fill(big_src, filler<C>());
-    for (size_t len = 0; len < 34; ++len)
-    {
-        big_src[len] = C{};
-        fill(big, z);
-        VX_TEST_CHK(13, str::copy(big, big_src) == big);
-        for (size_t i = 0; i < len; ++i)
-        {
-            VX_TEST_CHK(14, big[i] == filler<C>());
-        }
-        VX_TEST_CHK(15, big[len] == C{});
-        VX_TEST_CHK(16, big[len + 1] == z);
-        big_src[len] = filler<C>();
-    }
-    return 0;
-}
 
 template <typename C>
 constexpr int copy_n_scenario()
@@ -405,7 +350,6 @@ constexpr int copy_n_scenario()
     return 0;
 }
 
-VX_TEST_STATIC_ALL(copy_scenario);
 VX_TEST_STATIC_ALL(copy_n_scenario);
 
 //=========================================================================
@@ -455,68 +399,8 @@ constexpr int length_scenario()
 VX_TEST_STATIC_ALL(length_scenario);
 
 //=========================================================================
-// fill / fill_n
+// fill_n
 //=========================================================================
-
-template <typename C>
-constexpr int fill_scenario()
-{
-    const C z = ch<C>('z');
-
-    // fills every element before the terminator, returns s
-    C buf[8] = {};
-    fill(buf, z);
-    buf[0] = ch<C>('a');
-    buf[1] = ch<C>('b');
-    buf[2] = ch<C>('c');
-    buf[3] = C{};
-
-    VX_TEST_CHK(1, str::fill(buf, wide_char<C>()) == buf);
-    VX_TEST_CHK(2, buf[0] == wide_char<C>());
-    VX_TEST_CHK(3, buf[1] == wide_char<C>());
-    VX_TEST_CHK(4, buf[2] == wide_char<C>());
-    VX_TEST_CHK(5, buf[3] == C{}); // terminator kept
-    VX_TEST_CHK(6, buf[4] == z);   // nothing written past it
-
-    // a value with a zero low byte is a real fill value, not a terminator
-    str::fill(buf, low_zero<C>());
-    VX_TEST_CHK(7, buf[0] == low_zero<C>());
-    VX_TEST_CHK(8, buf[2] == low_zero<C>());
-    VX_TEST_CHK(9, buf[3] == C{});
-
-    // empty string: nothing to fill
-    C empty[3] = { C{}, z, z };
-    VX_TEST_CHK(10, str::fill(empty, ch<C>('q')) == empty);
-    VX_TEST_CHK(11, empty[0] == C{});
-    VX_TEST_CHK(12, empty[1] == z);
-
-    // starts at s, not at the beginning of the buffer
-    C mid[6] = { ch<C>('a'), ch<C>('b'), ch<C>('c'), ch<C>('d'), C{}, z };
-    VX_TEST_CHK(13, str::fill(mid + 2, ch<C>('q')) == mid + 2);
-    VX_TEST_CHK(14, mid[0] == ch<C>('a'));
-    VX_TEST_CHK(15, mid[1] == ch<C>('b'));
-    VX_TEST_CHK(16, mid[2] == ch<C>('q'));
-    VX_TEST_CHK(17, mid[3] == ch<C>('q'));
-    VX_TEST_CHK(18, mid[4] == C{});
-    VX_TEST_CHK(19, mid[5] == z);
-
-    // every length across vector boundaries
-    C big[40] = {};
-    for (size_t len = 0; len < 34; ++len)
-    {
-        fill(big, ch<C>('a'));
-        big[len] = C{};
-        big[len + 1] = z;
-        VX_TEST_CHK(20, str::fill(big, wide_char<C>()) == big);
-        for (size_t i = 0; i < len; ++i)
-        {
-            VX_TEST_CHK(21, big[i] == wide_char<C>());
-        }
-        VX_TEST_CHK(22, big[len] == C{});
-        VX_TEST_CHK(23, big[len + 1] == z);
-    }
-    return 0;
-}
 
 template <typename C>
 constexpr int fill_n_loop(const C v)
@@ -553,7 +437,6 @@ constexpr int fill_n_scenario()
     return 0;
 }
 
-//VX_TEST_STATIC_ALL(fill_scenario);
 //VX_TEST_STATIC_ALL(fill_n_scenario);
 
 //=========================================================================
@@ -737,9 +620,6 @@ VX_TEST_CASE(str_compare)
 
 VX_TEST_CASE(str_copy)
 {
-    VX_SECTION("copy");
-    VX_TEST_RUN_ALL(copy_scenario);
-
     VX_SECTION("copy_n");
     VX_TEST_RUN_ALL(copy_n_scenario);
 }
@@ -751,9 +631,6 @@ VX_TEST_CASE(str_length)
 
 VX_TEST_CASE(str_fill)
 {
-    VX_SECTION("fill");
-    VX_TEST_RUN_ALL(fill_scenario);
-
     VX_SECTION("fill_n");
     VX_TEST_RUN_ALL(fill_n_scenario);
 }
@@ -874,12 +751,6 @@ static void test_copy_and_fill()
         {
             auto src = make<C>(align, len);
             const C* const s = src.data() + align;
-
-            // copy writes the terminator and nothing after it
-            std::vector<C> dst(align + len + 1, C('#'));
-            VX_CHECK(str::copy(dst.data() + align, s) == dst.data() + align);
-            VX_CHECK(str::compare(dst.data() + align, len + 1, s, len + 1) == 0);
-            VX_CHECK(align == 0 || dst[align - 1] == C('#'));
 
             std::vector<C> part(align + len + 2, C('#'));
             str::copy_n(part.data() + align, s, len);

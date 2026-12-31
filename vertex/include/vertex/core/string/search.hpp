@@ -13,83 +13,6 @@ namespace str {
 namespace detail {
 
 template <typename C>
-constexpr bool starts_with(const C* s, const size_type n, const C* v, const size_type vn) noexcept
-{
-    return vn <= n && equal(s, vn, v, vn);
-}
-
-template <typename C>
-constexpr bool ends_with(const C* s, const size_type n, const C* v, const size_type vn) noexcept
-{
-    return vn <= n && equal(s + (n - vn), vn, v, vn);
-}
-
-template <typename C>
-constexpr size_type find_ch(const C* s, const size_type n, const size_type off, const C c) noexcept
-{
-    if (off >= n)
-    {
-        return npos;
-    }
-
-    const C* const p = find_char_in(s + off, n - off, c);
-    return p ? static_cast<size_type>(p - s) : npos;
-}
-
-template <typename C>
-constexpr size_type find(const C* s, const size_type n, const size_type off, const C* v, const size_type vn) noexcept
-{
-    if (off > n || vn > n - off)
-    {
-        return npos;
-    }
-    if (vn == 0)
-    {
-        return off;
-    }
-
-    const size_type end = n - vn + 1; // one past the last possible start
-
-    for (size_type i = off; i < end; ++i)
-    {
-        if (s[i] != v[0])
-        {
-            // skip ahead to the next possible start
-            i = find_ch(s, end, i + 1, v[0]);
-            if (i == npos)
-            {
-                break;
-            }
-        }
-
-        // check the last character before paying for the full comparison
-        if (s[i + vn - 1] == v[vn - 1] && equal(s + i, vn, v, vn))
-        {
-            return i;
-        }
-    }
-    return npos;
-}
-
-template <typename C>
-constexpr size_type rfind(const C* s, const size_type n, const size_type off, const C* v, const size_type vn) noexcept
-{
-    if (vn > n)
-    {
-        return npos;
-    }
-    for (size_type i = (off < n - vn ? off : n - vn) + 1; i-- > 0;)
-    {
-        // check one character before paying for the full comparison
-        if (vn == 0 || (s[i] == v[0] && equal(s + i, vn, v, vn)))
-        {
-            return i;
-        }
-    }
-    return npos;
-}
-
-template <typename C>
 constexpr bool contains_char(const C* v, const size_type vn, const C c) noexcept
 {
     for (size_type i = 0; i < vn; ++i)
@@ -152,64 +75,6 @@ struct is_ch
     }
 };
 
-template <typename C>
-constexpr size_type find_first_of(const C* s, const size_type n, const size_type off, const C* v, const size_type vn) noexcept
-{
-    return scan_forward(s, n, off, in_set<C, true>{ v, vn });
-}
-
-template <typename C>
-constexpr size_type find_last_of(const C* s, const size_type n, const size_type off, const C* v, const size_type vn) noexcept
-{
-    return scan_backward(s, n, off, in_set<C, true>{ v, vn });
-}
-
-template <typename C>
-constexpr size_type find_first_not_of(const C* s, const size_type n, const size_type off, const C* v, const size_type vn) noexcept
-{
-    return scan_forward(s, n, off, in_set<C, false>{ v, vn });
-}
-
-template <typename C>
-constexpr size_type find_last_not_of(const C* s, const size_type n, const size_type off, const C* v, const size_type vn) noexcept
-{
-    return scan_backward(s, n, off, in_set<C, false>{ v, vn });
-}
-
-template <typename C>
-constexpr size_type rfind_ch(const C* s, const size_type n, const size_type off, const C c) noexcept
-{
-    return scan_backward(s, n, off, is_ch<C, true>{ c });
-}
-
-template <typename C>
-constexpr size_type find_not_ch(const C* s, const size_type n, const size_type off, const C c) noexcept
-{
-    return scan_forward(s, n, off, is_ch<C, false>{ c });
-}
-
-template <typename C>
-constexpr size_type rfind_not_ch(const C* s, const size_type n, const size_type off, const C c) noexcept
-{
-    return scan_backward(s, n, off, is_ch<C, false>{ c });
-}
-
-// Non-overlapping matches. An empty value matches nothing.
-template <typename C>
-constexpr size_type count(const C* s, const size_type n, const C* v, const size_type vn) noexcept
-{
-    size_type total = 0;
-    for (size_type i = 0; vn != 0; i += vn, ++total)
-    {
-        i = find(s, n, i, v, vn);
-        if (i == npos)
-        {
-            break;
-        }
-    }
-    return total;
-}
-
 } // namespace detail
 
 //=========================================================================
@@ -219,7 +84,7 @@ constexpr size_type count(const C* s, const size_type n, const C* v, const size_
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr bool starts_with(const C* a, const size_type a_size, const C* b, const size_type b_size) noexcept
 {
-    return detail::starts_with(a, a_size, b, b_size);
+    return b_size <= a_size && str::equal(a, b_size, b, b_size);
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
@@ -231,19 +96,19 @@ constexpr bool starts_with(const C* a, const C* b) noexcept
 template <typename S1, typename S2, VX_REQUIRES(traits::is_string_compatible<S1, S2>::value)>
 constexpr bool starts_with(const S1& a, const S2& b) noexcept
 {
-    return detail::starts_with(a.data(), a.size(), b.data(), b.size());
+    return str::starts_with(a.data(), a.size(), b.data(), b.size());
 }
 
 template <typename S, typename C, VX_REQUIRES(traits::is_string_of<S, C>::value)>
 constexpr bool starts_with(const S& a, const C* b) noexcept
 {
-    return detail::starts_with(a.data(), a.size(), b, length(b));
+    return str::starts_with(a.data(), a.size(), b, length(b));
 }
 
 template <typename S, typename C, VX_REQUIRES(traits::is_string_of<S, C>::value)>
 constexpr bool starts_with(const C* a, const S& b) noexcept
 {
-    return detail::starts_with(a, length(a), b.data(), b.size());
+    return str::starts_with(a, length(a), b.data(), b.size());
 }
 
 //=========================================================================
@@ -253,7 +118,7 @@ constexpr bool starts_with(const C* a, const S& b) noexcept
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr bool ends_with(const C* a, const size_type a_size, const C* b, const size_type b_size) noexcept
 {
-    return detail::ends_with(a, a_size, b, b_size);
+    return b_size <= a_size && str::equal(a + (a_size - b_size), b_size, b, b_size);
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
@@ -265,53 +130,19 @@ constexpr bool ends_with(const C* a, const C* b) noexcept
 template <typename S1, typename S2, VX_REQUIRES(traits::is_string_compatible<S1, S2>::value)>
 constexpr bool ends_with(const S1& a, const S2& b) noexcept
 {
-    return detail::ends_with(a.data(), a.size(), b.data(), b.size());
+    return str::ends_with(a.data(), a.size(), b.data(), b.size());
 }
 
 template <typename S, typename C, VX_REQUIRES(traits::is_string_of<S, C>::value)>
 constexpr bool ends_with(const S& a, const C* b) noexcept
 {
-    return detail::ends_with(a.data(), a.size(), b, length(b));
+    return str::ends_with(a.data(), a.size(), b, length(b));
 }
 
 template <typename S, typename C, VX_REQUIRES(traits::is_string_of<S, C>::value)>
 constexpr bool ends_with(const C* a, const S& b) noexcept
 {
-    return detail::ends_with(a, length(a), b.data(), b.size());
-}
-
-//=========================================================================
-// count
-//=========================================================================
-
-template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
-constexpr size_type count(const C* a, const size_type a_size, const C* b, const size_type b_size) noexcept
-{
-    return detail::count(a, a_size, b, b_size);
-}
-
-template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
-constexpr size_type count(const C* a, const C* b) noexcept
-{
-    return count(a, length(a), b, length(b));
-}
-
-template <typename S1, typename S2, VX_REQUIRES(traits::is_string_compatible<S1, S2>::value)>
-constexpr size_type count(const S1& a, const S2& b) noexcept
-{
-    return detail::count(a.data(), a.size(), b.data(), b.size());
-}
-
-template <typename S, typename C, VX_REQUIRES(traits::is_string_of<S, C>::value)>
-constexpr size_type count(const S& a, const C* b) noexcept
-{
-    return detail::count(a.data(), a.size(), b, length(b));
-}
-
-template <typename S, typename C, VX_REQUIRES(traits::is_string_of<S, C>::value)>
-constexpr size_type count(const C* a, const S& b) noexcept
-{
-    return detail::count(a, length(a), b.data(), b.size());
+    return str::ends_with(a, length(a), b.data(), b.size());
 }
 
 //=========================================================================
@@ -319,9 +150,50 @@ constexpr size_type count(const C* a, const S& b) noexcept
 //=========================================================================
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr size_type find(const C* s, const size_type size, const C c, const size_type off = 0) noexcept
+{
+    if (off >= size)
+    {
+        return npos;
+    }
+
+    const C* const p = str::find_n(s + off, size - off, c);
+    return p ? static_cast<size_type>(p - s) : npos;
+}
+
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr size_type find(const C* s, const size_type size, const C* v, const size_type v_size, const size_type off = 0) noexcept
 {
-    return detail::find(s, size, off, v, v_size);
+    if (off > size || v_size > size - off)
+    {
+        return npos;
+    }
+    if (v_size == 0)
+    {
+        return off;
+    }
+
+    const size_type end = size - v_size + 1; // one past the last possible start
+
+    for (size_type i = off; i < end; ++i)
+    {
+        if (s[i] != v[0])
+        {
+            // skip ahead to the next possible start
+            i = str::find(s, end, v[0], i + 1);
+            if (i == npos)
+            {
+                break;
+            }
+        }
+
+        // check the last character before paying for the full comparison
+        if (s[i + v_size - 1] == v[v_size - 1] && str::equal(s + i, v_size, v, v_size))
+        {
+            return i;
+        }
+    }
+    return npos;
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
@@ -333,25 +205,19 @@ constexpr size_type find(const C* s, const C* v, const size_type off = 0) noexce
 template <typename S1, typename S2, VX_REQUIRES(traits::is_string_compatible<S1, S2>::value)>
 constexpr size_type find(const S1& s, const S2& v, const size_type off = 0) noexcept
 {
-    return detail::find(s.data(), s.size(), off, v.data(), v.size());
+    return str::find(s.data(), s.size(), v.data(), v.size(), off);
 }
 
 template <typename S, typename C, VX_REQUIRES(traits::is_string_of<S, C>::value)>
 constexpr size_type find(const S& s, const C* v, const size_type off = 0) noexcept
 {
-    return detail::find(s.data(), s.size(), off, v, length(v));
+    return str::find(s.data(), s.size(), v, length(v), off);
 }
 
 template <typename S, typename C, VX_REQUIRES(traits::is_string_of<S, C>::value)>
 constexpr size_type find(const C* s, const S& v, const size_type off = 0) noexcept
 {
-    return detail::find(s, length(s), off, v.data(), v.size());
-}
-
-template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
-constexpr size_type find(const C* s, const size_type size, const C c, const size_type off = 0) noexcept
-{
-    return detail::find_ch(s, size, off, c);
+    return str::find(s, length(s), v.data(), v.size(), off);
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
@@ -363,7 +229,7 @@ constexpr size_type find(const C* s, const C c, const size_type off = 0) noexcep
 template <typename S, VX_REQUIRES(traits::is_string_like<S>::value)>
 constexpr size_type find(const S& s, const typename S::value_type c, const size_type off = 0) noexcept
 {
-    return detail::find_ch(s.data(), s.size(), off, c);
+    return str::find(s.data(), s.size(), c, off);
 }
 
 //=========================================================================
@@ -373,7 +239,19 @@ constexpr size_type find(const S& s, const typename S::value_type c, const size_
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr size_type rfind(const C* s, const size_type size, const C* v, const size_type v_size, const size_type off = npos) noexcept
 {
-    return detail::rfind(s, size, off, v, v_size);
+    if (v_size > size)
+    {
+        return npos;
+    }
+    for (size_type i = (off < size - v_size ? off : size - v_size) + 1; i-- > 0;)
+    {
+        // check one character before paying for the full comparison
+        if (v_size == 0 || (s[i] == v[0] && str::equal(s + i, v_size, v, v_size)))
+        {
+            return i;
+        }
+    }
+    return npos;
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
@@ -385,25 +263,25 @@ constexpr size_type rfind(const C* s, const C* v, const size_type off = npos) no
 template <typename S1, typename S2, VX_REQUIRES(traits::is_string_compatible<S1, S2>::value)>
 constexpr size_type rfind(const S1& s, const S2& v, const size_type off = npos) noexcept
 {
-    return detail::rfind(s.data(), s.size(), off, v.data(), v.size());
+    return str::rfind(s.data(), s.size(), v.data(), v.size(), off);
 }
 
 template <typename S, typename C, VX_REQUIRES(traits::is_string_of<S, C>::value)>
 constexpr size_type rfind(const S& s, const C* v, const size_type off = npos) noexcept
 {
-    return detail::rfind(s.data(), s.size(), off, v, length(v));
+    return str::rfind(s.data(), s.size(), v, length(v), off);
 }
 
 template <typename S, typename C, VX_REQUIRES(traits::is_string_of<S, C>::value)>
 constexpr size_type rfind(const C* s, const S& v, const size_type off = npos) noexcept
 {
-    return detail::rfind(s, length(s), off, v.data(), v.size());
+    return str::rfind(s, length(s), v.data(), v.size(), off);
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr size_type rfind(const C* s, const size_type size, const C c, const size_type off = npos) noexcept
 {
-    return detail::rfind_ch(s, size, off, c);
+    return detail::scan_backward(s, size, off, detail::is_ch<C, true>{ c });
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
@@ -415,7 +293,51 @@ constexpr size_type rfind(const C* s, const C c, const size_type off = npos) noe
 template <typename S, VX_REQUIRES(traits::is_string_like<S>::value)>
 constexpr size_type rfind(const S& s, const typename S::value_type c, const size_type off = npos) noexcept
 {
-    return detail::rfind_ch(s.data(), s.size(), off, c);
+    return str::rfind(s.data(), s.size(), c, off);
+}
+
+//=========================================================================
+// count
+//=========================================================================
+
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr size_type count(const C* a, const size_type a_size, const C* b, const size_type b_size) noexcept
+{
+    // Non-overlapping matches. An empty value matches nothing.
+    size_type total = 0;
+    for (size_type i = 0; b_size != 0; i += b_size, ++total)
+    {
+        i = str::find(a, a_size, b, b_size, i);
+        if (i == npos)
+        {
+            break;
+        }
+    }
+    return total;
+}
+
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr size_type count(const C* a, const C* b) noexcept
+{
+    return count(a, length(a), b, length(b));
+}
+
+template <typename S1, typename S2, VX_REQUIRES(traits::is_string_compatible<S1, S2>::value)>
+constexpr size_type count(const S1& a, const S2& b) noexcept
+{
+    return str::count(a.data(), a.size(), b.data(), b.size());
+}
+
+template <typename S, typename C, VX_REQUIRES(traits::is_string_of<S, C>::value)>
+constexpr size_type count(const S& a, const C* b) noexcept
+{
+    return str::count(a.data(), a.size(), b, length(b));
+}
+
+template <typename S, typename C, VX_REQUIRES(traits::is_string_of<S, C>::value)>
+constexpr size_type count(const C* a, const S& b) noexcept
+{
+    return str::count(a, length(a), b.data(), b.size());
 }
 
 //=========================================================================
@@ -425,7 +347,7 @@ constexpr size_type rfind(const S& s, const typename S::value_type c, const size
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr size_type find_first_of(const C* s, const size_type size, const C* v, const size_type v_size, const size_type off = 0) noexcept
 {
-    return detail::find_first_of(s, size, off, v, v_size);
+    return detail::scan_forward(s, size, off, detail::in_set<C, true>{ v, v_size });
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
@@ -437,25 +359,25 @@ constexpr size_type find_first_of(const C* s, const C* v, const size_type off = 
 template <typename S1, typename S2, VX_REQUIRES(traits::is_string_compatible<S1, S2>::value)>
 constexpr size_type find_first_of(const S1& s, const S2& v, const size_type off = 0) noexcept
 {
-    return detail::find_first_of(s.data(), s.size(), off, v.data(), v.size());
+    return str::find_first_of(s.data(), s.size(), v.data(), v.size(), off);
 }
 
 template <typename S, typename C, VX_REQUIRES(traits::is_string_of<S, C>::value)>
 constexpr size_type find_first_of(const S& s, const C* v, const size_type off = 0) noexcept
 {
-    return detail::find_first_of(s.data(), s.size(), off, v, length(v));
+    return str::find_first_of(s.data(), s.size(), v, length(v), off);
 }
 
 template <typename S, typename C, VX_REQUIRES(traits::is_string_of<S, C>::value)>
 constexpr size_type find_first_of(const C* s, const S& v, const size_type off = 0) noexcept
 {
-    return detail::find_first_of(s, length(s), off, v.data(), v.size());
+    return str::find_first_of(s, length(s), v.data(), v.size(), off);
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr size_type find_first_of(const C* s, const size_type size, const C c, const size_type off = 0) noexcept
 {
-    return detail::find_ch(s, size, off, c);
+    return str::find(s, size, c, off);
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
@@ -467,7 +389,7 @@ constexpr size_type find_first_of(const C* s, const C c, const size_type off = 0
 template <typename S, VX_REQUIRES(traits::is_string_like<S>::value)>
 constexpr size_type find_first_of(const S& s, const typename S::value_type c, const size_type off = 0) noexcept
 {
-    return detail::find_ch(s.data(), s.size(), off, c);
+    return str::find(s.data(), s.size(), c, off);
 }
 
 //=========================================================================
@@ -477,7 +399,7 @@ constexpr size_type find_first_of(const S& s, const typename S::value_type c, co
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr size_type find_last_of(const C* s, const size_type size, const C* v, const size_type v_size, const size_type off = npos) noexcept
 {
-    return detail::find_last_of(s, size, off, v, v_size);
+    return detail::scan_backward(s, size, off, detail::in_set<C, true>{ v, v_size });
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
@@ -489,25 +411,25 @@ constexpr size_type find_last_of(const C* s, const C* v, const size_type off = n
 template <typename S1, typename S2, VX_REQUIRES(traits::is_string_compatible<S1, S2>::value)>
 constexpr size_type find_last_of(const S1& s, const S2& v, const size_type off = npos) noexcept
 {
-    return detail::find_last_of(s.data(), s.size(), off, v.data(), v.size());
+    return str::find_last_of(s.data(), s.size(), v.data(), v.size(), off);
 }
 
 template <typename S, typename C, VX_REQUIRES(traits::is_string_of<S, C>::value)>
 constexpr size_type find_last_of(const S& s, const C* v, const size_type off = npos) noexcept
 {
-    return detail::find_last_of(s.data(), s.size(), off, v, length(v));
+    return str::find_last_of(s.data(), s.size(), v, length(v), off);
 }
 
 template <typename S, typename C, VX_REQUIRES(traits::is_string_of<S, C>::value)>
 constexpr size_type find_last_of(const C* s, const S& v, const size_type off = npos) noexcept
 {
-    return detail::find_last_of(s, length(s), off, v.data(), v.size());
+    return str::find_last_of(s, length(s), v.data(), v.size(), off);
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr size_type find_last_of(const C* s, const size_type size, const C c, const size_type off = npos) noexcept
 {
-    return detail::rfind_ch(s, size, off, c);
+    return str::rfind(s, size, c, off);
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
@@ -519,7 +441,7 @@ constexpr size_type find_last_of(const C* s, const C c, const size_type off = np
 template <typename S, VX_REQUIRES(traits::is_string_like<S>::value)>
 constexpr size_type find_last_of(const S& s, const typename S::value_type c, const size_type off = npos) noexcept
 {
-    return detail::rfind_ch(s.data(), s.size(), off, c);
+    return str::rfind(s.data(), s.size(), c, off);
 }
 
 //=========================================================================
@@ -529,7 +451,7 @@ constexpr size_type find_last_of(const S& s, const typename S::value_type c, con
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr size_type find_first_not_of(const C* s, const size_type size, const C* v, const size_type v_size, const size_type off = 0) noexcept
 {
-    return detail::find_first_not_of(s, size, off, v, v_size);
+    return detail::scan_forward(s, size, off, detail::in_set<C, false>{ v, v_size });
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
@@ -541,25 +463,25 @@ constexpr size_type find_first_not_of(const C* s, const C* v, const size_type of
 template <typename S1, typename S2, VX_REQUIRES(traits::is_string_compatible<S1, S2>::value)>
 constexpr size_type find_first_not_of(const S1& s, const S2& v, const size_type off = 0) noexcept
 {
-    return detail::find_first_not_of(s.data(), s.size(), off, v.data(), v.size());
+    return str::find_first_not_of(s.data(), s.size(), v.data(), v.size(), off);
 }
 
 template <typename S, typename C, VX_REQUIRES(traits::is_string_of<S, C>::value)>
 constexpr size_type find_first_not_of(const S& s, const C* v, const size_type off = 0) noexcept
 {
-    return detail::find_first_not_of(s.data(), s.size(), off, v, length(v));
+    return str::find_first_not_of(s.data(), s.size(), v, length(v), off);
 }
 
 template <typename S, typename C, VX_REQUIRES(traits::is_string_of<S, C>::value)>
 constexpr size_type find_first_not_of(const C* s, const S& v, const size_type off = 0) noexcept
 {
-    return detail::find_first_not_of(s, length(s), off, v.data(), v.size());
+    return str::find_first_not_of(s, length(s), v.data(), v.size(), off);
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr size_type find_first_not_of(const C* s, const size_type size, const C c, const size_type off = 0) noexcept
 {
-    return detail::find_not_ch(s, size, off, c);
+    return detail::scan_forward(s, size, off, detail::is_ch<C, false>{ c });
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
@@ -571,7 +493,7 @@ constexpr size_type find_first_not_of(const C* s, const C c, const size_type off
 template <typename S, VX_REQUIRES(traits::is_string_like<S>::value)>
 constexpr size_type find_first_not_of(const S& s, const typename S::value_type c, const size_type off = 0) noexcept
 {
-    return detail::find_not_ch(s.data(), s.size(), off, c);
+    return str::find_first_not_of(s.data(), s.size(), c, off);
 }
 
 //=========================================================================
@@ -581,7 +503,7 @@ constexpr size_type find_first_not_of(const S& s, const typename S::value_type c
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr size_type find_last_not_of(const C* s, const size_type size, const C* v, const size_type v_size, const size_type off = npos) noexcept
 {
-    return detail::find_last_not_of(s, size, off, v, v_size);
+    return detail::scan_backward(s, size, off, detail::in_set<C, false>{ v, v_size });
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
@@ -593,25 +515,25 @@ constexpr size_type find_last_not_of(const C* s, const C* v, const size_type off
 template <typename S1, typename S2, VX_REQUIRES(traits::is_string_compatible<S1, S2>::value)>
 constexpr size_type find_last_not_of(const S1& s, const S2& v, const size_type off = npos) noexcept
 {
-    return detail::find_last_not_of(s.data(), s.size(), off, v.data(), v.size());
+    return str::find_last_not_of(s.data(), s.size(), v.data(), v.size(), off);
 }
 
 template <typename S, typename C, VX_REQUIRES(traits::is_string_of<S, C>::value)>
 constexpr size_type find_last_not_of(const S& s, const C* v, const size_type off = npos) noexcept
 {
-    return detail::find_last_not_of(s.data(), s.size(), off, v, length(v));
+    return str::find_last_not_of(s.data(), s.size(), v, length(v), off);
 }
 
 template <typename S, typename C, VX_REQUIRES(traits::is_string_of<S, C>::value)>
 constexpr size_type find_last_not_of(const C* s, const S& v, const size_type off = npos) noexcept
 {
-    return detail::find_last_not_of(s, length(s), off, v.data(), v.size());
+    return str::find_last_not_of(s, length(s), v.data(), v.size(), off);
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr size_type find_last_not_of(const C* s, const size_type size, const C c, const size_type off = npos) noexcept
 {
-    return detail::rfind_not_ch(s, size, off, c);
+    return detail::scan_backward(s, size, off, detail::is_ch<C, false>{ c });
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
@@ -623,7 +545,7 @@ constexpr size_type find_last_not_of(const C* s, const C c, const size_type off 
 template <typename S, VX_REQUIRES(traits::is_string_like<S>::value)>
 constexpr size_type find_last_not_of(const S& s, const typename S::value_type c, const size_type off = npos) noexcept
 {
-    return detail::rfind_not_ch(s.data(), s.size(), off, c);
+    return str::find_last_not_of(s.data(), s.size(), c, off);
 }
 
 } // namespace str

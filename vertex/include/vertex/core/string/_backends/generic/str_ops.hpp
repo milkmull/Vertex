@@ -114,49 +114,6 @@ public:
     }
 
     //=========================================================================
-    // copy
-    //=========================================================================
-
-private:
-
-    template <typename char_t>
-    static constexpr char_t* copy_impl(char_t* dst, const char_t* src) noexcept
-    {
-        char_t* out = dst;
-        while ((*dst++ = *src++) != char_t()) {}
-        return out;
-    }
-
-public:
-
-    static constexpr char* copy(char* dst, const char* src) noexcept
-    {
-        return copy_impl(dst, src);
-    }
-
-    static constexpr wchar_t* copy_wc(wchar_t* dst, const wchar_t* src) noexcept
-    {
-        return copy_impl(dst, src);
-    }
-
-#if VX_HAVE_STD_CHAR8_T
-    static constexpr char8_t* copy_u8(char8_t* dst, const char8_t* src) noexcept
-    {
-        return copy_impl(dst, src);
-    }
-#endif
-
-    static constexpr char16_t* copy_u16(char16_t* dst, const char16_t* src) noexcept
-    {
-        return copy_impl(dst, src);
-    }
-
-    static constexpr char32_t* copy_u32(char32_t* dst, const char32_t* src) noexcept
-    {
-        return copy_impl(dst, src);
-    }
-
-    //=========================================================================
     // copy_n
     //=========================================================================
 
@@ -245,51 +202,6 @@ public:
     static constexpr size_t length_u32(const char32_t* s) noexcept
     {
         return length_impl(s);
-    }
-
-    //=========================================================================
-    // fill (fills up to the existing terminator)
-    //=========================================================================
-
-private:
-
-    template <typename char_t>
-    static constexpr char_t* fill_impl(char_t* s, const char_t c) noexcept
-    {
-        for (char_t* it = s; *it != char_t(); ++it)
-        {
-            *it = c;
-        }
-        return s;
-    }
-
-public:
-
-    static constexpr char* fill(char* s, const char c) noexcept
-    {
-        return fill_impl(s, c);
-    }
-
-    static constexpr wchar_t* fill_wc(wchar_t* s, const wchar_t c) noexcept
-    {
-        return fill_impl(s, c);
-    }
-
-#if VX_HAVE_STD_CHAR8_T
-    static constexpr char8_t* fill_u8(char8_t* s, const char8_t c) noexcept
-    {
-        return fill_impl(s, c);
-    }
-#endif
-
-    static constexpr char16_t* fill_u16(char16_t* s, const char16_t c) noexcept
-    {
-        return fill_impl(s, c);
-    }
-
-    static constexpr char32_t* fill_u32(char32_t* s, const char32_t c) noexcept
-    {
-        return fill_impl(s, c);
     }
 
     //=========================================================================

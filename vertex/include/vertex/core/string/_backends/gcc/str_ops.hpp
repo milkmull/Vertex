@@ -29,13 +29,6 @@ struct str_ops_gcc : public Base
     }
 #endif
 
-#if defined(VX_DETAIL_STR_GCC_STRCPY)
-    static char* copy(char* dst, const char* src) noexcept
-    {
-        return VX_DETAIL_STR_GCC_STRCPY(dst, src);
-    }
-#endif
-
 #if defined(VX_DETAIL_STR_GCC_STRLEN)
     static size_t length(const char* s) noexcept
     {
@@ -65,13 +58,6 @@ struct str_ops_gcc : public Base
     static int compare_n_wc(const wchar_t* a, const wchar_t* b, const size_t n) noexcept
     {
         return VX_DETAIL_STR_GCC_WCSNCMP(a, b, n);
-    }
-#endif
-
-#if defined(VX_DETAIL_STR_GCC_WCSCPY)
-    static wchar_t* copy_wc(wchar_t* dst, const wchar_t* src) noexcept
-    {
-        return VX_DETAIL_STR_GCC_WCSCPY(dst, src);
     }
 #endif
 
@@ -125,13 +111,6 @@ struct str_ops_gcc : public Base
     static int compare_n_u8(const char8_t* a, const char8_t* b, const size_t n) noexcept
     {
         return VX_DETAIL_STR_GCC_U8STRNCMP(a, b, n);
-    }
-#endif
-
-#if defined(VX_DETAIL_STR_GCC_U8STRCPY)
-    static char8_t* copy_u8(char8_t* dst, const char8_t* src) noexcept
-    {
-        return VX_DETAIL_STR_GCC_U8STRCPY(dst, src);
     }
 #endif
 

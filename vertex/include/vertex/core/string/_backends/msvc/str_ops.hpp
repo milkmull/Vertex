@@ -1,6 +1,5 @@
 #pragma once
 
-#include "vertex/config/warnings.hpp"
 #include "vertex/core/string/_backends/generic/str_ops.hpp"
 #include "vertex/core/string/_backends/msvc/intrinsics.hpp"
 #include "vertex/core/types.hpp"
@@ -30,17 +29,6 @@ struct str_ops_msvc : public Base
     }
 #endif
 
-#if defined(VX_DETAIL_STR_MSVC_STRCPY)
-    static char* copy(char* dst, const char* src) noexcept
-    {
-        VX_WARNING_PUSH();
-        VX_WARNING_DISABLE("-Wdeprecated-declarations", 4996);
-        char* const out = VX_DETAIL_STR_MSVC_STRCPY(dst, src);
-        VX_WARNING_POP();
-        return out;
-    }
-#endif
-
 #if defined(VX_DETAIL_STR_MSVC_STRLEN)
     static size_t length(const char* s) noexcept
     {
@@ -54,7 +42,6 @@ struct str_ops_msvc : public Base
         return VX_DETAIL_STR_MSVC_STRCHR(s, c);
     }
 #endif
-
 
     //=========================================================================
     // wchar_t
@@ -71,17 +58,6 @@ struct str_ops_msvc : public Base
     static int compare_n_wc(const wchar_t* a, const wchar_t* b, const size_t n) noexcept
     {
         return VX_DETAIL_STR_MSVC_WCSNCMP(a, b, n);
-    }
-#endif
-
-#if defined(VX_DETAIL_STR_MSVC_WCSCPY)
-    static wchar_t* copy_wc(wchar_t* dst, const wchar_t* src) noexcept
-    {
-        VX_WARNING_PUSH();
-        VX_WARNING_DISABLE("-Wdeprecated-declarations", 4996);
-        wchar_t* const out = VX_DETAIL_STR_MSVC_WCSCPY(dst, src);
-        VX_WARNING_POP();
-        return out;
     }
 #endif
 

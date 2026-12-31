@@ -21,12 +21,6 @@
     #define VX_DETAIL_STR_GCC_STRNCMP(a, b, n) std::strncmp((a), (b), (n))
 #endif
 
-#if defined(VX_DETAIL_STR_GCC_HAVE_STRCPY)
-    #define VX_DETAIL_STR_GCC_STRCPY(dst, src) __builtin_strcpy((dst), (src))
-#else
-    #define VX_DETAIL_STR_GCC_STRCPY(dst, src) std::strcpy((dst), (src))
-#endif
-
 #if defined(VX_DETAIL_STR_GCC_HAVE_STRLEN)
     #define VX_DETAIL_STR_GCC_STRLEN(s) __builtin_strlen((s))
 #else
@@ -53,12 +47,6 @@
     #define VX_DETAIL_STR_GCC_WCSNCMP(a, b, n) __builtin_wcsncmp((a), (b), (n))
 #else
     #define VX_DETAIL_STR_GCC_WCSNCMP(a, b, n) std::wcsncmp((a), (b), (n))
-#endif
-
-#if defined(VX_DETAIL_STR_GCC_HAVE_WCSCPY)
-    #define VX_DETAIL_STR_GCC_WCSCPY(dst, src) __builtin_wcscpy((dst), (src))
-#else
-    #define VX_DETAIL_STR_GCC_WCSCPY(dst, src) std::wcscpy((dst), (src))
 #endif
 
 #if defined(VX_DETAIL_STR_GCC_HAVE_WCSLEN)
@@ -101,10 +89,6 @@
 
 #if defined(VX_DETAIL_STR_GCC_HAVE_U8STRNCMP)
     #define VX_DETAIL_STR_GCC_U8STRNCMP(a, b, n) __builtin_u8strncmp((a), (b), (n))
-#endif
-
-#if defined(VX_DETAIL_STR_GCC_HAVE_U8STRCPY)
-    #define VX_DETAIL_STR_GCC_U8STRCPY(dst, src) __builtin_u8strcpy((dst), (src))
 #endif
 
 #if defined(VX_DETAIL_STR_GCC_HAVE_U8STRLEN)

@@ -4,7 +4,7 @@
 #include "vertex/config/feature_detection.hpp"
 
 // char16_t / char32_t have no builtins, so compare_u16/u32, compare_n_u16/u32,
-// copy_u16/u32, copy_n_u16/u32 and length_u16/u32 always come from the generic
+// copy_n_u16/u32 and length_u16/u32 always come from the generic
 // backend. copy_n for char (and char8_t) is intentionally absent too: it is a
 // plain memcpy and belongs to the mem layer.
 
@@ -18,10 +18,6 @@
 
 #if VX_HAS_BUILTIN(__builtin_strncmp)
     #define VX_DETAIL_STR_GCC_HAVE_STRNCMP 1
-#endif
-
-#if VX_HAS_BUILTIN(__builtin_strcpy)
-    #define VX_DETAIL_STR_GCC_HAVE_STRCPY 1
 #endif
 
 #if VX_HAS_BUILTIN(__builtin_strlen)
@@ -42,10 +38,6 @@
 
 #if VX_HAS_BUILTIN(__builtin_wcsncmp)
     #define VX_DETAIL_STR_GCC_HAVE_WCSNCMP 1
-#endif
-
-#if VX_HAS_BUILTIN(__builtin_wcscpy)
-    #define VX_DETAIL_STR_GCC_HAVE_WCSCPY 1
 #endif
 
 #if VX_HAS_BUILTIN(__builtin_wmemcpy)
@@ -80,10 +72,6 @@
 
     #if VX_HAS_BUILTIN(__builtin_u8strncmp)
         #define VX_DETAIL_STR_GCC_HAVE_U8STRNCMP 1
-    #endif
-
-    #if VX_HAS_BUILTIN(__builtin_u8strcpy)
-        #define VX_DETAIL_STR_GCC_HAVE_U8STRCPY 1
     #endif
 
     #if VX_HAS_BUILTIN(__builtin_u8strlen)

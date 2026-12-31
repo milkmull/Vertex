@@ -15,6 +15,8 @@ file(GLOB VX_CORE_STR_HEADER_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/_common/str_bounds.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/_common/str_access.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/_common/str_common.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/_common/str_operators.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/_common/char_ranges.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/string_cast.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/transcode.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/string.hpp"
@@ -37,9 +39,6 @@ file(GLOB VX_CORE_STR_HEADER_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/_backends/msvc/str_ops.hpp"
 
     # Generic backend
-    "${CMAKE_CURRENT_SOURCE_DIR}/_backends/generic/str_ops.hpp"
-
-    #utilities
     "${CMAKE_CURRENT_SOURCE_DIR}/_backends/generic/str_ops.hpp"
 )
 
