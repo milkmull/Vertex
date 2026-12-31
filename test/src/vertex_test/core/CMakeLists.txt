@@ -55,12 +55,13 @@ vx_add_test(test_core_profile_vector "core" "${CMAKE_CURRENT_SOURCE_DIR}/profile
 vx_add_test(test_core_profile_string "core" "${CMAKE_CURRENT_SOURCE_DIR}/profile_string.cpp")
 
 # Containers
+vx_add_test(test_core_vector "core" "${CMAKE_CURRENT_SOURCE_DIR}/vector.cpp")
 #vx_add_test(test_core_array "core" "${CMAKE_CURRENT_SOURCE_DIR}/array.cpp")
 #vx_add_test(test_core_bitset "core" "${CMAKE_CURRENT_SOURCE_DIR}/bitset.cpp")
 #vx_add_test(test_core_span "core" "${CMAKE_CURRENT_SOURCE_DIR}/span.cpp")
 
 # String & character
-#add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/string")
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/string")
 
 # String conversion
 #add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/string_convert")
