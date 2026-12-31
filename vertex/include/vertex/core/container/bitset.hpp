@@ -37,37 +37,6 @@ struct bitset_trim<false>
     {}
 };
 
-template <bool IsEmpty>
-struct bitset_all
-{
-    template <size_t Bits, typename Word>
-    static constexpr bool apply(const Word* words) noexcept
-    {
-        constexpr size_t word_bits = sizeof(Word) * CHAR_BIT;
-        constexpr size_t full_words = Bits / word_bits;
-        constexpr size_t tail_bits = Bits % word_bits;
-
-        for (size_t i = 0; i < full_words; ++i)
-        {
-            if (words[i] != ~static_cast<Word>(0))
-            {
-                return false;
-            }
-        }
-        return tail_bits == 0 || words[full_words] == (static_cast<Word>(1) << tail_bits) - 1;
-    }
-};
-
-template <>
-struct bitset_all<true>
-{
-    template <size_t Bits, typename Word>
-    static constexpr bool apply(const Word*) noexcept
-    {
-        return true;
-    }
-};
-
 } // namespace detail
 
 template <size_t N>
@@ -204,9 +173,15 @@ public:
 
 private:
 
+    // a single word needs no indexing, which lets the compiler keep it in a register
+    static constexpr size_t word_index(const size_t pos) noexcept
+    {
+        return uword_count == 0 ? 0 : pos / ubits_per_word;
+    }
+
     constexpr bool subscript(size_t pos) const noexcept
     {
-        return (m_array[pos / ubits_per_word] & (word_type{ 1 } << pos % ubits_per_word)) != 0;
+        return (m_array[word_index(pos)] & (word_type{ 1 } << pos % ubits_per_word)) != 0;
     }
 
 public:
@@ -253,21 +228,30 @@ public:
 
     constexpr bool any() const noexcept
     {
-        for (ptrdiff_t i = 0; i <= word_count; ++i)
+        for (size_t i = 0; i < uword_count; ++i)
         {
             if (m_array[i] != 0)
             {
                 return true;
             }
         }
-        return false;
+        return m_array[uword_count] != 0;
     }
 
     //=========================================================================
 
     constexpr bool all() const noexcept
     {
-        return detail::bitset_all<bits == 0>::template apply<bits>(m_array);
+        for (size_t i = 0; i < uword_count; ++i)
+        {
+            if (m_array[i] != static_cast<word_type>(~word_type{ 0 }))
+            {
+                return false;
+            }
+        }
+        // every bit of the last word that belongs to the bitset
+        constexpr word_type full_last = bits == 0 ? word_type{ 0 } : (need_mask ? native_mask : static_cast<word_type>(~word_type{ 0 }));
+        return m_array[uword_count] == full_last;
     }
 
     //=========================================================================
@@ -282,9 +266,9 @@ public:
     constexpr size_t count() const noexcept
     {
         size_t n = 0;
-        for (ptrdiff_t i = 0; i <= word_count; ++i)
+        for (size_t i = 0; i <= uword_count; ++i)
         {
-            n += bit::popcount(m_array[i]);
+            n += static_cast<size_t>(bit::popcount(m_array[i]));
         }
         return n;
     }
@@ -301,7 +285,7 @@ public:
         constexpr size_t t_bits = sizeof(T) * CHAR_BIT;
 
         T result = 0;
-        for (ptrdiff_t i = 0; i <= word_count; ++i)
+        for (size_t i = 0; i <= uword_count; ++i)
         {
             const word_type word = m_array[i];
             if (word == 0)
@@ -310,7 +294,7 @@ public:
             }
 
             // first bit position this word contributes to
-            const size_t shift = static_cast<size_t>(i) * ubits_per_word;
+            const size_t shift = i * ubits_per_word;
 
             // word starts entirely beyond T
             VX_RET_UNEXPECTED_ERR_IF(shift >= t_bits, err::out_of_range);
@@ -362,6 +346,18 @@ public:
 
 private:
 
+    // the bits a neighboring word moves into this one. The shift is done in two
+    // steps so that a bit_shift of 0 never shifts by the full width of a word.
+    static constexpr word_type carry_down(const word_type word, const size_t bit_shift) noexcept
+    {
+        return (word >> 1) >> (ubits_per_word - 1 - bit_shift);
+    }
+
+    static constexpr word_type carry_up(const word_type word, const size_t bit_shift) noexcept
+    {
+        return (word << 1) << (ubits_per_word - 1 - bit_shift);
+    }
+
     constexpr void trim() noexcept
     {
         constexpr bool need_trim = bits == 0 || bits % ubits_per_word != 0;
@@ -374,7 +370,7 @@ public:
     {
         if (VX_IS_CONSTANT_EVALUATED())
         {
-            for (ptrdiff_t i = 0; i <= word_count; ++i)
+            for (size_t i = 0; i <= uword_count; ++i)
             {
                 m_array[i] = ~static_cast<word_type>(0);
             }
@@ -391,7 +387,7 @@ public:
     {
         VX_ASSERT(pos < bits);
 
-        auto& selected_word = m_array[pos / ubits_per_word];
+        auto& selected_word = m_array[word_index(pos)];
         const auto bit = word_type{ 1 } << pos % ubits_per_word;
 
         if (val)
@@ -417,7 +413,7 @@ public:
     {
         if (VX_IS_CONSTANT_EVALUATED())
         {
-            for (ptrdiff_t i = 0; i <= word_count; ++i)
+            for (size_t i = 0; i <= uword_count; ++i)
             {
                 m_array[i] = 0;
             }
@@ -439,7 +435,7 @@ public:
 
     constexpr void flip() noexcept
     {
-        for (ptrdiff_t i = 0; i <= word_count; ++i)
+        for (size_t i = 0; i <= uword_count; ++i)
         {
             m_array[i] = ~m_array[i];
         }
@@ -449,7 +445,7 @@ public:
     constexpr void flip_unchecked(size_t pos) noexcept
     {
         VX_ASSERT(pos < bits);
-        m_array[pos / ubits_per_word] ^= word_type{ 1 } << pos % ubits_per_word;
+        m_array[word_index(pos)] ^= word_type{ 1 } << pos % ubits_per_word;
     }
 
     constexpr success flip(size_t pos)
@@ -463,7 +459,7 @@ public:
 
     constexpr bitset& operator&=(const bitset& other) noexcept
     {
-        for (ptrdiff_t i = 0; i <= word_count; ++i)
+        for (size_t i = 0; i <= uword_count; ++i)
         {
             m_array[i] &= other.m_array[i];
         }
@@ -474,7 +470,7 @@ public:
 
     constexpr bitset& operator|=(const bitset& other) noexcept
     {
-        for (ptrdiff_t i = 0; i <= word_count; ++i)
+        for (size_t i = 0; i <= uword_count; ++i)
         {
             m_array[i] |= other.m_array[i];
         }
@@ -485,7 +481,7 @@ public:
 
     constexpr bitset& operator^=(const bitset& other) noexcept
     {
-        for (ptrdiff_t i = 0; i <= word_count; ++i)
+        for (size_t i = 0; i <= uword_count; ++i)
         {
             m_array[i] ^= other.m_array[i];
         }
@@ -505,22 +501,25 @@ public:
 
     constexpr bitset& operator<<=(size_t pos) noexcept
     {
-        const auto word_shift = static_cast<ptrdiff_t>(pos / ubits_per_word);
-        if (word_shift != 0)
+        const size_t word_shift = pos / ubits_per_word;
+        const size_t bit_shift = pos % ubits_per_word;
+
+        if (word_shift > uword_count)
         {
-            for (ptrdiff_t i = word_count; 0 <= i; --i)
-            {
-                m_array[i] = word_shift <= i ? m_array[i - word_shift] : 0;
-            }
+            reset();
+            return *this;
         }
 
-        if ((pos %= ubits_per_word) != 0)
+        // one pass from the top, so each source word is read before it is overwritten
+        for (size_t i = uword_count; i > word_shift; --i)
         {
-            for (ptrdiff_t i = word_count; 0 < i; --i)
-            {
-                m_array[i] = (m_array[i] << pos) | (m_array[i - 1] >> (ubits_per_word - pos));
-            }
-            m_array[0] <<= pos;
+            m_array[i] = (m_array[i - word_shift] << bit_shift) | carry_down(m_array[i - word_shift - 1], bit_shift);
+        }
+        m_array[word_shift] = m_array[0] << bit_shift;
+
+        for (size_t i = 0; i < word_shift; ++i)
+        {
+            m_array[i] = 0;
         }
 
         trim();
@@ -529,22 +528,27 @@ public:
 
     constexpr bitset& operator>>=(size_t pos) noexcept
     {
-        const auto word_shift = static_cast<ptrdiff_t>(pos / ubits_per_word);
-        if (word_shift != 0)
+        const size_t word_shift = pos / ubits_per_word;
+        const size_t bit_shift = pos % ubits_per_word;
+
+        if (word_shift > uword_count)
         {
-            for (ptrdiff_t i = 0; i <= word_count; ++i)
-            {
-                m_array[i] = word_shift <= word_count - i ? m_array[i + word_shift] : 0;
-            }
+            reset();
+            return *this;
         }
 
-        if ((pos %= ubits_per_word) != 0)
+        // highest word that still receives bits
+        const size_t last = uword_count - word_shift;
+
+        for (size_t i = 0; i < last; ++i)
         {
-            for (ptrdiff_t i = 0; i < word_count; ++i)
-            {
-                m_array[i] = (m_array[i] >> pos) | (m_array[i + 1] << (ubits_per_word - pos));
-            }
-            m_array[word_count] >>= pos;
+            m_array[i] = (m_array[i + word_shift] >> bit_shift) | carry_up(m_array[i + word_shift + 1], bit_shift);
+        }
+        m_array[last] = m_array[uword_count] >> bit_shift;
+
+        for (size_t i = last + 1; i <= uword_count; ++i)
+        {
+            m_array[i] = 0;
         }
 
         return *this;
@@ -572,14 +576,20 @@ public:
 
     constexpr bool operator==(const bitset& rhs) const noexcept
     {
-        for (ptrdiff_t i = 0; i <= word_count; ++i)
+        // memcmp is faster than the loop for more than one word on MSVC
+        if (uword_count != 0 && !VX_IS_CONSTANT_EVALUATED())
+        {
+            return mem::compare(m_array, rhs.m_array, sizeof(m_array)) == 0;
+        }
+
+        for (size_t i = 0; i < uword_count; ++i)
         {
             if (m_array[i] != rhs.m_array[i])
             {
                 return false;
             }
         }
-        return true;
+        return m_array[uword_count] == rhs.m_array[uword_count];
     }
 
     constexpr bool operator!=(const bitset& rhs) const noexcept

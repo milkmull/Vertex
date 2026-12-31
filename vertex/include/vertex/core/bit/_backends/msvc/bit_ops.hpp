@@ -139,11 +139,42 @@ struct bit_ops_msvc : public Base
 #endif
 
     //=========================================================================
-    // popcount (ARM64 only: _CountOneBits / _CountOneBits64, no 8/16-bit form)
+    // popcount
     //
-    // Everywhere else the generic SWAR version is inherited. No 32-bit split:
-    // see the note at the top.
+    // ARM64 uses _CountOneBits / _CountOneBits64 (no 8/16-bit form). x86 / x64
+    // use POPCNT when the CPU has it, and the generic SWAR version otherwise.
+    // ARM32 inherits the generic version.
     //=========================================================================
+
+#if defined(VX_DETAIL_BIT_MSVC_HAVE_POPCNT)
+
+    static int popcount_32(uint32_t x) noexcept
+    {
+    #if !defined(__AVX__)
+        if (__isa_available < 2)
+        {
+            return Base::popcount_32(x);
+        }
+    #endif
+        return static_cast<int>(__popcnt(x));
+    }
+
+    static int popcount_64(uint64_t x) noexcept
+    {
+    #if !defined(__AVX__)
+        if (__isa_available < 2)
+        {
+            return Base::popcount_64(x);
+        }
+    #endif
+    #if defined(VX_DETAIL_BIT_MSVC_ARCH_X64)
+        return static_cast<int>(__popcnt64(x));
+    #else
+        return static_cast<int>(__popcnt(static_cast<uint32_t>(x)) + __popcnt(static_cast<uint32_t>(x >> 32)));
+    #endif
+    }
+
+#endif
 
 #if defined(VX_DETAIL_BIT_MSVC_POPCOUNT_8)
 

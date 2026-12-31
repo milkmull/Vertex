@@ -196,8 +196,16 @@ inline int scan_forward_64(uint64_t x) noexcept
 #endif
 
 //=========================================================================
-// popcount (ARM64 only: x86 and ARM32 keep the generic SWAR version)
+// popcount (x86 / x64: see bit_ops.hpp, ARM32 keeps the generic SWAR version)
 //=========================================================================
+
+#if defined(VX_DETAIL_BIT_MSVC_HAVE_POPCNT) && !defined(__AVX__)
+
+// set by the CRT at startup to the highest instruction set the CPU supports.
+// 2 (__ISA_AVAILABLE_SSE42) and above include POPCNT.
+extern "C" int __isa_available;
+
+#endif
 
 #if defined(VX_DETAIL_BIT_MSVC_HAVE_COB)
 

@@ -24,6 +24,17 @@
 #endif
 
 //=========================================================================
+// x86 / x64 popcount: __popcnt / __popcnt64
+//=========================================================================
+
+// POPCNT is not part of the baseline x86 or x64 instruction sets, so the
+// backend checks for it at run time (unless /arch:AVX or higher guarantees
+// it). clang-cl needs a target feature for these, so it is left out.
+#if defined(_MSC_VER) && _MSC_VER >= 1910 && !defined(__clang__) && (defined(VX_DETAIL_BIT_MSVC_ARCH_X64) || defined(VX_DETAIL_BIT_MSVC_ARCH_X86))
+    #define VX_DETAIL_BIT_MSVC_HAVE_POPCNT 1
+#endif
+
+//=========================================================================
 // byteswap: _byteswap_ushort / _byteswap_ulong / _byteswap_uint64
 //=========================================================================
 

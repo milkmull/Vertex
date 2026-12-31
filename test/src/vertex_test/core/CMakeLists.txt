@@ -54,12 +54,13 @@ vx_add_test(test_core_algorithm_mixed_types "core" algorithm_mixed_types.cpp)
 # Profiles
 vx_add_test(test_core_profile_vector "core" profile_vector.cpp)
 vx_add_test(test_core_profile_string "core" profile_string.cpp)
+vx_add_test(test_core_profile_bitset "core" profile_bitset.cpp)
 
 # Containers
 vx_add_test(test_core_vector "core" vector.cpp)
 vx_add_test(test_core_static_vector "core" static_vector.cpp)
 #vx_add_test(test_core_array "core" array.cpp)
-#vx_add_test(test_core_bitset "core" bitset.cpp)
+vx_add_test(test_core_bitset "core" bitset.cpp)
 #vx_add_test(test_core_span "core" span.cpp)
 
 # String & character

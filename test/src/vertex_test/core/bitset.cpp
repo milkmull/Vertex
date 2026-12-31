@@ -223,6 +223,20 @@ VX_TEST_CASE(test_binary_operators)
     VX_CHECK(a == bitset<8>(0xF0) && a != b); // operands unchanged
 }
 
+VX_TEST_CASE(test_shift_edges)
+{
+    // whole words, the full size, and far past it
+    const bitset<130> one(1);
+    VX_CHECK((one << 64).test_unchecked(64) && (one << 64).count() == 1);
+    VX_CHECK((one << 129).test_unchecked(129) && (one << 129).count() == 1);
+    VX_CHECK(((one << 129) >> 129) == one);
+    VX_CHECK(((one << 128) >> 64) == (one << 64));
+    VX_CHECK((one << 130).none() && (one >> 1).none());
+    VX_CHECK((one << static_cast<size_t>(-1)).none());
+    VX_CHECK((one >> static_cast<size_t>(-1)).none());
+    VX_CHECK((one << 0) == one && (one >> 0) == one);
+}
+
 VX_TEST_CASE(test_to_integer)
 {
     VX_CHECK(bitset<8>(0xAB).to_integer<uint8_t>().value() == 0xAB);
