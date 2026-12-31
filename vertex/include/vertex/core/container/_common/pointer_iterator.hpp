@@ -7,6 +7,7 @@
 #include "vertex/core/traits/bool_constant.hpp"
 #include "vertex/core/traits/is_convertible.hpp"
 #include "vertex/core/traits/is_same.hpp"
+#include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/traits/remove_cv.hpp"
 #include "vertex/core/traits/strip.hpp"
 
@@ -559,4 +560,16 @@ constexpr bool operator>=(const reverse_pointer_iterator<IT1>& a, const reverse_
 }
 
 } // namespace detail
+
+namespace traits {
+namespace detail {
+
+// A pointer_iterator only wraps a pointer, so algorithms can treat it as one.
+// Specializes the _impl so const-qualified iterators are covered too.
+template <typename Owner, typename T>
+struct is_contiguous_iterator_impl<vx::detail::pointer_iterator<Owner, T>> : true_type
+{};
+
+} // namespace detail
+} // namespace traits
 } // namespace vx

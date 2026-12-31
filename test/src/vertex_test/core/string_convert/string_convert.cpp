@@ -1738,10 +1738,48 @@ struct can_parse_with_size<T, std::void_t<decltype(strconv::from_string(
     std::declval<const char*&>(), std::declval<size_t&>(), std::declval<T&>()))>> : std::true_type
 {};
 
-// Known bug, not fixed: ambiguous with from_string(ptr, out, base)
+// Must not be ambiguous with from_string(ptr, out, base)
 VX_TEST_CASE(test_from_string_with_size_variable_is_callable)
 {
     VX_CHECK(can_parse_with_size<int>::value);
+    VX_CHECK(can_parse_with_size<unsigned>::value);
+    VX_CHECK(can_parse_with_size<long long>::value);
+    VX_CHECK(can_parse_with_size<size_t>::value);
+    VX_CHECK(can_parse_with_size<double>::value);
+}
+
+VX_TEST_CASE(test_from_string_size_and_base_overloads)
+{
+    const char* s = "1234";
+    int out = 0;
+
+    // only the first `size` characters are read, and size is left alone
+    size_t size = 2;
+    VX_CHECK(strconv::from_string(s, size, out).err == strconv::from_string_error::none);
+    VX_CHECK(out == 12 && size == 2);
+
+    const size_t const_size = 3;
+    VX_CHECK(strconv::from_string(s, const_size, out).err == strconv::from_string_error::none);
+    VX_CHECK(out == 123);
+
+    VX_CHECK(strconv::from_string(s, size, out, 16).err == strconv::from_string_error::none);
+    VX_CHECK(out == 0x12);
+
+    // null-terminated forms
+    int base = 16;
+    VX_CHECK(strconv::from_string(s, out).err == strconv::from_string_error::none);
+    VX_CHECK(out == 1234);
+    VX_CHECK(strconv::from_string(s, out, base).err == strconv::from_string_error::none);
+    VX_CHECK(out == 0x1234 && base == 16);
+
+    // a constant base after a size_t output is still a base
+    const int const_base = 16;
+    size_t big = 0;
+    VX_CHECK(strconv::from_string(s, big, 16).err == strconv::from_string_error::none);
+    VX_CHECK(big == 0x1234);
+    big = 0;
+    VX_CHECK(strconv::from_string(s, big, const_base).err == strconv::from_string_error::none);
+    VX_CHECK(big == 0x1234);
 }
 
 VX_TEST_CASE(test_to_string_allocation_failure)

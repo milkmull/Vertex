@@ -956,7 +956,7 @@ private:
             return 0;
         }
 
-        if constexpr (traits::memmove_is_safe<pointer>::value)
+        if constexpr (traits::memmove_relocate_is_safe<pointer>::value)
         {
             // single memmove, no per-element work
             mem::move(pos + count, pos, affected * sizeof(T));

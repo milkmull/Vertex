@@ -2,16 +2,19 @@
 
 #include "vertex/config/cxx_features.hpp"
 #include "vertex/core/algorithm/_common/memcmp_equal.hpp"
-#include "vertex/core/algorithm/_common/trivial_copy.hpp"
+#include "vertex/core/algorithm/_common/plain_enum.hpp"
 #include "vertex/core/algorithm/compare.hpp"
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/memory.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/memory/to_address.hpp"
+#include "vertex/core/traits/bool_constant.hpp"
 #include "vertex/core/traits/is_integral.hpp"
+#include "vertex/core/traits/is_same.hpp"
+#include "vertex/core/traits/is_volatile.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/traits/remove_cv.hpp"
-#include "vertex/core/traits/value_type.hpp"
+#include "vertex/core/traits/remove_reference.hpp"
 #include "vertex/core/types.hpp"
 
 namespace vx {
@@ -20,16 +23,32 @@ namespace detail {
 
 //=========================================================================
 
-// memchr is usable when the elements are single bytes compared by value
-// and the searched value is an integer.
+// memchr is usable when the elements are single bytes compared by value and the
+// searched value is an integer, or both are the same enum (including byte)
+// without an overloaded ==. T keeps its cv-qualifiers.
 template <typename T, typename U>
 struct can_find_memchr
 {
+    using V = traits::remove_cv_t<T>;
+
     static constexpr bool value =
-        sizeof(T) == 1 &&
-        traits::is_integral<traits::remove_cv_t<T>>::value &&
-        traits::is_integral<U>::value;
+        sizeof(T) == 1 && !traits::is_volatile<T>::value &&
+        ((traits::is_integral<V>::value && traits::is_integral<U>::value) ||
+         (traits::is_same<V, traits::remove_cv_t<U>>::value && traits::is_plain_equality_enum<V>::value));
 };
+
+template <typename IT, typename U, bool = traits::is_contiguous_iterator<IT>::value>
+struct can_iter_find_memchr : can_find_memchr<typename traits::remove_reference<traits::iter_reference_t<IT>>::type, U>
+{};
+
+template <typename IT, typename U>
+struct can_iter_find_memchr<IT, U, false> : traits::false_type
+{};
+
+// True if Pred gives the same result as == and both are bit comparisons
+template <typename IT1, typename IT2, typename Pred>
+struct is_default_equality : traits::bool_constant<traits::memcmp_equal_is_safe<IT1, IT2, Pred>::value && traits::memcmp_equal_is_safe<IT1, IT2>::value>
+{};
 
 } // namespace detail
 
@@ -43,13 +62,16 @@ constexpr T* find(T* ptr, size_t count, const U& value)
         {
             using V = traits::remove_cv_t<T>;
 
-            // a value that doesn't survive the cast to T can never match
-            if (static_cast<U>(static_cast<V>(value)) != value)
+            // Only the element that value converts to can match, and only if it
+            // equals value once both are promoted: (unsigned char)255 != -1.
+            const V element = static_cast<V>(value);
+
+            if (!(element == value))
             {
                 return ptr + count;
             }
 
-            auto* hit = mem::find(ptr, static_cast<unsigned char>(value), count);
+            auto* hit = mem::find(ptr, static_cast<unsigned char>(element), count);
             return hit ? ptr + (static_cast<const V*>(static_cast<const void*>(hit)) - ptr) : ptr + count;
         }
     }
@@ -74,9 +96,7 @@ constexpr IT find(IT first, IT last, const U& value)
 
     if (!VX_IS_CONSTANT_EVALUATED())
     {
-        using T = typename traits::value_type<IT>::type;
-
-        if constexpr ((traits::memmove_is_safe<IT>::value && detail::can_find_memchr<T, U>::value))
+        if constexpr ((detail::can_iter_find_memchr<IT, U>::value))
         {
             auto* ptr = mem::to_address(first);
             return first + (range::find(ptr, static_cast<size_t>(vx::distance(first, last)), value) - ptr);
@@ -180,7 +200,7 @@ constexpr size_t count(IT first, IT last, const U& value)
 
     if (!VX_IS_CONSTANT_EVALUATED())
     {
-        if constexpr ((traits::memmove_is_safe<IT>::value))
+        if constexpr (traits::is_contiguous_iterator<IT>::value)
         {
             return range::count(mem::to_address(first), static_cast<size_t>(vx::distance(first, last)), value);
         }
@@ -377,6 +397,12 @@ constexpr T* search(T* a, size_t na, const U* b, size_t nb)
 template <typename T, typename U, typename Pred>
 constexpr T* search(T* a, size_t na, const U* b, size_t nb, Pred pred)
 {
+    // equal_to that means the same as ==: use the form that skips ahead with find
+    if constexpr ((detail::is_default_equality<T*, const U*, Pred>::value))
+    {
+        return range::search(a, na, b, nb);
+    }
+
     if (nb > na) // needed: na - nb + 1 would underflow
     {
         return a + na;
@@ -447,6 +473,12 @@ constexpr IT1 search(IT1 first1, IT1 last1, IT2 first2, IT2 last2, Pred pred)
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first1, last1);
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first2, last2);
 
+    // equal_to that means the same as ==: use the form that skips ahead with find
+    if constexpr ((detail::is_default_equality<IT1, IT2, Pred>::value))
+    {
+        return range::search(first1, last1, first2, last2);
+    }
+
     for (;; ++first1)
     {
         IT1 it1 = first1;
@@ -502,6 +534,12 @@ constexpr T* find_end(T* a, size_t na, const U* b, size_t nb)
 template <typename T, typename U, typename Pred>
 constexpr T* find_end(T* a, size_t na, const U* b, size_t nb, Pred pred)
 {
+    // equal_to that means the same as ==: use the form that skips ahead with find
+    if constexpr ((detail::is_default_equality<T*, const U*, Pred>::value))
+    {
+        return range::find_end(a, na, b, nb);
+    }
+
     if (nb > na) // needed: na - nb + 1 would underflow
     {
         return a + na;
@@ -563,6 +601,12 @@ constexpr IT1 find_end(IT1 first1, IT1 last1, IT2 first2, IT2 last2, Pred pred)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first1, last1);
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first2, last2);
+
+    // equal_to that means the same as ==: use the form that skips ahead with find
+    if constexpr ((detail::is_default_equality<IT1, IT2, Pred>::value))
+    {
+        return range::find_end(first1, last1, first2, last2);
+    }
 
     if (first2 == last2) // needed: the forward loop below would return the last element
     {

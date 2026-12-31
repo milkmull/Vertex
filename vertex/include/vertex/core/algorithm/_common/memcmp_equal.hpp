@@ -3,6 +3,7 @@
 #include <functional> // std::equal_to
 
 #include "vertex/config/warnings.hpp"
+#include "vertex/core/algorithm/_common/plain_enum.hpp"
 #include "vertex/core/algorithm/_common/trivial_copy.hpp"
 #include "vertex/core/functional/functional.hpp"
 #include "vertex/core/traits/bool_constant.hpp"
@@ -46,8 +47,13 @@ struct is_bitwise_comparable : bool_constant<is_same<T1, bool>::value || is_same
 
 VX_WARNING_POP()
 
-template <>
-struct is_bitwise_comparable<byte, byte, false> : true_type
+// Enums (including byte) that don't overload operator==
+template <typename T>
+struct is_bitwise_comparable<T, T, false> : is_plain_equality_enum<T>
+{};
+
+template <typename T>
+struct is_bitwise_comparable<T*, T*, false> : is_pointer_address_comparable<T, T>
 {};
 
 // Pointers to the same type, ignoring cv-qualification. This covers pointers
@@ -67,18 +73,20 @@ struct is_bitwise_comparable<T1, T2, false> : false_type
 namespace detail {
 
 template <typename T>
-struct equal_to_arg
+struct functor_tag
 {
     using type = T;
 };
 
 // Extracts T from equal_to<T>. These are declarations only, so this works
 // whether vx::equal_to is its own template or an alias of std::equal_to.
+// Matching on a tag rejects classes that derive from equal_to, which may
+// replace operator().
 template <typename T>
-equal_to_arg<T> match_equal_to(const std::equal_to<T>*);
+functor_tag<T> match_equal_to(functor_tag<std::equal_to<T>>);
 
 template <typename T>
-equal_to_arg<T> match_equal_to(const vx::equal_to<T>*);
+functor_tag<T> match_equal_to(functor_tag<vx::equal_to<T>>);
 
 // T3 is the type both elements are converted to before comparing. Both
 // conversions must be bit copies, and T3 must be memcmp-comparable.
@@ -97,7 +105,7 @@ struct is_bitwise_comparable_with_pred : false_type
 {};
 
 template <typename T1, typename T2, typename Pred>
-struct is_bitwise_comparable_with_pred<T1, T2, Pred, void_t<decltype(match_equal_to(static_cast<Pred*>(nullptr)))>> : is_bitwise_comparable_as<T1, T2, typename decltype(match_equal_to(static_cast<Pred*>(nullptr)))::type>
+struct is_bitwise_comparable_with_pred<T1, T2, Pred, void_t<decltype(match_equal_to(functor_tag<Pred>{}))>> : is_bitwise_comparable_as<T1, T2, typename decltype(match_equal_to(functor_tag<Pred>{}))::type>
 {};
 
 template <typename It1, typename It2, typename Pred>

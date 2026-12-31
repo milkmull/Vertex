@@ -7,6 +7,7 @@ set(VX_CORE_ALGORITHM_HEADER_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/_common/heap_sift_up.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/_common/make_heap_impl.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/_common/merge_adaptive.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/_common/plain_enum.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/_common/sort_heap_impl.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/_common/unwrap.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/_common/memcmp_lexicographical.hpp"

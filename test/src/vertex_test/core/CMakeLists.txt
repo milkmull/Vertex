@@ -11,7 +11,9 @@
 #
 ## Core utilities
 #vx_add_test(test_core_utility "core" "${CMAKE_CURRENT_SOURCE_DIR}/utility.cpp")
-#vx_add_test(test_core_algorithm "core" "${CMAKE_CURRENT_SOURCE_DIR}/algorithm.cpp")
+vx_add_test(test_core_algorithm "core" "${CMAKE_CURRENT_SOURCE_DIR}/algorithm.cpp")
+vx_add_test(test_core_algorithm_mem_paths "core" "${CMAKE_CURRENT_SOURCE_DIR}/algorithm_mem_paths.cpp")
+vx_add_test(test_core_algorithm_mixed_types "core" "${CMAKE_CURRENT_SOURCE_DIR}/algorithm_mixed_types.cpp")
 #vx_add_test(test_core_functional "core" "${CMAKE_CURRENT_SOURCE_DIR}/functional.cpp")
 #vx_add_test(test_core_iterator "core" "${CMAKE_CURRENT_SOURCE_DIR}/iterator.cpp")
 #

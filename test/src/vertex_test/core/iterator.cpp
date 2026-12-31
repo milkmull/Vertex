@@ -20,7 +20,6 @@
 
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/traits/range_traits.hpp"
-#include "vertex/core/traits/size_data.hpp"
 #include "vertex_test/test.hpp"
 #include "vertex/core/type_traits.hpp"
 
@@ -251,25 +250,6 @@ struct OptInIter // opted in to is_contiguous_iterator below
     using difference_type = std::ptrdiff_t;
     using pointer = int*;
     using reference = int&;
-};
-
-struct SizeOnly
-{
-    std::size_t size() const;
-};
-struct DataOnly
-{
-    int* data();
-};
-struct DataAndSize
-{
-    int* data();
-    std::size_t size() const;
-};
-struct NonPtrData
-{
-    int data();
-    std::size_t size() const;
 };
 
 } // namespace
@@ -2180,81 +2160,6 @@ VX_TEST_CASE(traits_is_random_access_iterable)
         NO(is_random_access_iterable, NoIncRange);
         NO(is_random_access_iterable, NoCmpRange);
         NO(is_random_access_iterable, const MemberRange);
-    }
-}
-
-//=============================================================================
-// size / data
-//=============================================================================
-
-VX_TEST_CASE(traits_size_and_data)
-{
-    VX_SECTION("has_size");
-    {
-        YES(has_size, std::vector<int>);
-        YES(has_size, std::vector<bool>);
-        YES(has_size, std::list<int>);
-        YES(has_size, std::string);
-        YES(has_size, std::array<int, 4>);
-        YES(has_size, SizeOnly);
-        YES(has_size, DataAndSize);
-        YES(has_size, const std::vector<int>&);
-        YES(has_size, std::vector<int>&&);
-        YES(has_size, int[3]);
-        YES(has_size, const int[3]);
-        YES(has_size, int[2][3]);
-        YES(has_size, int (&)[3]);
-        NO(has_size, int[]);
-        NO(has_size, std::forward_list<int>); // no size()
-        NO(has_size, DataOnly);
-        NO(has_size, MemberRange);
-        NO(has_size, int);
-        NO(has_size, int*);
-        NO(has_size, void);
-        NO(has_size, Trivial);
-    }
-
-    VX_SECTION("has_data");
-    {
-        YES(has_data, std::vector<int>);
-        YES(has_data, std::string);
-        YES(has_data, std::array<int, 4>);
-        YES(has_data, DataOnly);
-        YES(has_data, DataAndSize);
-        YES(has_data, const std::vector<int>&);
-        YES(has_data, int[3]);
-        YES(has_data, const int[3]);
-        YES(has_data, int (&)[3]);
-        NO(has_data, int[]);
-        NO(has_data, std::vector<bool>); // no data()
-        NO(has_data, std::list<int>);
-        NO(has_data, std::forward_list<int>);
-        NO(has_data, SizeOnly);
-        NO(has_data, NonPtrData); // data() must return a pointer
-        NO(has_data, MemberRange);
-        NO(has_data, int);
-        NO(has_data, int*);
-        NO(has_data, void);
-        NO(has_data, Trivial);
-    }
-
-    VX_SECTION("has_data_and_size");
-    {
-        YES(has_data_and_size, std::vector<int>);
-        YES(has_data_and_size, std::string);
-        YES(has_data_and_size, std::array<int, 4>);
-        YES(has_data_and_size, DataAndSize);
-        YES(has_data_and_size, const std::vector<int>&);
-        YES(has_data_and_size, int[3]);
-        YES(has_data_and_size, int (&)[3]);
-        NO(has_data_and_size, std::vector<bool>);
-        NO(has_data_and_size, std::list<int>);
-        NO(has_data_and_size, SizeOnly);
-        NO(has_data_and_size, DataOnly);
-        NO(has_data_and_size, NonPtrData);
-        NO(has_data_and_size, int[]);
-        NO(has_data_and_size, int);
-        NO(has_data_and_size, void);
     }
 }
 

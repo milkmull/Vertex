@@ -68,6 +68,14 @@ bool is_all_bits_zero(const T& x) noexcept
     return is_all_bits_zero_impl(x, tag{});
 }
 
+// The byte that memset must repeat. Converting to the element type first matters
+// for bool, where every non-zero value becomes 1.
+template <typename T, typename U>
+constexpr int fill_byte(const U& value) noexcept
+{
+    return static_cast<int>(static_cast<unsigned char>(static_cast<T>(value)));
+}
+
 } // namespace detail
 
 template <typename T, typename U>
@@ -77,7 +85,7 @@ constexpr T* fill(T* ptr, size_t count, const U& value)
     {
         if constexpr ((traits::is_fill_memset_safe<T*, U>::value))
         {
-            mem::set(ptr, static_cast<int>(value), count * sizeof(T));
+            mem::set(ptr, detail::fill_byte<T>(value), count * sizeof(T));
             return ptr + count;
         }
         else if constexpr ((traits::is_fill_zero_memset_safe<T*, U>::value))
@@ -147,7 +155,7 @@ T* fill_uninitialized(T* ptr, size_t count, const U& value)
 {
     if constexpr ((traits::is_fill_memset_safe<T*, U>::value))
     {
-        mem::set(ptr, static_cast<int>(value), count * sizeof(T));
+        mem::set(ptr, detail::fill_byte<T>(value), count * sizeof(T));
         return ptr + count;
     }
     else

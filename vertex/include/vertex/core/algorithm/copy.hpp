@@ -15,12 +15,15 @@
 namespace vx {
 namespace range {
 
-template <typename T>
-constexpr T* copy(T* dst, const T* src, size_t count)
+// The iterator overloads call mem:: directly instead of forwarding to the pointer
+// overloads: a move_iterator turns copy into a move, and a raw pointer can't say so.
+
+template <typename T, typename U>
+constexpr T* copy(T* dst, const U* src, size_t count)
 {
     if (!VX_IS_CONSTANT_EVALUATED())
     {
-        if constexpr (traits::memmove_is_safe<T*>::value)
+        if constexpr ((traits::memmove_copy_assign_is_safe<const U*, T*>::value))
         {
             mem::move(dst, src, count * sizeof(T));
             return dst + count;
@@ -44,7 +47,7 @@ constexpr IT1 copy(IT1 dst, IT2 first, IT2 last)
     {
         using T = typename traits::value_type<IT1>::type;
 
-        if constexpr ((traits::memmove_is_safe<IT1, IT2>::value))
+        if constexpr ((traits::memmove_copy_assign_is_safe<IT2, IT1>::value))
         {
             const size_t count = static_cast<size_t>(vx::distance(first, last));
             mem::move(mem::to_address(dst), mem::to_address(first), count * sizeof(T));
@@ -66,9 +69,9 @@ constexpr IT1 copy_n(IT1 dst, IT2 first, size_t count)
 {
     if (!VX_IS_CONSTANT_EVALUATED())
     {
-        if constexpr ((traits::memmove_is_safe<IT1, IT2>::value))
+        if constexpr ((traits::memmove_copy_assign_is_safe<IT2, IT1>::value))
         {
-            range::copy(mem::to_address(dst), mem::to_address(first), count);
+            mem::move(mem::to_address(dst), mem::to_address(first), count * sizeof(*mem::to_address(dst)));
             return dst + static_cast<traits::iter_difference_t<IT1>>(count);
         }
     }
@@ -82,10 +85,10 @@ constexpr IT1 copy_n(IT1 dst, IT2 first, size_t count)
 }
 
 // dst is uninitialized memory and must not overlap src
-template <typename T>
-T* copy_uninitialized(T* dst, const T* src, size_t count)
+template <typename T, typename U>
+T* copy_uninitialized(T* dst, const U* src, size_t count)
 {
-    if constexpr (traits::memmove_is_safe<T*>::value)
+    if constexpr ((traits::memmove_copy_construct_is_safe<const U*, T*>::value))
     {
         mem::copy(dst, src, count * sizeof(T));
         return dst + count;
@@ -106,10 +109,10 @@ IT1 copy_uninitialized(IT1 dst, IT2 first, IT2 last)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
 
-    if constexpr ((traits::memmove_is_safe<IT1, IT2>::value))
+    if constexpr ((traits::memmove_copy_construct_is_safe<IT2, IT1>::value))
     {
         const size_t count = static_cast<size_t>(vx::distance(first, last));
-        range::copy_uninitialized(mem::to_address(dst), mem::to_address(first), count);
+        mem::copy(mem::to_address(dst), mem::to_address(first), count * sizeof(*mem::to_address(dst)));
         return dst + static_cast<traits::iter_difference_t<IT1>>(count);
     }
     else
@@ -128,9 +131,9 @@ IT1 copy_uninitialized(IT1 dst, IT2 first, IT2 last)
 template <typename IT1, typename IT2, VX_REQUIRES((traits::is_iterator<IT1>::value && traits::is_iterator<IT2>::value))>
 IT1 copy_uninitialized_n(IT1 dst, IT2 first, size_t count)
 {
-    if constexpr ((traits::memmove_is_safe<IT1, IT2>::value))
+    if constexpr ((traits::memmove_copy_construct_is_safe<IT2, IT1>::value))
     {
-        range::copy_uninitialized(mem::to_address(dst), mem::to_address(first), count);
+        mem::copy(mem::to_address(dst), mem::to_address(first), count * sizeof(*mem::to_address(dst)));
         return dst + static_cast<traits::iter_difference_t<IT1>>(count);
     }
     else
@@ -144,12 +147,12 @@ IT1 copy_uninitialized_n(IT1 dst, IT2 first, size_t count)
     }
 }
 
-template <typename T>
-constexpr T* move(T* dst, T* src, size_t count)
+template <typename T, typename U>
+constexpr T* move(T* dst, U* src, size_t count)
 {
     if (!VX_IS_CONSTANT_EVALUATED())
     {
-        if constexpr (traits::memmove_is_safe<T*>::value)
+        if constexpr ((traits::memmove_move_assign_is_safe<U*, T*>::value))
         {
             mem::move(dst, src, count * sizeof(T));
             return dst + count;
@@ -173,7 +176,7 @@ constexpr IT1 move(IT1 dst, IT2 first, IT2 last)
     {
         using T = typename traits::value_type<IT1>::type;
 
-        if constexpr ((traits::memmove_is_safe<IT1, IT2>::value))
+        if constexpr ((traits::memmove_move_assign_is_safe<IT2, IT1>::value))
         {
             const size_t count = static_cast<size_t>(vx::distance(first, last));
             mem::move(mem::to_address(dst), mem::to_address(first), count * sizeof(T));
@@ -194,9 +197,9 @@ constexpr IT1 move_n(IT1 dst, IT2 first, size_t count)
 {
     if (!VX_IS_CONSTANT_EVALUATED())
     {
-        if constexpr ((traits::memmove_is_safe<IT1, IT2>::value))
+        if constexpr ((traits::memmove_move_assign_is_safe<IT2, IT1>::value))
         {
-            range::move(mem::to_address(dst), mem::to_address(first), count);
+            mem::move(mem::to_address(dst), mem::to_address(first), count * sizeof(*mem::to_address(dst)));
             return dst + static_cast<traits::iter_difference_t<IT1>>(count);
         }
     }
@@ -210,10 +213,10 @@ constexpr IT1 move_n(IT1 dst, IT2 first, size_t count)
 }
 
 // dst is uninitialized memory
-template <typename T>
-T* move_uninitialized(T* dst, T* src, size_t count)
+template <typename T, typename U>
+T* move_uninitialized(T* dst, U* src, size_t count)
 {
-    if constexpr (traits::memmove_is_safe<T*>::value)
+    if constexpr ((traits::memmove_move_construct_is_safe<U*, T*>::value))
     {
         mem::move(dst, src, count * sizeof(T));
         return dst + count;
@@ -234,10 +237,10 @@ IT1 move_uninitialized(IT1 dst, IT2 first, IT2 last)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
 
-    if constexpr ((traits::memmove_is_safe<IT1, IT2>::value))
+    if constexpr ((traits::memmove_move_construct_is_safe<IT2, IT1>::value))
     {
         const size_t count = static_cast<size_t>(vx::distance(first, last));
-        range::move_uninitialized(mem::to_address(dst), mem::to_address(first), count);
+        mem::move(mem::to_address(dst), mem::to_address(first), count * sizeof(*mem::to_address(dst)));
         return dst + static_cast<traits::iter_difference_t<IT1>>(count);
     }
     else
@@ -251,8 +254,8 @@ IT1 move_uninitialized(IT1 dst, IT2 first, IT2 last)
     }
 }
 
-template <typename T>
-constexpr T* copy_or_move(T* dst, T* src, size_t count)
+template <typename T, typename U>
+constexpr T* copy_or_move(T* dst, U* src, size_t count)
 {
     return range::move(dst, src, count);
 }
@@ -263,8 +266,8 @@ constexpr IT1 copy_or_move(IT1 dst, IT2 first, IT2 last)
     return range::move(dst, first, last);
 }
 
-template <typename T>
-T* copy_or_move_uninitialized(T* dst, T* src, size_t count)
+template <typename T, typename U>
+T* copy_or_move_uninitialized(T* dst, U* src, size_t count)
 {
     return range::move_uninitialized(dst, src, count);
 }
@@ -277,12 +280,12 @@ IT1 copy_or_move_uninitialized(IT1 dst, IT2 first, IT2 last)
 
 // dst_last is one past the destination; src is the BEGINNING of the source.
 // Returns the beginning of the written destination.
-template <typename T>
-constexpr T* copy_backward(T* dst_last, const T* src, size_t count)
+template <typename T, typename U>
+constexpr T* copy_backward(T* dst_last, const U* src, size_t count)
 {
     if (!VX_IS_CONSTANT_EVALUATED())
     {
-        if constexpr (traits::memmove_is_safe<T*>::value)
+        if constexpr ((traits::memmove_copy_assign_is_safe<const U*, T*>::value))
         {
             T* dst_first = dst_last - count;
             mem::move(dst_first, src, count * sizeof(T));
@@ -290,7 +293,7 @@ constexpr T* copy_backward(T* dst_last, const T* src, size_t count)
         }
     }
 
-    for (const T* src_last = src + count; 0 < count; --count)
+    for (const U* src_last = src + count; 0 < count; --count)
     {
         --src_last;
         --dst_last;
@@ -307,10 +310,10 @@ constexpr IT1 copy_backward(IT1 dst_last, IT2 first, IT2 last)
 
     if (!VX_IS_CONSTANT_EVALUATED())
     {
-        if constexpr ((traits::memmove_is_safe<IT1, IT2>::value))
+        if constexpr ((traits::memmove_copy_assign_is_safe<IT2, IT1>::value))
         {
             const size_t count = static_cast<size_t>(vx::distance(first, last));
-            range::copy_backward(mem::to_address(dst_last), mem::to_address(first), count);
+            mem::move(mem::to_address(dst_last) - count, mem::to_address(first), count * sizeof(*mem::to_address(dst_last)));
             return dst_last - static_cast<traits::iter_difference_t<IT1>>(count);
         }
     }
@@ -325,12 +328,12 @@ constexpr IT1 copy_backward(IT1 dst_last, IT2 first, IT2 last)
     return dst_last;
 }
 
-template <typename T>
-constexpr T* move_backward(T* dst_last, T* src, size_t count)
+template <typename T, typename U>
+constexpr T* move_backward(T* dst_last, U* src, size_t count)
 {
     if (!VX_IS_CONSTANT_EVALUATED())
     {
-        if constexpr (traits::memmove_is_safe<T*>::value)
+        if constexpr ((traits::memmove_move_assign_is_safe<U*, T*>::value))
         {
             T* dst_first = dst_last - count;
             mem::move(dst_first, src, count * sizeof(T));
@@ -338,7 +341,7 @@ constexpr T* move_backward(T* dst_last, T* src, size_t count)
         }
     }
 
-    for (T* src_last = src + count; 0 < count; --count)
+    for (U* src_last = src + count; 0 < count; --count)
     {
         --src_last;
         --dst_last;
@@ -355,10 +358,10 @@ constexpr IT1 move_backward(IT1 dst_last, IT2 first, IT2 last)
 
     if (!VX_IS_CONSTANT_EVALUATED())
     {
-        if constexpr ((traits::memmove_is_safe<IT1, IT2>::value))
+        if constexpr ((traits::memmove_move_assign_is_safe<IT2, IT1>::value))
         {
             const size_t count = static_cast<size_t>(vx::distance(first, last));
-            range::move_backward(mem::to_address(dst_last), mem::to_address(first), count);
+            mem::move(mem::to_address(dst_last) - count, mem::to_address(first), count * sizeof(*mem::to_address(dst_last)));
             return dst_last - static_cast<traits::iter_difference_t<IT1>>(count);
         }
     }
@@ -373,8 +376,8 @@ constexpr IT1 move_backward(IT1 dst_last, IT2 first, IT2 last)
     return dst_last;
 }
 
-template <typename T>
-constexpr T* copy_or_move_backward(T* dst_last, T* src, size_t count)
+template <typename T, typename U>
+constexpr T* copy_or_move_backward(T* dst_last, U* src, size_t count)
 {
     return range::move_backward(dst_last, src, count);
 }
@@ -387,10 +390,10 @@ constexpr IT1 copy_or_move_backward(IT1 dst_last, IT2 first, IT2 last)
 
 // Move-constructs each element into raw dst, then destroys the source.
 // dst must not overlap src, or must precede it.
-template <typename T>
-T* relocate(T* dst, T* src, size_t count) noexcept
+template <typename T, typename U>
+T* relocate(T* dst, U* src, size_t count) noexcept
 {
-    if constexpr (traits::memmove_is_safe<T*>::value)
+    if constexpr ((traits::memmove_relocate_is_safe<U*, T*>::value))
     {
         mem::move(dst, src, count * sizeof(T));
         return dst + count;
@@ -412,10 +415,10 @@ IT1 relocate(IT1 dst, IT2 first, IT2 last) noexcept
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
 
-    if constexpr ((traits::memmove_is_safe<IT1, IT2>::value))
+    if constexpr ((traits::memmove_relocate_is_safe<IT2, IT1>::value))
     {
         const size_t count = static_cast<size_t>(vx::distance(first, last));
-        range::relocate(mem::to_address(dst), mem::to_address(first), count);
+        mem::move(mem::to_address(dst), mem::to_address(first), count * sizeof(*mem::to_address(dst)));
         return dst + static_cast<traits::iter_difference_t<IT1>>(count);
     }
     else

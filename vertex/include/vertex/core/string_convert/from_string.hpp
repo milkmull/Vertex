@@ -11,6 +11,7 @@
 #include "vertex/core/string/character.hpp"
 #include "vertex/core/string_convert/_common/convert_helpers.hpp"
 #include "vertex/core/traits/is_character.hpp"
+#include "vertex/core/traits/is_const.hpp"
 #include "vertex/core/traits/is_floating_point.hpp"
 #include "vertex/core/traits/is_integral.hpp"
 #include "vertex/core/traits/is_signed.hpp"
@@ -1687,17 +1688,29 @@ constexpr from_string_result parse_float(const C* str, size_t str_size, F& value
 // from string
 //==============================================================================
 
-template <typename I, typename C, VX_REQUIRES(traits::is_integral<I>::value&& traits::is_char<C>::value)>
+// The integer overloads reject a const output, so a const size or base can't be
+// mistaken for one.
+
+template <typename I, typename C, VX_REQUIRES(traits::is_integral<I>::value && !traits::is_const<I>::value && traits::is_char<C>::value)>
 from_string_result from_string(const C* s, size_t size, I& out, const int base = 10) noexcept
 {
     return parse_integer(s, size, out, base);
 }
 
-template <typename I, typename C, VX_REQUIRES(traits::is_integral<I>::value&& traits::is_char<C>::value)>
+template <typename I, typename C, VX_REQUIRES(traits::is_integral<I>::value && !traits::is_const<I>::value && traits::is_char<C>::value)>
 from_string_result from_string(const C* s, I& out, const int base = 10) noexcept
 {
     const size_t size = str::length(s);
     return parse_integer(s, size, out, base);
+}
+
+// (s, size, out) and (s, out, base) match equally well when both arguments are
+// variables of type size_t and int. This picks (s, size, out). To parse into a
+// size_t with a base held in a variable, make the base const.
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+from_string_result from_string(const C* s, size_t& size, int& out) noexcept
+{
+    return parse_integer(s, size, out);
 }
 
 template <typename I, typename S, VX_REQUIRES(traits::is_integral<I>::value&& traits::is_string_like<S>::value)>

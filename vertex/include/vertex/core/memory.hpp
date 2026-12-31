@@ -4,14 +4,20 @@
 
 #include "vertex/config/attributes.hpp"
 #include "vertex/config/build.hpp"
-#include "vertex/core/memory/_common/mem_ops.hpp"
 #include "vertex/core/error/assert.hpp"
-#include "vertex/core/types.hpp"
 #include "vertex/core/error/verify.hpp"
+#include "vertex/core/memory/_common/mem_ops.hpp"
+#include "vertex/core/types.hpp"
 
 // Optional user header that declares the functions and defines the macros
 #if defined(VX_MEM_USER_CONFIG)
     #include VX_MEM_USER_CONFIG
+#endif
+
+// Called with copy, move, set, compare or find at the start of each mem function.
+// Lets tests check that an algorithm took its fast path. Does nothing by default.
+#if !defined(VX_DETAIL_MEM_ON_CALL)
+    #define VX_DETAIL_MEM_ON_CALL(op) static_cast<void>(0)
 #endif
 
 #if defined(VX_MEM_ALLOCATE) != defined(VX_MEM_DEALLOCATE)
@@ -27,8 +33,8 @@
 #endif
 
 #if !defined(VX_MEM_ALLOCATE)
-    #define VX_MEM_ALLOCATE(bytes) std::malloc(bytes)
-    #define VX_MEM_DEALLOCATE(ptr) std::free(ptr)
+    #define VX_MEM_ALLOCATE(bytes)        std::malloc(bytes)
+    #define VX_MEM_DEALLOCATE(ptr)        std::free(ptr)
     #define VX_MEM_REALLOCATE(ptr, bytes) std::realloc(ptr, bytes)
 #endif
 
@@ -236,44 +242,57 @@ void deallocate_aligned(void* ptr, size_t bytes) noexcept
 
 inline void* copy(void* dst, const void* src, const size_t bytes) noexcept
 {
+    VX_DETAIL_MEM_ON_CALL(copy);
+
     // null pointers are only allowed here when there is nothing to do
     if (bytes == 0)
     {
         return dst;
     }
 
+    VX_ASSERT(src != nullptr);
+    VX_ASSERT(dst != nullptr);
     return detail::mem_ops::copy(dst, src, bytes);
 }
 
 inline void* move(void* dst, const void* src, const size_t bytes) noexcept
 {
+    VX_DETAIL_MEM_ON_CALL(move);
+
     // null pointers are only allowed here when there is nothing to do
     if (bytes == 0)
     {
         return dst;
     }
 
+    VX_ASSERT(src != nullptr);
+    VX_ASSERT(dst != nullptr);
     return detail::mem_ops::move(dst, src, bytes);
 }
 
 inline void* set(void* dst, const int value, const size_t bytes) noexcept
 {
+    VX_DETAIL_MEM_ON_CALL(set);
+
     // null pointers are only allowed here when there is nothing to do
     if (bytes == 0)
     {
         return dst;
     }
 
+    VX_ASSERT(dst != nullptr);
     return detail::mem_ops::set(dst, value, bytes);
 }
 
 inline int compare(const void* a, const void* b, const size_t bytes) noexcept
 {
+    VX_DETAIL_MEM_ON_CALL(compare);
     return (bytes == 0) ? 0 : detail::mem_ops::compare(a, b, bytes);
 }
 
 inline const void* find(const void* src, const int value, const size_t bytes) noexcept
 {
+    VX_DETAIL_MEM_ON_CALL(find);
     return (bytes == 0) ? nullptr : detail::mem_ops::find(src, value, bytes);
 }
 

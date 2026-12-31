@@ -90,9 +90,9 @@ constexpr T* swap(T* a, T* b, size_t count) noexcept
 
     if (!VX_IS_CONSTANT_EVALUATED())
     {
-        if constexpr (traits::memmove_is_safe<T*>::value)
+        if constexpr (traits::memmove_swap_is_safe<T*>::value)
         {
-            // trivially relocatable: swap raw bytes through a small stack buffer
+            // trivial to swap: exchange raw bytes through a small stack buffer
             detail::swap_bytes(a, b, count * sizeof(T));
             return a + count;
         }
@@ -114,7 +114,7 @@ constexpr IT1 swap(IT1 first1, IT1 last1, IT2 first2)
 
     if (!VX_IS_CONSTANT_EVALUATED())
     {
-        if constexpr ((traits::memmove_is_safe<IT1, IT2>::value))
+        if constexpr ((traits::memmove_swap_is_safe<IT1, IT2>::value))
         {
             const size_t count = static_cast<size_t>(vx::distance(first1, last1));
             range::swap(mem::to_address(first1), mem::to_address(first2), count);
@@ -186,7 +186,7 @@ constexpr T* rotate(T* ptr, size_t num, size_t mid)
 
     if (!VX_IS_CONSTANT_EVALUATED())
     {
-        if constexpr (traits::memmove_is_safe<T*>::value)
+        if constexpr (traits::memmove_swap_is_safe<T*>::value)
         {
             // Park the SHORTER side in a stack buffer, memmove the longer
             // side over, then drop the buffer in: about n element moves
@@ -224,7 +224,7 @@ constexpr IT rotate(IT first, IT middle, IT last)
 
     if (!VX_IS_CONSTANT_EVALUATED())
     {
-        if constexpr (traits::memmove_is_safe<IT>::value)
+        if constexpr (traits::memmove_swap_is_safe<IT>::value)
         {
             const size_t num = static_cast<size_t>(vx::distance(first, last));
             const size_t mid = static_cast<size_t>(vx::distance(first, middle));

@@ -18,7 +18,7 @@ constexpr T* shift_forward(T* first, T* last, size_t count) noexcept
 {
     if (!VX_IS_CONSTANT_EVALUATED())
     {
-        if constexpr (traits::memmove_is_safe<T*>::value)
+        if constexpr (traits::memmove_move_assign_is_safe<T*>::value)
         {
             mem::move(first + count, first, static_cast<size_t>(last - first) * sizeof(T));
             return first + count;
@@ -39,7 +39,7 @@ constexpr T* shift_forward(T* first, T* last, size_t count) noexcept
 template <typename T>
 T* shift_forward_uninitialized(T* first, T* last, size_t count) noexcept
 {
-    if constexpr (traits::memmove_is_safe<T*>::value)
+    if constexpr (traits::memmove_move_construct_is_safe<T*>::value && traits::memmove_move_assign_is_safe<T*>::value)
     {
         mem::move(first + count, first, static_cast<size_t>(last - first) * sizeof(T));
         return first + count;
@@ -72,7 +72,7 @@ constexpr T* shift_backward(T* first, T* last, size_t count) noexcept
 {
     if (!VX_IS_CONSTANT_EVALUATED())
     {
-        if constexpr (traits::memmove_is_safe<T*>::value)
+        if constexpr (traits::memmove_move_assign_is_safe<T*>::value)
         {
             mem::move(first - count, first, static_cast<size_t>(last - first) * sizeof(T));
             return last - count;
@@ -91,7 +91,7 @@ constexpr T* shift_backward(T* first, T* last, size_t count) noexcept
 template <typename T>
 T* shift_backward_uninitialized(T* first, T* last, size_t count) noexcept
 {
-    if constexpr (traits::memmove_is_safe<T*>::value)
+    if constexpr (traits::memmove_move_construct_is_safe<T*>::value && traits::memmove_move_assign_is_safe<T*>::value)
     {
         mem::move(first - count, first, static_cast<size_t>(last - first) * sizeof(T));
         return last - count;
