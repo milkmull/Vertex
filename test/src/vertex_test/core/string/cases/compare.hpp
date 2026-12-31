@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vertex_test/core/string_algorithms/test_case_base.hpp"
+#include "vertex_test/core/string/cases/test_case_base.hpp"
 
 namespace vx {
 namespace test {
@@ -56,6 +56,7 @@ inline constexpr compare_case compare_cases[] = {
     { "a\0", "a", 1, 1 },
     { "a\0B", "A\0b", 1, 0 },
     { "\0\0\0", "\0\0", 1, 1 },
+    { "A\0b", "a\0C", -1, -1 },
     // bytes above 0x7F order as unsigned
     { "\x80", "\x7f", 1, 1 },
     { "\xff", "a", 1, 1 },

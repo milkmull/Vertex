@@ -977,6 +977,5 @@ VX_TEST_CASE(utf_transcode_utf8_to_utf16_to_utf32)
 
 int main()
 {
-    VX_RUN_TESTS();
-    return 0;
+    return VX_RUN_TESTS();
 }

@@ -96,7 +96,7 @@ vx_set_option(VX_DUMMY_PLATFORM     BOOL FALSE "Build the dummy os implementatio
 #--------------------------------------------------
 
 vx_set_option(VX_MATH_SIMD_ENABLED   BOOL FALSE "Enable simd optimization for math library if available")
-vx_set_option(VX_IMAGE_ENABLED       BOOL TRUE  "Enable image loading and writing capabilities.")
+vx_set_option(VX_IMAGE_ENABLED       BOOL FALSE "Enable image loading and writing capabilities.")
 #vx_set_option(VX_NETWORK_ENABLED      BOOL TRUE  "Enable networking capabilities.")
 vx_set_option(VX_APP_ENABLED         BOOL FALSE "Enable building the application features.")
 
@@ -120,7 +120,7 @@ endif()
 
 vx_set_option(VX_BUILD_TESTS        BOOL FALSE "Enable building of test executables.")
 vx_set_option(VX_INSTALL_TESTS      BOOL FALSE "Enable installation of test executables.")
-vx_set_option(VX_BUILD_SANDBOX      BOOL TRUE  "Enable building of the sandbox application.")
+vx_set_option(VX_BUILD_SANDBOX      BOOL FALSE "Enable building of the sandbox application.")
 
 # Automatically enable tests if installation of tests is requested
 if(VX_INSTALL_TESTS)

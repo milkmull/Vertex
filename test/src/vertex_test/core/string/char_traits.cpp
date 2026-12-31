@@ -1,7 +1,7 @@
 #include <type_traits>
 
 #include "vertex/core/string/char_traits.hpp"
-#include "vertex_test/core/string_test_common.hpp"
+#include "vertex_test/core/string/test_common.hpp"
 
 namespace vx {
 namespace test {

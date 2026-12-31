@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vertex_test/core/string_algorithms/test_case_base.hpp"
+#include "vertex_test/core/string/cases/test_case_base.hpp"
 
 namespace vx {
 namespace test {
@@ -89,6 +89,7 @@ inline constexpr affix_case affix_cases[] = {
     { "abc", "b", "abc", "abc" },
     { "ababab", "ab", "abab", "abab" }, // removed once
     { "aaa", "a", "aa", "aa" },
+    { "abc123abc", "abc", "123abc", "abc123" },
     { "abc", "A", "abc", "abc" },
     { "\0ab\0", "\0", "ab\0", "\0ab" },
     { "a\0b", "a\0", "b", "a\0b" },

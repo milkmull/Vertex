@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vertex_test/core/string_algorithms/test_case_base.hpp"
+#include "vertex_test/core/string/cases/test_case_base.hpp"
 
 namespace vx {
 namespace test {

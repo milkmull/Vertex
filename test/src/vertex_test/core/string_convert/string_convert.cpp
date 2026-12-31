@@ -14,6 +14,7 @@
 #include "vertex/core/float/float_bits.hpp"
 #include "vertex/core/string_convert/from_string.hpp"
 #include "vertex/core/string_convert/to_string.hpp"
+#include "vertex_test/core/string/test_common.hpp"
 #include "vertex_test/test.hpp"
 
 #include "vertex_test/core/string_convert/integer_to_string_test_data.hpp"
@@ -1741,6 +1742,15 @@ struct can_parse_with_size<T, std::void_t<decltype(strconv::from_string(
 VX_TEST_CASE(test_from_string_with_size_variable_is_callable)
 {
     VX_CHECK(can_parse_with_size<int>::value);
+}
+
+VX_TEST_CASE(test_to_string_allocation_failure)
+{
+    vx::test::small_string out;
+    VX_CHECK(strconv::to_string(123456, out).err == strconv::to_string_error::allocation_failed);
+    VX_CHECK(strconv::to_string(1.5, out).err == strconv::to_string_error::allocation_failed);
+    VX_CHECK(strconv::to_hex_string("abc", 3, out).err == strconv::to_string_error::allocation_failed);
+    VX_CHECK(out.size() == 0);
 }
 
 //==============================================================================

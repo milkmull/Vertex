@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-#include "vertex_test/core/string_test_common.hpp"
+#include "vertex_test/core/string/test_common.hpp"
 
 namespace vx {
 namespace test {
