@@ -18,7 +18,7 @@ namespace detail {
 // data type
 //=========================================================================
 
-template <typename T>
+template <typename T, typename SizeType = size_t>
 struct dynamic_array_data
 {
     using value_type = T;
@@ -26,7 +26,7 @@ struct dynamic_array_data
     using const_pointer = const T*;
     using reference = T&;
     using const_reference = const T&;
-    using size_type = size_t;
+    using size_type = SizeType;
     using difference_type = ptrdiff_t;
 
     pointer ptr;

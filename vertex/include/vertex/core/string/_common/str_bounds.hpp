@@ -11,6 +11,11 @@ constexpr bool check_offset(const size_type size, const size_type off) noexcept
     return off <= size;
 }
 
+constexpr size_type clamp_offset(const size_type size, const size_type off) noexcept
+{
+    return off < size ? off : size;
+}
+
 // Precondition: off <= size
 constexpr size_type clamp_suffix_size(const size_type size, const size_type off, const size_type count) noexcept
 {

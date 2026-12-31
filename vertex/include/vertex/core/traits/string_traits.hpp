@@ -10,6 +10,13 @@
 
 namespace vx {
 
+namespace mem {
+
+template <typename T>
+class default_allocator;
+
+} // namespace mem
+
 namespace str {
 
 template <typename C>
@@ -22,7 +29,7 @@ template <typename T, typename Traits = char_traits<T>>
 class basic_cstring_view;
 
 // Define your string types with this parameter order. Defaults live here only.
-template <typename T, typename Traits = char_traits<T>, typename Allocator = void>
+template <typename T, typename Traits = char_traits<T>, typename Allocator = mem::default_allocator<T>>
 class basic_string;
 
 template <size_t N, typename T, typename Traits = char_traits<T>>
