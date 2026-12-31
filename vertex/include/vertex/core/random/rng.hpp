@@ -1,11 +1,14 @@
 #pragma once
 
-#include "vertex/os/random.hpp"
-#include "vertex/std/error.hpp"
-#include "vertex/std/random/bernoulli_distribution.hpp"
-#include "vertex/std/random/pcg.hpp"
-#include "vertex/std/random/uniform_int_distribution.hpp"
-#include "vertex/std/random/uniform_real_distribution.hpp"
+#include "vertex/core/limits.hpp"
+#include "vertex/core/random/bernoulli_distribution.hpp"
+#include "vertex/core/random/pcg.hpp"
+#include "vertex/core/random/seed_source.hpp"
+#include "vertex/core/random/uniform_int_distribution.hpp"
+#include "vertex/core/random/uniform_real_distribution.hpp"
+#include "vertex/core/requires.hpp"
+#include "vertex/core/traits/is_floating_point.hpp"
+#include "vertex/core/traits/is_integral.hpp"
 
 namespace vx {
 namespace random {
@@ -18,8 +21,9 @@ namespace random {
  * and boolean values. It also supports seeding and re-seeding the RNG.
  *
  * @tparam RNG The type of the random number generator used.
+ * @tparam SeedSource Provides the seed when none is given. See seed_source.hpp.
  */
-template <typename RNG>
+template <typename RNG, typename SeedSource = default_seed_source>
 class basic_rng
 {
 public:
@@ -49,7 +53,7 @@ public:
 public:
 
     /**
-     * @brief Default constructor that seeds the RNG using system entropy.
+     * @brief Default constructor that seeds the RNG from the seed source.
      */
     basic_rng()
     { seed(); }
@@ -59,7 +63,7 @@ public:
      *
      * @param seed The seed value for the RNG.
      */
-    basic_rng(uint32_t seed)
+    explicit basic_rng(uint64_t seed)
     { m_rng.seed(seed); }
 
     ////////////////////////////////////////////////////////////////////////////////
@@ -77,23 +81,26 @@ public:
     }
 
     /**
-     * @brief Seeds the RNG using system entropy and returns the used seed.
-     *
-     * This method attempts to gather entropy from the operating system.
-     * If entropy cannot be retrieved, it uses the default seed for the RNG.
+     * @brief Seeds the RNG from the seed source and returns the seed used,
+     * so the sequence can be replayed.
      *
      * @return The seed value used to initialize the RNG.
      */
     uint64_t seed()
     {
-        uint64_t s = 0;
+        return seed_from(SeedSource{});
+    }
 
-        if (!os::get_entropy(reinterpret_cast<uint8_t*>(&s), sizeof(s)))
-        {
-            err::clear();
-            s = decltype(m_rng)::default_seed;
-        }
-
+    /**
+     * @brief Seeds the RNG from a given source, for one that carries state.
+     *
+     * @param source Callable returning a 64-bit seed.
+     * @return The seed value used to initialize the RNG.
+     */
+    template <typename Source>
+    uint64_t seed_from(Source&& source)
+    {
+        const uint64_t s = source();
         seed(s);
         return s;
     }
@@ -113,23 +120,21 @@ public:
     ////////////////////////////////////////////////////////////////////////////////
 
     /**
-     * @brief Generates a random 32-bit unsigned integer.
+     * @brief Generates the next value of the underlying generator.
      *
-     * @return A random 32-bit unsigned integer.
+     * @return A value in [min(), max()].
      */
-    uint32_t operator()()
+    result_type operator()()
     {
         return m_rng();
     }
 
     /**
-     * @brief Generates a random 32-bit unsigned integer.
+     * @brief Generates a random integer over the whole range of T.
      *
-     * Alias for `operator()`.
-     *
-     * @return A random 32-bit unsigned integer.
+     * @return A random integer.
      */
-    template <typename T = uint32_t, VX_REQUIRES(std::is_integral<T>::value)>
+    template <typename T = uint32_t, VX_REQUIRES(traits::is_integral<T>::value)>
     T randi()
     {
         return randi_range(std::numeric_limits<T>::min(), std::numeric_limits<T>::max());
@@ -140,7 +145,7 @@ public:
      *
      * @return A random floating-point number between 0.0 and 1.0.
      */
-    template <typename T = float, VX_REQUIRES(std::is_floating_point<T>::value)>
+    template <typename T = float, VX_REQUIRES(traits::is_floating_point<T>::value)>
     T randf()
     {
         return random::uniform_real_distribution<T>()(m_rng);

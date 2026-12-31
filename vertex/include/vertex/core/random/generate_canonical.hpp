@@ -12,6 +12,43 @@ namespace random {
 
 namespace detail {
 
+// The same seed must give the same values everywhere, so the compiler must not fuse a
+// multiply and an add into one instruction, which rounds differently. Passing a product
+// through this forces it to be rounded first. It emits no instructions. Only GCC and
+// Clang on targets with fused multiply-add need it: MSVC does not fuse under the
+// default /fp:precise (VS 2022 and newer).
+#if (defined(__GNUC__) || defined(__clang__)) && (defined(__FMA__) || defined(__aarch64__) || defined(__FP_FAST_FMA))
+
+template <typename T>
+inline T rounded(T x) noexcept
+{
+#if defined(__SSE2__)
+    __asm__("" : "+x"(x));
+#elif defined(__aarch64__)
+    __asm__("" : "+w"(x));
+#else
+    __asm__("" : "+m"(x));
+#endif
+    return x;
+}
+
+// the register constraints above do not take long double
+inline long double rounded(long double x) noexcept
+{
+    __asm__("" : "+m"(x));
+    return x;
+}
+
+#else
+
+template <typename T>
+inline T rounded(T x) noexcept
+{
+    return x;
+}
+
+#endif
+
 // floor(log2(x)), for x >= 1
 inline constexpr size_t generate_canonical_log2(uint64_t x) noexcept
 {
@@ -69,21 +106,38 @@ inline constexpr T generate_canonical(RNG& rng) noexcept(noexcept((RNG::min)()) 
         : (static_cast<uint64_t>(1) << (call_bits % 64)) - 1; // mod for the compiler
 
     uint64_t value = 0;
-    size_t remaining = total_bits;
 
-    while (remaining > 0)
+    // Almost every generator needs one or two calls. Those are written out, because not
+    // every compiler unrolls the loop, and it is several times slower when it does not.
+    if constexpr (power_of_two && total_bits <= call_bits)
     {
-        uint64_t draw = 0;
-        do
+        value = (static_cast<uint64_t>(rng()) - rng_min) >> (call_bits - total_bits);
+    }
+    else if constexpr (power_of_two && total_bits <= 2 * call_bits)
+    {
+        constexpr size_t low_bits = total_bits - call_bits;
+        const uint64_t high = static_cast<uint64_t>(rng()) - rng_min;
+        const uint64_t low = static_cast<uint64_t>(rng()) - rng_min;
+        value = (high << (low_bits % 64)) | (low >> ((call_bits - low_bits) % 64));
+    }
+    else
+    {
+        size_t remaining = total_bits;
+
+        while (remaining > 0)
         {
-            draw = static_cast<uint64_t>(rng()) - rng_min;
+            uint64_t draw = 0;
+            do
+            {
+                draw = static_cast<uint64_t>(rng()) - rng_min;
 
-        } while (draw > accept_max);
+            } while (draw > accept_max);
 
-        const size_t take = call_bits < remaining ? call_bits : remaining;
-        value = (take < 64) ? (value << (take % 64)) : 0;
-        value |= draw >> (call_bits - take);
-        remaining -= take;
+            const size_t take = call_bits < remaining ? call_bits : remaining;
+            value = (take < 64) ? (value << (take % 64)) : 0;
+            value |= draw >> (call_bits - take);
+            remaining -= take;
+        }
     }
 
     // 2^-total_bits

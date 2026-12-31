@@ -58,15 +58,26 @@ public:
 
     uint64_t operator()() noexcept
     {
-        const uint64_t result = bit::rotl(m_state[0] + m_state[3], 23) + m_state[0];
-        const uint64_t t = m_state[1] << 17;
+        // work on copies, so the compiler can keep the state in registers
+        uint64_t s0 = m_state[0];
+        uint64_t s1 = m_state[1];
+        uint64_t s2 = m_state[2];
+        uint64_t s3 = m_state[3];
 
-        m_state[2] ^= m_state[0];
-        m_state[3] ^= m_state[1];
-        m_state[1] ^= m_state[2];
-        m_state[0] ^= m_state[3];
-        m_state[2] ^= t;
-        m_state[3] = bit::rotl(m_state[3], 45);
+        const uint64_t result = bit::rotl(s0 + s3, 23) + s0;
+        const uint64_t t = s1 << 17;
+
+        s2 ^= s0;
+        s3 ^= s1;
+        s1 ^= s2;
+        s0 ^= s3;
+        s2 ^= t;
+        s3 = bit::rotl(s3, 45);
+
+        m_state[0] = s0;
+        m_state[1] = s1;
+        m_state[2] = s2;
+        m_state[3] = s3;
 
         return result;
     }

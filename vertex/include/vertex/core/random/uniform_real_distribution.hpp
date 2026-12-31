@@ -141,10 +141,25 @@ template <typename T>
 template <typename RNG>
 typename uniform_real_distribution<T>::result_type uniform_real_distribution<T>::operator()(RNG& rng, const param_type& p)
 {
-    const T x = random::generate_canonical<T, std::numeric_limits<T>::digits, RNG>(rng);
+    const T a = p.a();
+    const T b = p.b();
+    const T range = b - a;
+    const bool overflows = !(range <= std::numeric_limits<T>::max());
 
-    // Map [0, 1) to [a, b)
-    return p.a() + x * (p.b() - p.a());
+    T ret;
+    do
+    {
+        const T x = random::generate_canonical<T, std::numeric_limits<T>::digits, RNG>(rng);
+
+        // Map [0, 1) to [a, b)
+        ret = overflows
+            ? (detail::rounded(a * (static_cast<T>(1) - x)) + detail::rounded(b * x))
+            : (a + detail::rounded(x * range));
+
+        // rounding can land on b, so draw again
+    } while (ret >= b && a < b);
+
+    return ret;
 }
 
 } // namespace random

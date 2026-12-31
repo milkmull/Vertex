@@ -2,9 +2,11 @@
 
 #include "vertex/core/error/assert.hpp"
 #include "vertex/core/limits.hpp"
-#include "vertex/core/math/log.hpp"
+#include "vertex/core/bit.hpp"
 #include "vertex/core/math/sqrt.hpp"
 #include "vertex/core/random/generate_canonical.hpp"
+#include "vertex/core/traits/conditional.hpp"
+#include "vertex/core/traits/is_same.hpp"
 #include "vertex/core/traits/is_floating_point.hpp"
 #include "vertex/core/traits/is_integral.hpp"
 #include "vertex/core/traits/is_unsigned.hpp"
@@ -12,6 +14,73 @@
 
 namespace vx {
 namespace random {
+
+namespace detail {
+
+// Natural log for positive normal doubles, from fdlibm (e_log.c, Sun Microsystems).
+// The platform log() differs in the last bit between math libraries, which would
+// make the same seed give different values.
+inline double reproducible_log(const double value) noexcept
+{
+    constexpr double ln2_hi = 6.93147180369123816490e-01;
+    constexpr double ln2_lo = 1.90821492927058770002e-10;
+    constexpr double lg1 = 6.666666666666735130e-01;
+    constexpr double lg2 = 3.999999999940941908e-01;
+    constexpr double lg3 = 2.857142874366239149e-01;
+    constexpr double lg4 = 2.222219843214978396e-01;
+    constexpr double lg5 = 1.818357216161805012e-01;
+    constexpr double lg6 = 1.531383769920937332e-01;
+    constexpr double lg7 = 1.479819860511658591e-01;
+
+    // split into 2^k * m, with m in [sqrt(2) / 2, sqrt(2))
+    const uint64_t bits = bit::bit_cast<uint64_t>(value);
+    const uint64_t mantissa = bits & 0x000FFFFFFFFFFFFFull;
+    const uint64_t high = (mantissa + 0x00095F6400000000ull) & 0x0010000000000000ull;
+    const int k = static_cast<int>(bits >> 52) - 1023 + static_cast<int>(high >> 52);
+    const double m = bit::bit_cast<double>(mantissa | (high ^ 0x3FF0000000000000ull));
+
+    const double f = m - 1.0;
+    const double s = f / (2.0 + f);
+    const double z = rounded(s * s);
+    const double w = rounded(z * z);
+    const double t1 = rounded(w * (lg2 + rounded(w * (lg4 + rounded(w * lg6)))));
+    const double t2 = rounded(z * (lg1 + rounded(w * (lg3 + rounded(w * (lg5 + rounded(w * lg7)))))));
+    const double r = t2 + t1;
+    const double hfsq = rounded(0.5 * f * f);
+    const double dk = static_cast<double>(k);
+
+    return rounded(dk * ln2_hi) - ((hfsq - (rounded(s * (hfsq + r)) + rounded(dk * ln2_lo))) - f);
+}
+
+// The float version, from the same source (e_logf.c, as in FreeBSD and musl)
+inline float reproducible_log(const float value) noexcept
+{
+    constexpr float ln2_hi = 6.9313812256e-01f;
+    constexpr float ln2_lo = 9.0580006145e-06f;
+    constexpr float lg1 = 0.66666662693023681640625f;
+    constexpr float lg2 = 0.4000097215175628662109375f;
+    constexpr float lg3 = 0.2849878668785095214843750f;
+    constexpr float lg4 = 0.2427907884120941162109375f;
+
+    // split into 2^k * m, with m in [sqrt(2) / 2, sqrt(2))
+    const uint32_t bits = bit::bit_cast<uint32_t>(value) + (0x3F800000u - 0x3F3504F3u);
+    const int k = static_cast<int>(bits >> 23) - 127;
+    const float m = bit::bit_cast<float>((bits & 0x007FFFFFu) + 0x3F3504F3u);
+
+    const float f = m - 1.0f;
+    const float s = f / (2.0f + f);
+    const float z = rounded(s * s);
+    const float w = rounded(z * z);
+    const float t1 = rounded(w * (lg2 + rounded(w * lg4)));
+    const float t2 = rounded(z * (lg1 + rounded(w * lg3)));
+    const float r = t2 + t1;
+    const float hfsq = rounded(0.5f * f * f);
+    const float dk = static_cast<float>(k);
+
+    return rounded(s * (hfsq + r)) + rounded(dk * ln2_lo) - hfsq + f + rounded(dk * ln2_hi);
+}
+
+} // namespace detail
 
 // https://github.com/gcc-mirror/gcc/blob/master/libstdc%2B%2B-v3/include/bits/random.h#L2118
 
@@ -33,7 +102,9 @@ public:
 
         explicit param_type(T mean, T stddev = static_cast<T>(1)) noexcept
             : m_mean(mean), m_stddev(stddev)
-        {}
+        {
+            VX_ASSERT(m_stddev >= static_cast<T>(0));
+        }
 
         result_type mean() const noexcept
         {
@@ -169,18 +240,23 @@ typename normal_distribution<T>::result_type normal_distribution<T>::operator()(
         {
             x = static_cast<result_type>(2) * generate_canonical(rng) - static_cast<result_type>(1);
             y = static_cast<result_type>(2) * generate_canonical(rng) - static_cast<result_type>(1);
-            r2 = x * x + y * y;
+            r2 = detail::rounded(x * x) + detail::rounded(y * y);
 
         } while (r2 > static_cast<result_type>(1) || r2 == static_cast<result_type>(0));
 
-        const result_type mult = math::sqrt(static_cast<result_type>(-2) * math::log(r2) / r2);
+        // long double goes through double, so it gives the same values where it is wider
+        using log_type = typename traits::conditional<traits::is_same<result_type, float>::value, float, double>::type;
+        const result_type log_r2 = static_cast<result_type>(detail::reproducible_log(static_cast<log_type>(r2)));
+
+        const result_type mult = math::sqrt(static_cast<result_type>(-2) *
+            log_r2 / r2);
         ret = y * mult;
 
         m_saved = x * mult;
         m_saved_available = true;
     }
 
-    ret = ret * p.stddev() + p.mean();
+    ret = detail::rounded(ret * p.stddev()) + p.mean();
     return ret;
 
 #undef generate_canonical
