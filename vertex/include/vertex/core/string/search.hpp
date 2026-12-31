@@ -25,6 +25,60 @@ constexpr bool ends_with(const C* s, const size_type n, const C* v, const size_t
     return vn <= n && equal<Tr>(s + (n - vn), vn, v, vn);
 }
 
+//=========================================================================
+// search implementations
+//=========================================================================
+// fast:     only for the standard traits, where characters match exactly when
+//           their values do, so memory functions are valid.
+// fallback: anything else. Uses nothing but Tr::eq and Tr::compare.
+
+template <typename Tr>
+struct has_standard_traits : traits::is_same<Tr, char_traits<typename Tr::char_type>>
+{};
+
+namespace fast {
+
+template <typename Tr, typename C = typename Tr::char_type>
+constexpr size_type find_ch(const C* s, const size_type n, const size_type off, const C c) noexcept
+{
+    if (off >= n)
+    {
+        return npos;
+    }
+
+    const C* const p = Tr::find(s + off, n - off, c);
+    return p ? static_cast<size_type>(p - s) : npos;
+}
+
+// requires 0 < vn and vn <= n - off
+template <typename Tr, typename C = typename Tr::char_type>
+constexpr size_type find(const C* s, const size_type n, const size_type off, const C* v, const size_type vn) noexcept
+{
+    const size_type end = n - vn + 1; // one past the last possible start
+
+    for (size_type i = off; i < end; ++i)
+    {
+        if (s[i] != v[0])
+        {
+            // skip ahead to the next possible start
+            i = find_ch<Tr>(s, end, i + 1, v[0]);
+            if (i == npos)
+            {
+                break;
+            }
+        }
+
+        // check the last character before paying for the full comparison
+        if (s[i + vn - 1] == v[vn - 1] && equal<Tr>(s + i, vn, v, vn))
+        {
+            return i;
+        }
+    }
+    return npos;
+}
+
+} // namespace fast
+
 template <typename Tr, typename C = typename Tr::char_type>
 constexpr size_type find(const C* s, const size_type n, const size_type off, const C* v, const size_type vn) noexcept
 {
@@ -37,37 +91,21 @@ constexpr size_type find(const C* s, const size_type n, const size_type off, con
         return off;
     }
 
-    const size_type end = n - vn + 1; // one past the last possible start
-
-    for (size_type i = off; i < end; ++i)
+    if constexpr (has_standard_traits<Tr>::value)
     {
-        if (!Tr::eq(s[i], v[0]))
-        {
-            // Skip ahead to the next possible start. Only for the standard traits:
-            // custom traits may replace eq and still inherit an exact find.
-            if constexpr (traits::is_same<Tr, char_traits<C>>::value)
-            {
-                const C* const next = Tr::find(s + i, end - i, v[0]);
-                if (!next)
-                {
-                    break;
-                }
-
-                i = static_cast<size_type>(next - s);
-            }
-            else
-            {
-                continue;
-            }
-        }
-
-        // check the last character before paying for the full comparison
-        if (Tr::eq(s[i + vn - 1], v[vn - 1]) && equal<Tr>(s + i, vn, v, vn))
-        {
-            return i;
-        }
+        return fast::find<Tr>(s, n, off, v, vn);
     }
-    return npos;
+    else
+    {
+        for (size_type i = off; i <= n - vn; ++i)
+        {
+            if (equal<Tr>(s + i, vn, v, vn))
+            {
+                return i;
+            }
+        }
+        return npos;
+    }
 }
 
 template <typename Tr, typename C = typename Tr::char_type>
@@ -79,7 +117,8 @@ constexpr size_type rfind(const C* s, const size_type n, const size_type off, co
     }
     for (size_type i = (off < n - vn ? off : n - vn) + 1; i-- > 0;)
     {
-        if (equal<Tr>(s + i, vn, v, vn))
+        // check one character before paying for the full comparison
+        if (vn == 0 || (Tr::eq(s[i], v[0]) && equal<Tr>(s + i, vn, v, vn)))
         {
             return i;
         }
@@ -101,7 +140,7 @@ constexpr bool contains_char(const C* v, const size_type vn, const C c) noexcept
 }
 
 template <typename Tr, typename Pred, typename C = typename Tr::char_type>
-constexpr size_type scan_forward(const C* s, const size_type n, const size_type off, Pred pred) noexcept
+constexpr size_type scan_forward(const C* s, const size_type n, const size_type off, const Pred& pred) noexcept
 {
     for (size_type i = off; i < n; ++i)
     {
@@ -114,7 +153,7 @@ constexpr size_type scan_forward(const C* s, const size_type n, const size_type 
 }
 
 template <typename Tr, typename Pred, typename C = typename Tr::char_type>
-constexpr size_type scan_backward(const C* s, const size_type n, const size_type off, Pred pred) noexcept
+constexpr size_type scan_backward(const C* s, const size_type n, const size_type off, const Pred& pred) noexcept
 {
     for (size_type i = n ? (off < n - 1 ? off : n - 1) + 1 : 0; i-- > 0;)
     {
@@ -179,7 +218,14 @@ constexpr size_type find_last_not_of(const C* s, const size_type n, const size_t
 template <typename Tr, typename C = typename Tr::char_type>
 constexpr size_type find_ch(const C* s, const size_type n, const size_type off, const C c) noexcept
 {
-    return scan_forward<Tr>(s, n, off, is_ch<Tr, true>{ c });
+    if constexpr (has_standard_traits<Tr>::value)
+    {
+        return fast::find_ch<Tr>(s, n, off, c);
+    }
+    else
+    {
+        return scan_forward<Tr>(s, n, off, is_ch<Tr, true>{ c });
+    }
 }
 
 template <typename Tr, typename C = typename Tr::char_type>

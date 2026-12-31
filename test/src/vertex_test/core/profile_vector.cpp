@@ -141,6 +141,28 @@ int main()
         do_not_optimize(v);
     });
 
+    // comparisons: the two sides are equal up to the last element, so all of it is read
+    auto compare_cases = [&](const std::string& type, auto value) {
+        using T = decltype(value);
+        const std_vec<T> std_a(10000, value);
+        std_vec<T> std_b(std_a);
+        const vx_vec<T> vx_a(10000, value);
+        vx_vec<T> vx_b(vx_a);
+        std_b[9999] = static_cast<T>(value + 1);
+        vx_b[9999] = static_cast<T>(value + 1);
+
+        prof.compare("== 10k " + type, 2000,
+            "std", [&](size_t) { do_not_optimize(std_a); do_not_optimize(std_b); const bool r = std_a == std_b; do_not_optimize(r); },
+            "vx",  [&](size_t) { do_not_optimize(vx_a); do_not_optimize(vx_b); const bool r = vx_a == vx_b; do_not_optimize(r); });
+        prof.compare("<  10k " + type, 2000,
+            "std", [&](size_t) { do_not_optimize(std_a); do_not_optimize(std_b); const bool r = std_a < std_b; do_not_optimize(r); },
+            "vx",  [&](size_t) { do_not_optimize(vx_a); do_not_optimize(vx_b); const bool r = vx_a < vx_b; do_not_optimize(r); });
+    };
+
+    compare_cases("bytes", static_cast<unsigned char>(3));
+    compare_cases("ints", 3);
+    compare_cases("floats", 3.0f);
+
     prof.summary();
     return 0;
 }

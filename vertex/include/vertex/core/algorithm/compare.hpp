@@ -59,6 +59,21 @@ constexpr int compare(const T* a, size_t count_a, const T* b, size_t count_b)
             const int res = mem::compare(a, b, vx::min(count_a, count_b) * sizeof(T));
             return (res != 0) ? ((res < 0) ? -1 : 1) : detail::length_order(count_a, count_b);
         }
+        else if constexpr ((traits::memcmp_equal_is_safe<const T*, const T*>::value))
+        {
+            // Memory order is not value order here (signed or multi byte values), but
+            // identical blocks can still be skipped before comparing element by element.
+            constexpr size_t block = sizeof(T) < 256 ? 256 / sizeof(T) : 1;
+            size_t n = vx::min(count_a, count_b);
+            while (n >= block && mem::compare(a, b, block * sizeof(T)) == 0)
+            {
+                a += block;
+                b += block;
+                n -= block;
+                count_a -= block;
+                count_b -= block;
+            }
+        }
     }
 
     return range::compare(a, count_a, b, count_b, vx::less<>{});
