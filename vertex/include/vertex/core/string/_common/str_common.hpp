@@ -4,7 +4,7 @@
 #include "vertex/core/error/verify.hpp"
 #include "vertex/core/memory.hpp"
 #include "vertex/core/requires.hpp"
-#include "vertex/core/string/_common/string_access.hpp"
+#include "vertex/core/string/_common/str_access.hpp"
 #include "vertex/core/traits/is_character.hpp"
 #include "vertex/core/traits/string_traits.hpp"
 #include "vertex/core/types.hpp"

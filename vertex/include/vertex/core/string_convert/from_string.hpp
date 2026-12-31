@@ -322,7 +322,7 @@ constexpr from_string_result parse_integer_impl(const C* s, size_t size, I& valu
 
         if (uvalue < risky_value || (uvalue == risky_value && digit <= max_digit))
         {
-            uvalue = static_cast<U>(uvalue * base + digit);
+            uvalue = static_cast<U>(uvalue * static_cast<U>(base) + static_cast<U>(digit));
         }
         else
         {
@@ -668,7 +668,7 @@ constexpr from_string_error assemble_float_shifted(
     constexpr int max_binary_exponent = traits::max_exponent - 1;
 
     // position of the highest set bit (0-based from LSB)
-    const uint32_t mantissa_bit_count = bit::bit_width(mantissa);
+    const uint32_t mantissa_bit_count = static_cast<uint32_t>(bit::bit_width(mantissa));
     const int shift = static_cast<int>(traits::digits) - static_cast<int>(mantissa_bit_count);
     int exponent = initial_exponent - shift;
 
@@ -795,7 +795,7 @@ constexpr from_string_error assemble_float_integer(
 
         const uint32_t top_mask = (1u << top_element_bits) - 1;
         constexpr size_t bottom_index_offset = mantissa_bits / limb_bits;
-        const uint32_t bottom_element_index = top_element_index - bottom_index_offset;
+        const uint32_t bottom_element_index = static_cast<uint32_t>(top_element_index - bottom_index_offset);
 
         mantissa = mantissa_reader<(mantissa_bits <= limb_bits), uint_type>::window(integer_value, top_element_index, bottom_element_index, top_element_bits, top_mask);
 
@@ -1059,7 +1059,7 @@ constexpr from_string_error string_to_float_decimal(float_digit_stream<C>& strea
 
     // We may have produced more bits of precision than were required. Check, and remove any "extra" bits:
     uint_type frac_mantissa = frac_numerator.template extract_low_bits<uint_type>();
-    const uint32_t frac_mantissa_bit_count = bit::bit_width(frac_mantissa);
+    const uint32_t frac_mantissa_bit_count = static_cast<uint32_t>(bit::bit_width(frac_mantissa));
 
     // The fractional exponent is the power of two by which we must multiply the fractional part to move it into the
     // range [1.0, 2.0). If the post-division quotient needed more bits than we asked for, the normalized fraction
@@ -1102,14 +1102,14 @@ constexpr from_string_error string_to_float_hex(float_digit_stream<C>& stream, F
     using uint_type = typename traits::uint_type;
 
     uint_type mantissa = 0;
-    int exponent = initial_exponent + traits::mantissa_bits;
+    int exponent = initial_exponent + static_cast<int>(traits::mantissa_bits);
 
     // Accumulate bits into the mantissa buffer_type
     size_t total_digits = stream.total_digits() + 1;
     while (--total_digits && mantissa <= traits::mantissa_with_implicit_bit_mask)
     {
         mantissa *= 16;
-        mantissa += stream.next_hex_digit();
+        mantissa += static_cast<decltype(mantissa)>(stream.next_hex_digit());
         exponent -= 4; // The exponent is in binary; log2(16) == 4
     }
 
@@ -1190,6 +1190,7 @@ constexpr from_string_result parse_nan(const C* const str, size_t str_size, F& v
     {
         // possibly nan(n-char-sequence[opt])
         constexpr C ind[] = { 'i', 'n', 'd' };
+        VX_UNUSED(ind); // only used with IND or SNAN support
 
         const size_t seq_begin = i + 1;
         size_t j = seq_begin;
@@ -1284,7 +1285,7 @@ constexpr from_string_result parse_float_impl(const C* str, size_t str_size, F& 
         }
         else
         {
-            tail_bits |= digit;
+            tail_bits |= static_cast<decltype(tail_bits)>(digit);
         }
 
         ++i;
@@ -1334,7 +1335,7 @@ constexpr from_string_result parse_float_impl(const C* str, size_t str_size, F& 
             }
             else
             {
-                tail_bits |= digit;
+                tail_bits |= static_cast<decltype(tail_bits)>(digit);
             }
 
             ++i;

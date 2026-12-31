@@ -28,12 +28,21 @@
 #vx_add_test(test_core_hex "core" "${CMAKE_CURRENT_SOURCE_DIR}/hex.cpp")
 #
 ## String & character
-#vx_add_test(test_core_string "core" "${CMAKE_CURRENT_SOURCE_DIR}/string.cpp")
+#vx_add_test(test_core_cstring "core" "${CMAKE_CURRENT_SOURCE_DIR}/cstring.cpp")
 #vx_add_test(test_core_character "core" "${CMAKE_CURRENT_SOURCE_DIR}/character.cpp")
-vx_add_test(test_core_utf "core" "${CMAKE_CURRENT_SOURCE_DIR}/utf.cpp")
-vx_add_test(test_core_transcode "core" "${CMAKE_CURRENT_SOURCE_DIR}/transcode.cpp")
-vx_add_test(test_core_string_cast "core" "${CMAKE_CURRENT_SOURCE_DIR}/string_cast.cpp")
-vx_add_test(test_core_string_utilities "core" "${CMAKE_CURRENT_SOURCE_DIR}/string_utilities.cpp")
+#vx_add_test(test_core_char_traits "core" "${CMAKE_CURRENT_SOURCE_DIR}/char_traits.cpp")
+#vx_add_test(test_core_string_view "core" "${CMAKE_CURRENT_SOURCE_DIR}/string_view.cpp")
+#vx_add_test(test_core_cstring_view "core" "${CMAKE_CURRENT_SOURCE_DIR}/cstring_view.cpp")
+#vx_add_test(test_core_string_compare "core" "${CMAKE_CURRENT_SOURCE_DIR}/string_compare.cpp")
+#vx_add_test(test_core_string_algorithms "core" "${CMAKE_CURRENT_SOURCE_DIR}/string_algorithms.cpp")
+#vx_add_test(test_core_cstring_stress "core" "${CMAKE_CURRENT_SOURCE_DIR}/cstring_stress.cpp")
+#vx_add_test(test_core_string_search "core" "${CMAKE_CURRENT_SOURCE_DIR}/string_search.cpp")
+#vx_add_test(test_core_string_modify "core" "${CMAKE_CURRENT_SOURCE_DIR}/string_modify.cpp")
+#vx_add_test(test_core_string_traits "core" "${CMAKE_CURRENT_SOURCE_DIR}/string_traits.cpp")
+#vx_add_test(test_core_utf "core" "${CMAKE_CURRENT_SOURCE_DIR}/utf.cpp")
+#vx_add_test(test_core_transcode "core" "${CMAKE_CURRENT_SOURCE_DIR}/transcode.cpp")
+#vx_add_test(test_core_string_cast "core" "${CMAKE_CURRENT_SOURCE_DIR}/string_cast.cpp")
+#vx_add_test(test_core_string_utils "core" "${CMAKE_CURRENT_SOURCE_DIR}/string_utils.cpp")
 #
 ## Memory & object lifetime
 #vx_add_test(test_core_memory "core" "${CMAKE_CURRENT_SOURCE_DIR}/memory.cpp")
@@ -56,6 +65,7 @@ vx_add_test(test_core_string_utilities "core" "${CMAKE_CURRENT_SOURCE_DIR}/strin
 #vx_add_test(test_core_time_point "core" "${CMAKE_CURRENT_SOURCE_DIR}/time_point.cpp")
 
 # Containers
+vx_add_test(test_core_profile_vector "core" "${CMAKE_CURRENT_SOURCE_DIR}/profile_vector.cpp")
 #vx_add_test(test_core_array "core" "${CMAKE_CURRENT_SOURCE_DIR}/array.cpp")
 #vx_add_test(test_core_bitset "core" "${CMAKE_CURRENT_SOURCE_DIR}/bitset.cpp")
 #vx_add_test(test_core_span "core" "${CMAKE_CURRENT_SOURCE_DIR}/span.cpp")

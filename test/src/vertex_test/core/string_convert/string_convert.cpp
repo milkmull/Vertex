@@ -2,6 +2,8 @@
 #include <cstdint>
 #include <iostream>
 #include <string>
+#include <utility>
+#include <type_traits>
 #include <string_view>
 #include <vector>
 
@@ -1672,9 +1674,78 @@ VX_TEST_CASE(test_truncated_float_keywords)
 }
 
 //==============================================================================
+// edge cases
+//==============================================================================
+
+// Regression: the sign character's value (not 1) was added to the length
+VX_TEST_CASE(test_signed_integer_to_std_string)
+{
+    std::string s;
+
+    strconv::to_string(-5, s);
+    VX_CHECK(s == "-5");
+
+    strconv::integer_to_string_format_options fmt;
+    fmt.force_sign = true;
+    strconv::to_string(5, s, fmt);
+    VX_CHECK(s == "+5");
+}
+
+template <typename F>
+static bool scientific_equals(F value, uint32_t precision, const char* expected)
+{
+    strconv::float_to_string_format_options<char> fmt;
+    fmt.format = strconv::float_format::scientific;
+    fmt.precision = precision;
+
+    char buf[64];
+    const auto res = strconv::to_string(value, buf, sizeof(buf), fmt);
+    return std::string(buf, res.count) == expected;
+}
+
+// Regression: a non-zero fraction was ignored when rounding inside the integer part
+VX_TEST_CASE(test_scientific_rounding_uses_fraction)
+{
+    VX_CHECK(scientific_equals(125.0, 1, "1.2e2")); // exact tie, rounds to even
+    VX_CHECK(scientific_equals(125.51447554698963, 1, "1.3e2"));
+    VX_CHECK(scientific_equals(144345.20118605247, 4, "1.4435e5"));
+    VX_CHECK(scientific_equals(-25.155742645263672f, 0, "-3e1"));
+}
+
+// Regression: trailing fraction zeros made an exact tie look like it was above half
+VX_TEST_CASE(test_float_parse_ties_to_even)
+{
+    float f = 0.0f;
+    VX_CHECK(strconv::from_string(std::string("16777217.0"), f).err == strconv::from_string_error::none);
+    VX_CHECK(f == 16777216.0f);
+
+    VX_CHECK(strconv::from_string(std::string("718876200e-1"), f).err == strconv::from_string_error::none);
+    VX_CHECK(f == 71887616.0f);
+
+    double d = 0.0;
+    VX_CHECK(strconv::from_string(std::string("141121175200182650e-1"), d).err == strconv::from_string_error::none);
+    VX_CHECK(d == 14112117520018264.0);
+}
+
+// Detects whether from_string(ptr, size_variable, int_out) resolves to one overload
+template <typename T, typename = void>
+struct can_parse_with_size : std::false_type
+{};
+
+template <typename T>
+struct can_parse_with_size<T, std::void_t<decltype(strconv::from_string(
+    std::declval<const char*&>(), std::declval<size_t&>(), std::declval<T&>()))>> : std::true_type
+{};
+
+// Known bug, not fixed: ambiguous with from_string(ptr, out, base)
+VX_TEST_CASE(test_from_string_with_size_variable_is_callable)
+{
+    VX_CHECK(can_parse_with_size<int>::value);
+}
+
+//==============================================================================
 
 int main()
 {
-    VX_RUN_TESTS();
-    return 0;
+    return VX_RUN_TESTS();
 }

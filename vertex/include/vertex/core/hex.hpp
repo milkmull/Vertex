@@ -27,13 +27,13 @@ constexpr int value(C c) noexcept
 {
     if (c >= static_cast<C>('0') && c <= static_cast<C>('9'))
     {
-        return c - static_cast<C>('0');
+        return static_cast<int>(c - static_cast<C>('0'));
     }
 
     c = static_cast<C>(c | 0x20); // fold to lowercase
     if (c >= static_cast<C>('a') && c <= static_cast<C>('f'))
     {
-        return c - static_cast<C>('a') + 10;
+        return static_cast<int>(c - static_cast<C>('a')) + 10;
     }
 
     return invalid_value;

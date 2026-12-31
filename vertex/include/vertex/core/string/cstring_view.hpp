@@ -7,7 +7,7 @@
 #include "vertex/core/error/expected.hpp"
 #include "vertex/core/error/return_macros.hpp"
 #include "vertex/core/memory.hpp"
-#include "vertex/core/string/_common/string_common.hpp"
+#include "vertex/core/string/_common/str_common.hpp"
 #include "vertex/core/string/cstring.hpp"
 #include "vertex/core/string/search.hpp"
 #include "vertex/core/string/string_view.hpp"

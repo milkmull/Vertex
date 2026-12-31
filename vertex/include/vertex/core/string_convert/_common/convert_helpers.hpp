@@ -26,7 +26,7 @@ namespace detail {
 template <typename C>
 constexpr C make_case_mask(bool uppercase) noexcept
 {
-    return uppercase ? ~C{ 0x20 } : ~C{ 0 };
+    return uppercase ? static_cast<C>(~0x20) : static_cast<C>(~0);
 }
 
 template <typename C>
@@ -523,7 +523,7 @@ struct big_int
         {
             if (bits[i] != 0)
             {
-                return static_cast<uint32_t>(i * limb_bits + bit::bit_width(bits[i]));
+                return static_cast<uint32_t>(i * limb_bits + static_cast<size_t>(bit::bit_width(bits[i])));
             }
         }
 

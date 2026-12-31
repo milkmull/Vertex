@@ -154,6 +154,9 @@ inline void check_failed(const char* file, int line, const char* msg)
     test_runner::instance().record_failure(file, line, msg);
 }
 
+#if defined(__GNUC__) || defined(__clang__)
+__attribute__((format(printf, 1, 2)))
+#endif
 inline void message(const char* fmt, ...)
 {
     std::va_list args;

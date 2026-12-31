@@ -216,13 +216,31 @@ VX_TEST_DETECT1(is_graph);
 VX_TEST_DETECT1(is_punct);
 VX_TEST_DETECT1(is_hex_digit);
 VX_TEST_DETECT1(hex_value);
-VX_TEST_DETECT1(to_lower);
-VX_TEST_DETECT1(to_upper);
-VX_TEST_DETECT1(to_lower);
-VX_TEST_DETECT1(to_upper);
 VX_TEST_DETECT2(compare);
-VX_TEST_DETECT2(case_compare);
-VX_TEST_DETECT2(case_compare);
+
+// str and str::ascii share names, so each namespace needs its own detector
+#define VX_TEST_DETECT_CASE(name, ns) \
+    template <typename T, typename = void> \
+    struct can_##name##to_lower : std::false_type \
+    {}; \
+    template <typename T> \
+    struct can_##name##to_lower<T, decltype(void(ns::to_lower(std::declval<T>())))> : std::true_type \
+    {}; \
+    template <typename T, typename = void> \
+    struct can_##name##to_upper : std::false_type \
+    {}; \
+    template <typename T> \
+    struct can_##name##to_upper<T, decltype(void(ns::to_upper(std::declval<T>())))> : std::true_type \
+    {}; \
+    template <typename T, typename U, typename = void> \
+    struct can_##name##case_compare : std::false_type \
+    {}; \
+    template <typename T, typename U> \
+    struct can_##name##case_compare<T, U, decltype(void(ns::case_compare(std::declval<T>(), std::declval<U>())))> : std::true_type \
+    {}
+
+VX_TEST_DETECT_CASE(, str);
+VX_TEST_DETECT_CASE(ascii_, str::ascii);
 
 #define VX_TEST_CONSTRAINED1(fn) \
     VX_STATIC_CHECK((can_##fn<char>::value)); \
@@ -256,11 +274,11 @@ VX_TEST_CONSTRAINED1(is_hex_digit);
 VX_TEST_CONSTRAINED1(hex_value);
 VX_TEST_CONSTRAINED1(to_lower);
 VX_TEST_CONSTRAINED1(to_upper);
-VX_TEST_CONSTRAINED1(to_lower);
-VX_TEST_CONSTRAINED1(to_upper);
+VX_TEST_CONSTRAINED1(ascii_to_lower);
+VX_TEST_CONSTRAINED1(ascii_to_upper);
 VX_TEST_CONSTRAINED2(compare);
 VX_TEST_CONSTRAINED2(case_compare);
-VX_TEST_CONSTRAINED2(case_compare);
+VX_TEST_CONSTRAINED2(ascii_case_compare);
 
 #if VX_HAVE_STD_CHAR8_T
 VX_STATIC_CHECK((can_is_upper<char8_t>::value));

@@ -22,17 +22,29 @@
 //         load();
 //     }
 //
+//     // two implementations of the same work, sampled alternately so that drift
+//     // (cpu frequency, background load) hits both about equally
+//     prof.compare("push_back", count, "std", std_fn, "vx", vx_fn);
+//
+//     // per name table on stdout. Names of the form "case [label]" are grouped
+//     // by case, and each is compared with the first label of that case.
+//     prof.summary();
+//
 // Return the result of the work from fn (any type) so that it cannot be
 // optimized away. For work with no result, call do_not_optimize on what it
 // modified. Not thread safe.
 
+#include <algorithm>
 #include <chrono>
 #include <cstddef>
 #include <fstream>
 #include <iomanip>
+#include <iostream>
+#include <sstream>
 #include <string>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 #if defined(_MSC_VER)
     #include <intrin.h>
@@ -99,6 +111,7 @@ public:
             m_file << "name,start_time,elapsed_time\n";
         }
 
+        m_results.clear();
         m_epoch = clock::now();
         return m_file.good();
     }
@@ -137,7 +150,120 @@ public:
         }
     }
 
+    template <typename FnA, typename FnB>
+    void compare(const std::string& name, size_t count,
+        const std::string& label_a, FnA fn_a,
+        const std::string& label_b, FnB fn_b,
+        size_t samples = 15)
+    {
+        const std::string name_a = name + " [" + label_a + "]";
+        const std::string name_b = name + " [" + label_b + "]";
+
+        pass(count, fn_a); // warmup
+        pass(count, fn_b);
+
+        for (size_t s = 0; s < samples; ++s)
+        {
+            // swap who goes first, so neither always inherits the other's heap and cache
+            if (s % 2 == 0)
+            {
+                sample(name_a, count, fn_a);
+                sample(name_b, count, fn_b);
+            }
+            else
+            {
+                sample(name_b, count, fn_b);
+                sample(name_a, count, fn_a);
+            }
+        }
+    }
+
+    // min is the run with the least interference. A median far above the min
+    // means the machine was noisy, so run again before believing a small gap.
+    void summary(std::ostream& out = std::cout) const
+    {
+        std::ostringstream os;
+        os << std::fixed << '\n'
+           << std::left << std::setw(34) << "case" << std::setw(8) << "impl" << std::right
+           << std::setw(16) << "min ns" << std::setw(16) << "median ns" << std::setw(10) << "ratio" << '\n';
+
+        std::vector<bool> done(m_results.size(), false);
+
+        for (size_t i = 0; i < m_results.size(); ++i)
+        {
+            if (done[i])
+            {
+                continue;
+            }
+
+            const std::string group = case_of(m_results[i].name);
+            const double base = minimum(m_results[i].samples);
+
+            for (size_t j = i; j < m_results.size(); ++j)
+            {
+                if (done[j] || case_of(m_results[j].name) != group)
+                {
+                    continue;
+                }
+
+                done[j] = true;
+                const double low = minimum(m_results[j].samples);
+
+                os << std::left << std::setw(34) << (j == i ? group : std::string()) << std::setw(8) << label_of(m_results[j].name)
+                   << std::right << std::setprecision(1) << std::setw(16) << low << std::setw(16) << median(m_results[j].samples)
+                   << std::setprecision(2) << std::setw(10) << (base > 0.0 ? low / base : 0.0) << '\n';
+            }
+        }
+
+        os << "ratio is min / min of the first impl in the case. Below 1.00 is faster.\n";
+        out << os.str() << std::flush;
+    }
+
 private:
+
+    struct result
+    {
+        std::string name;
+        std::vector<double> samples;
+    };
+
+    static std::string case_of(const std::string& name)
+    {
+        const size_t at = name.rfind(" [");
+        return (at == std::string::npos || name.back() != ']') ? name : name.substr(0, at);
+    }
+
+    static std::string label_of(const std::string& name)
+    {
+        const std::string group = case_of(name);
+        return group.size() == name.size() ? std::string() : name.substr(group.size() + 2, name.size() - group.size() - 3);
+    }
+
+    static double minimum(const std::vector<double>& v)
+    {
+        return *std::min_element(v.begin(), v.end());
+    }
+
+    static double median(std::vector<double> v)
+    {
+        std::sort(v.begin(), v.end());
+        const size_t mid = v.size() / 2;
+        return (v.size() % 2) ? v[mid] : (v[mid - 1] + v[mid]) / 2.0;
+    }
+
+    void record(const std::string& name, double elapsed)
+    {
+        for (result& r : m_results)
+        {
+            if (r.name == name)
+            {
+                r.samples.push_back(elapsed);
+                return;
+            }
+        }
+
+        m_results.push_back({ name, { elapsed } });
+    }
 
     template <typename Fn>
     static void call(Fn& fn, size_t i, std::true_type /* returns void */)
@@ -184,14 +310,18 @@ private:
         }
         quoted += '"';
 
+        const double elapsed = std::chrono::duration<double, std::nano>(end - begin).count() / static_cast<double>(count ? count : 1);
+        record(name, elapsed);
+
         m_file << quoted << ','
                << std::chrono::duration_cast<std::chrono::nanoseconds>(begin - m_epoch).count() << ','
                << std::fixed << std::setprecision(3)
-               << std::chrono::duration<double, std::nano>(end - begin).count() / static_cast<double>(count ? count : 1) << '\n';
+               << elapsed << '\n';
         m_file.flush();
     }
 
     std::ofstream m_file;
+    std::vector<result> m_results;
     clock::time_point m_epoch{};
 };
 

@@ -659,6 +659,31 @@ VX_TEST_STATIC_ALL(find_scenario);
 VX_TEST_STATIC_ALL(find_n_scenario);
 
 //=========================================================================
+// ranged compare: (a, a_size, b, b_size), nulls are ordinary characters
+//=========================================================================
+
+template <typename C>
+constexpr int compare_ranged_scenario()
+{
+    const C a[3] = { ch<C>('a'), C{}, ch<C>('b') };
+    const C b[3] = { ch<C>('a'), C{}, ch<C>('c') };
+
+    VX_TEST_CHK(1, str::compare(a, 3, a, 3) == 0);
+    VX_TEST_CHK(2, str::compare(a, 3, b, 3) == -1); // differs after a null
+    VX_TEST_CHK(3, str::compare(b, 3, a, 3) == 1);
+    VX_TEST_CHK(4, str::compare(a, 2, b, 2) == 0);
+    VX_TEST_CHK(5, str::compare(a, 2, a, 3) == -1); // a prefix sorts first
+    VX_TEST_CHK(6, str::compare(a, 3, a, 2) == 1);
+    VX_TEST_CHK(7, str::compare(a, 0, b, 0) == 0);
+
+    const C hi[1] = { ch<C>(0xE9) };
+    VX_TEST_CHK(8, str::compare(hi, 1, a, 1) == 1); // char orders as unsigned
+    return 0;
+}
+
+VX_TEST_STATIC_ALL(compare_ranged_scenario);
+
+//=========================================================================
 // semantics that follow the C library (strchr, strncmp, memchr)
 //=========================================================================
 
@@ -700,6 +725,9 @@ VX_TEST_CASE(str_compare)
 
     VX_SECTION("compare_n");
     VX_TEST_RUN_ALL(compare_n_scenario);
+
+    VX_SECTION("ranged compare");
+    VX_TEST_RUN_ALL(compare_ranged_scenario);
 
     VX_SECTION("char compares as unsigned");
     run_scenario<char>("compare_high_char_scenario", compare_high_char_scenario);

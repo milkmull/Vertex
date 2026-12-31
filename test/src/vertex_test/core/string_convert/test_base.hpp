@@ -55,7 +55,7 @@ struct float_to_string_test_case
     {}
 
     constexpr float_to_string_test_case(F value_, strconv::float_format fmt_, int precision, const C* correct_)
-        : value(value_), fmt{ fmt_, static_cast<size_t>(precision) }, correct(correct_)
+        : value(value_), fmt{ fmt_, static_cast<uint32_t>(precision) }, correct(correct_)
     {}
 
     F value;

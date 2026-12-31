@@ -4,7 +4,7 @@
 
 #include "vertex/config/cxx_features.hpp"
 #include "vertex/core/memory.hpp"
-#include "vertex/core/string/_common/string_common.hpp"
+#include "vertex/core/string/_common/str_common.hpp"
 #include "vertex/core/string/cstring.hpp"
 #include "vertex/core/traits/string_traits.hpp"
 #include "vertex/core/types.hpp"
