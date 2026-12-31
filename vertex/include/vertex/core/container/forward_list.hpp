@@ -1,5 +1,7 @@
 #pragma once
 
+#include "vertex/config/attributes.hpp"
+#include "vertex/config/macro.hpp"
 #include "vertex/core/algorithm/compare.hpp"
 #include "vertex/core/container/_common/compressed_pair.hpp"
 #include "vertex/core/error/assert.hpp"
@@ -119,8 +121,9 @@ struct forward_list_node : forward_list_node_base
 
     // stable merge sort of the `size` nodes after `before`.
     // Returns the last node of the sorted range.
+    // not inlined: GCC otherwise unrolls the recursion into itself, which more than doubles the code size
     template <typename Pred>
-    static link_ptr sort(link_ptr before, const size_t size, Pred& pred)
+    VX_NO_INLINE static link_ptr sort(link_ptr before, const size_t size, Pred& pred)
     {
         if (size < 2)
         {
@@ -1030,6 +1033,7 @@ public:
     void splice_after(const_iterator pos, basic_forward_list& other, const_iterator it) noexcept
     {
         VX_ASSERT(allocators_compatible(other));
+        VX_UNUSED(other); // only checked by the assert
 
         const link_ptr prev = it.link();
         const link_ptr target = prev->next;
@@ -1054,6 +1058,7 @@ public:
     void splice_after(const_iterator pos, basic_forward_list& other, const_iterator first, const_iterator last) noexcept
     {
         VX_ASSERT(allocators_compatible(other));
+        VX_UNUSED(other); // only checked by the assert
 
         if (first != last && pos != first)
         {

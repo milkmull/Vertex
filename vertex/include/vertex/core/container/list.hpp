@@ -1,5 +1,7 @@
 #pragma once
 
+#include "vertex/config/attributes.hpp"
+#include "vertex/config/macro.hpp"
 #include "vertex/core/algorithm/compare.hpp"
 #include "vertex/core/container/_common/compressed_pair.hpp"
 #include "vertex/core/error/assert.hpp"
@@ -173,8 +175,9 @@ struct list_node : list_node_base
 
     // stable merge sort of the `size` nodes starting at `first`.
     // Returns the node after the range. `first` is updated to the new first node.
+    // not inlined: GCC otherwise unrolls the recursion into itself, which more than doubles the code size
     template <typename Pred>
-    static link_ptr sort(link_ptr& first, const size_t size, Pred& pred)
+    VX_NO_INLINE static link_ptr sort(link_ptr& first, const size_t size, Pred& pred)
     {
         if (size < 2)
         {
@@ -1213,6 +1216,7 @@ public:
     void splice(const_iterator pos, basic_list& other, const_iterator it) noexcept
     {
         VX_ASSERT(allocators_compatible(other));
+        VX_UNUSED(other); // only checked by the assert
         VX_ASSERT(it.link() != other.m_data().sentinel());
 
         const link_ptr next = it.link()->next;
@@ -1233,6 +1237,7 @@ public:
     void splice(const_iterator pos, basic_list& other, const_iterator first, const_iterator last) noexcept
     {
         VX_ASSERT(allocators_compatible(other));
+        VX_UNUSED(other); // only checked by the assert
 
         if (first != last && pos != first && pos != last)
         {
