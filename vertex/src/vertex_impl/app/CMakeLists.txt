@@ -1,43 +1,22 @@
-
 #--------------------------------------------------------------------
-# General files
+# vertex_impl/app
 #--------------------------------------------------------------------
 
-# Source files for vertex/vertex_impl/app
-file(GLOB VX_APP_SOURCE_FILES
-    
-    "${CMAKE_CURRENT_SOURCE_DIR}/app_internal.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/app.cpp"
+target_sources(Vertex PRIVATE
+    app_internal.hpp
+    app.cpp
 )
-
-target_sources(Vertex PRIVATE ${VX_APP_SOURCE_FILES})
-
-#--------------------------------------------------------------------
-# Platform specific files
-#--------------------------------------------------------------------
-
-if(VX_CMAKE_OS_WINDOWS)
-
-    # Source files for windows
-    file(GLOB VX_APP_PLATFORM_SOURCE_FILES
-
-        "${CMAKE_CURRENT_SOURCE_DIR}/_platform/windows/windows_header.cpp"
-    )
-    
-    target_sources(Vertex PRIVATE ${VX_APP_PLATFORM_SOURCE_FILES})
-    
-endif()
 
 #--------------------------------------------------------------------
 # Modules
 #--------------------------------------------------------------------
 
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/main")
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/hints")
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/event")
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/message_box")
+add_subdirectory(main)
+add_subdirectory(hints)
+add_subdirectory(event)
+add_subdirectory(message_box)
 
 if(VX_APP_VIDEO_ENABLED)
-    add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/input")
-    add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/video")
+    add_subdirectory(input)
+    add_subdirectory(video)
 endif()

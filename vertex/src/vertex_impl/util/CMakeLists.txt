@@ -1,12 +1,13 @@
-# Source files for vertex/src/vertex_impl/util
-file(GLOB VX_UTIL_SOURCE_FILES
-    "${CMAKE_CURRENT_SOURCE_DIR}/crypto/MD5.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/crypto/SHA1.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/crypto/SHA256.cpp"
-    
-    "${CMAKE_CURRENT_SOURCE_DIR}/encode/base64.cpp"
-    
-    "${CMAKE_CURRENT_SOURCE_DIR}/time/datetime.cpp"
-)
+#--------------------------------------------------------------------
+# vertex_impl/util
+#--------------------------------------------------------------------
 
-target_sources(Vertex PRIVATE ${VX_UTIL_SOURCE_FILES})
+target_sources(Vertex PRIVATE
+    crypto/MD5.cpp
+    crypto/SHA1.cpp
+    crypto/SHA256.cpp
+
+    encode/base64.cpp
+
+    time/datetime.cpp
+)

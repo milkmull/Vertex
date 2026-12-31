@@ -1,38 +1,29 @@
-
 #--------------------------------------------------------------------
-# Public options
+# vertex/app
 #--------------------------------------------------------------------
 
 if(VX_APP_VIDEO_ENABLED)
     target_compile_definitions(Vertex PUBLIC VX_APP_VIDEO_ENABLED)
 endif()
 
-#--------------------------------------------------------------------
-# General files
-#--------------------------------------------------------------------
+target_sources(Vertex PRIVATE
+    app.hpp
+    message_box.hpp
 
-# Header files for vertex/vertex/app
-file(GLOB VX_APP_HEADER_FILES
+    id.hpp
 
-    "${CMAKE_CURRENT_SOURCE_DIR}/app.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/message_box.hpp"
-
-    "${CMAKE_CURRENT_SOURCE_DIR}/id.hpp"
-
-    "${CMAKE_CURRENT_SOURCE_DIR}/_priv/main_impl.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/main.hpp"
+    _priv/main_impl.hpp
+    main.hpp
 )
-
-target_sources(Vertex PRIVATE ${VX_APP_HEADER_FILES})
 
 #--------------------------------------------------------------------
 # Modules
 #--------------------------------------------------------------------
 
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/hints")
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/event")
+add_subdirectory(hints)
+add_subdirectory(event)
 
 if(VX_APP_VIDEO_ENABLED)
-    add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/input")
-    add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/video")
+    add_subdirectory(input)
+    add_subdirectory(video)
 endif()

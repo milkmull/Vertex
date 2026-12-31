@@ -1,18 +1,19 @@
-# Source files for vertex/src/vertex_impl/std/simd_algorithms
-file(GLOB VX_STD_SIMD_ALGORITHMS_SOURCE_FILES
-    "${CMAKE_CURRENT_SOURCE_DIR}/simd_common.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/simd_bitset_string.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/simd_count.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/simd_find.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/simd_find_meow_of.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/simd_find_seq.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/simd_mismatch.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/simd_remove.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/simd_replace.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/simd_reverse.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/simd_rotate.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/simd_sort.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/simd_algorithms.cpp"
-)
+#--------------------------------------------------------------------
+# vertex_impl/std/simd_algorithms
+#--------------------------------------------------------------------
 
-target_sources(Vertex PRIVATE ${VX_STD_SIMD_ALGORITHMS_SOURCE_FILES})
+target_sources(Vertex PRIVATE
+    simd_common.hpp
+    simd_bitset_string.hpp
+    simd_count.hpp
+    simd_find.hpp
+    simd_find_meow_of.hpp
+    simd_find_seq.hpp
+    simd_mismatch.hpp
+    simd_remove.hpp
+    simd_replace.hpp
+    simd_reverse.hpp
+    simd_rotate.hpp
+    simd_sort.hpp
+    simd_algorithms.cpp
+)

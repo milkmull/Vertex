@@ -1,30 +1,27 @@
-
 #--------------------------------------------------------------------
-# General files
+# vertex_impl/os/unix
 #--------------------------------------------------------------------
 
-# Source files for unix
-file(GLOB VX_OS_UNIX_SOURCE_FILES
-    "${CMAKE_CURRENT_SOURCE_DIR}/unix.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/error_code.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/error_format.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/handle.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/stream.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/io.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/pipe.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/environment.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/process.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/shared_library.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/entropy.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/time_helpers.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/time.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/filesystem.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/mutex.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/thread.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/locale.cpp"
+target_sources(Vertex PRIVATE
+    # Commented out files are not written yet
+    unix.hpp
+    error_code.cpp
+    error_format.cpp
+    handle.cpp
+    stream.cpp
+    io.cpp
+    pipe.cpp
+    environment.cpp
+    process.cpp
+    #shared_library.cpp
+    #entropy.cpp
+    #time_helpers.hpp
+    time.cpp
+    #filesystem.cpp
+    mutex.cpp
+    thread.cpp
+    locale.cpp
 )
-
-target_sources(Vertex PRIVATE ${VX_OS_UNIX_SOURCE_FILES})
 
 # Use 64-bit file offsets (off_t), including on 32-bit systems, so files over
 # 2 GB work with lseek, ftruncate, fstat and friends. No effect on 64-bit.

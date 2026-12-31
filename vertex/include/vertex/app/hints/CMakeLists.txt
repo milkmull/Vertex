@@ -1,12 +1,9 @@
 #--------------------------------------------------------------------
-# General files
+# vertex/app/hints
 #--------------------------------------------------------------------
 
-file(GLOB VX_APP_HINTS_HEADER_FILES
-
-    "${CMAKE_CURRENT_SOURCE_DIR}/hint_defs.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/hints.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/property.hpp"
+target_sources(Vertex PRIVATE
+    hint_defs.hpp
+    hints.hpp
+    property.hpp
 )
-
-target_sources(Vertex PRIVATE ${VX_APP_HINTS_HEADER_FILES})

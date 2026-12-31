@@ -1,35 +1,24 @@
-
 #--------------------------------------------------------------------
-# General files
+# vertex/math/simd
 #--------------------------------------------------------------------
 
-# Source files for vertex/include/vertex/math
-file(GLOB VX_MATH_SIMD_HEADER_FILES
+target_sources(Vertex PRIVATE
+    arch/config.hpp
+    arch/vec_default.hpp
+    arch/mat_default.hpp
+    arch/quat_default.hpp
 
-    "${CMAKE_CURRENT_SOURCE_DIR}/arch/config.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/arch/vec_default.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/arch/mat_default.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/arch/quat_default.hpp"
-    
-    "${CMAKE_CURRENT_SOURCE_DIR}/vec4f.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/mat4f.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/quatf.hpp"
-    
-    #--------------------------------------
+    vec4f.hpp
+    mat4f.hpp
+    quatf.hpp
+
     # x86
-    #--------------------------------------
-    
-    "${CMAKE_CURRENT_SOURCE_DIR}/arch/x86/vec4f.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/arch/x86/mat4f.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/arch/x86/quatf.hpp"
-    
-    #--------------------------------------
-    # neon
-    #--------------------------------------
-    
-    "${CMAKE_CURRENT_SOURCE_DIR}/arch/neon/vec4f.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/arch/neon/mat4f.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/arch/neon/quatf.hpp"
-)
+    arch/x86/vec4f.hpp
+    arch/x86/mat4f.hpp
+    arch/x86/quatf.hpp
 
-target_sources(Vertex PRIVATE ${VX_MATH_SIMD_HEADER_FILES})
+    # neon (not written yet)
+    #arch/neon/vec4f.hpp
+    #arch/neon/mat4f.hpp
+    #arch/neon/quatf.hpp
+)

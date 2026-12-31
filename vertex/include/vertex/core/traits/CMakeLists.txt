@@ -1,204 +1,176 @@
 #--------------------------------------------------------------------
-# Header files for vertex/include/vertex/core/_traits
+# vertex/core/traits
 #--------------------------------------------------------------------
 
-set(VX_CORE_TRAITS_HEADER_FILES
+#--------------------------------------------------------------------
+#--------------------------------------------------------------------
 
-    "${CMAKE_CURRENT_SOURCE_DIR}/_config/intrinsics.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/_common/invoke_helpers.hpp"
+target_sources(Vertex PRIVATE
+    _config/intrinsics.hpp
+    _common/invoke_helpers.hpp
 
-    #----------------------------------------------------------------
     # Foundation and metaprogramming helpers
-    #----------------------------------------------------------------
-    "${CMAKE_CURRENT_SOURCE_DIR}/integral_constant.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/bool_constant.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/type_identity.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/make_void.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/conditional.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/index_sequence.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/enable_if.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/conjunction.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/disjunction.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/negation.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/declval.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/nonesuch.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_detected.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/result_types.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/first.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_one_of.hpp"
+    integral_constant.hpp
+    bool_constant.hpp
+    type_identity.hpp
+    make_void.hpp
+    conditional.hpp
+    index_sequence.hpp
+    enable_if.hpp
+    conjunction.hpp
+    disjunction.hpp
+    negation.hpp
+    declval.hpp
+    nonesuch.hpp
+    is_detected.hpp
+    result_types.hpp
+    first.hpp
+    is_one_of.hpp
 
-    #----------------------------------------------------------------
     # Primary type categories
-    #----------------------------------------------------------------
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_void.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_null_pointer.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_integral.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_floating_point.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_array.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_enum.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_union.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_class.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_function.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_pointer.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_lvalue_reference.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_rvalue_reference.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_member_object_pointer.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_member_function_pointer.hpp"
+    is_void.hpp
+    is_null_pointer.hpp
+    is_integral.hpp
+    is_floating_point.hpp
+    is_array.hpp
+    is_enum.hpp
+    is_union.hpp
+    is_class.hpp
+    is_function.hpp
+    is_pointer.hpp
+    is_lvalue_reference.hpp
+    is_rvalue_reference.hpp
+    is_member_object_pointer.hpp
+    is_member_function_pointer.hpp
 
     # Additional categories
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_boolean.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_character.hpp"
+    is_boolean.hpp
+    is_character.hpp
 
-    #----------------------------------------------------------------
     # Composite type categories
-    #----------------------------------------------------------------
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_reference.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_member_pointer.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_arithmetic.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_fundamental.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_object.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_scalar.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_compound.hpp"
+    is_reference.hpp
+    is_member_pointer.hpp
+    is_arithmetic.hpp
+    is_fundamental.hpp
+    is_object.hpp
+    is_scalar.hpp
+    is_compound.hpp
 
-    #----------------------------------------------------------------
     # Type properties
-    #----------------------------------------------------------------
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_const.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_volatile.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_signed.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_unsigned.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_trivially_copyable.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_standard_layout.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_pod.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_empty.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_polymorphic.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_abstract.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_final.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_complete.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_complete_or_exempt.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_bounded_array.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_unbounded_array.hpp"
+    is_const.hpp
+    is_volatile.hpp
+    is_signed.hpp
+    is_unsigned.hpp
+    is_trivially_copyable.hpp
+    is_standard_layout.hpp
+    is_pod.hpp
+    is_empty.hpp
+    is_polymorphic.hpp
+    is_abstract.hpp
+    is_final.hpp
+    is_complete.hpp
+    is_complete_or_exempt.hpp
+    is_bounded_array.hpp
+    is_unbounded_array.hpp
 
-    #----------------------------------------------------------------
     # Supported operations
-    #----------------------------------------------------------------
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_constructible.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_trivially_constructible.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_nothrow_constructible.hpp"
+    is_constructible.hpp
+    is_trivially_constructible.hpp
+    is_nothrow_constructible.hpp
 
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_default_constructible.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_trivially_default_constructible.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_nothrow_default_constructible.hpp"
+    is_default_constructible.hpp
+    is_trivially_default_constructible.hpp
+    is_nothrow_default_constructible.hpp
 
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_copy_constructible.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_trivially_copy_constructible.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_nothrow_copy_constructible.hpp"
+    is_copy_constructible.hpp
+    is_trivially_copy_constructible.hpp
+    is_nothrow_copy_constructible.hpp
 
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_move_constructible.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_trivially_move_constructible.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_nothrow_move_constructible.hpp"
+    is_move_constructible.hpp
+    is_trivially_move_constructible.hpp
+    is_nothrow_move_constructible.hpp
 
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_assignable.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_trivially_assignable.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_nothrow_assignable.hpp"
+    is_assignable.hpp
+    is_trivially_assignable.hpp
+    is_nothrow_assignable.hpp
 
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_copy_assignable.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_trivially_copy_assignable.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_nothrow_copy_assignable.hpp"
+    is_copy_assignable.hpp
+    is_trivially_copy_assignable.hpp
+    is_nothrow_copy_assignable.hpp
 
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_move_assignable.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_trivially_move_assignable.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_nothrow_move_assignable.hpp"
+    is_move_assignable.hpp
+    is_trivially_move_assignable.hpp
+    is_nothrow_move_assignable.hpp
 
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_destructible.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_trivially_destructible.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_nothrow_destructible.hpp"
+    is_destructible.hpp
+    is_trivially_destructible.hpp
+    is_nothrow_destructible.hpp
 
-    "${CMAKE_CURRENT_SOURCE_DIR}/has_virtual_destructor.hpp"
+    has_virtual_destructor.hpp
 
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_swappable.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_swappable_with.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_nothrow_swappable.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_nothrow_swappable_with.hpp"
+    is_swappable.hpp
+    is_swappable_with.hpp
+    is_nothrow_swappable.hpp
+    is_nothrow_swappable_with.hpp
 
-    #----------------------------------------------------------------
     # Type relationships
-    #----------------------------------------------------------------
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_same.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_base_of.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_convertible.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_nothrow_convertible.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_invocable.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_nothrow_invocable.hpp"
+    is_same.hpp
+    is_base_of.hpp
+    is_convertible.hpp
+    is_nothrow_convertible.hpp
+    is_invocable.hpp
+    is_nothrow_invocable.hpp
 
-    #----------------------------------------------------------------
     # Property queries
-    #----------------------------------------------------------------
-    "${CMAKE_CURRENT_SOURCE_DIR}/alignment_of.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/rank.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/extent.hpp"
+    alignment_of.hpp
+    rank.hpp
+    extent.hpp
 
-    #----------------------------------------------------------------
     # Transformations: const / volatile
-    #----------------------------------------------------------------
-    "${CMAKE_CURRENT_SOURCE_DIR}/remove_const.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/remove_volatile.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/remove_cv.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/add_const.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/add_volatile.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/add_cv.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/copy_cv.hpp"
+    remove_const.hpp
+    remove_volatile.hpp
+    remove_cv.hpp
+    add_const.hpp
+    add_volatile.hpp
+    add_cv.hpp
+    copy_cv.hpp
 
-    #----------------------------------------------------------------
     # Transformations: references
-    #----------------------------------------------------------------
-    "${CMAKE_CURRENT_SOURCE_DIR}/remove_reference.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/remove_cv_ref.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/add_reference.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/add_lvalue_reference.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/add_rvalue_reference.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/copy_reference.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/copy_cv_ref.hpp"
+    remove_reference.hpp
+    remove_cv_ref.hpp
+    add_reference.hpp
+    add_lvalue_reference.hpp
+    add_rvalue_reference.hpp
+    copy_reference.hpp
+    copy_cv_ref.hpp
 
-    #----------------------------------------------------------------
     # Transformations: pointers and arrays
-    #----------------------------------------------------------------
-    "${CMAKE_CURRENT_SOURCE_DIR}/remove_pointer.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/add_pointer.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/remove_extent.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/remove_all_extents.hpp"
+    remove_pointer.hpp
+    add_pointer.hpp
+    remove_extent.hpp
+    remove_all_extents.hpp
 
-    #----------------------------------------------------------------
     # Transformations: sign and size
-    #----------------------------------------------------------------
-    "${CMAKE_CURRENT_SOURCE_DIR}/integer_by_size.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/make_signed.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/make_unsigned.hpp"
+    integer_by_size.hpp
+    make_signed.hpp
+    make_unsigned.hpp
 
-    #----------------------------------------------------------------
     # Transformations: other
-    #----------------------------------------------------------------
-    "${CMAKE_CURRENT_SOURCE_DIR}/decay.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/common_type.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/underlying_type.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/unwrap_enum.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/invoke_result.hpp"
+    decay.hpp
+    common_type.hpp
+    underlying_type.hpp
+    unwrap_enum.hpp
+    invoke_result.hpp
 
-    #----------------------------------------------------------------
     # Container
-    #----------------------------------------------------------------
-    "${CMAKE_CURRENT_SOURCE_DIR}/value_type.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/iterator_traits.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/reference_traits.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/range_traits.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/is_character_iterator.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/string_traits.hpp"
+    value_type.hpp
+    iterator_traits.hpp
+    reference_traits.hpp
+    range_traits.hpp
+    is_character_iterator.hpp
+    string_traits.hpp
 
-    #----------------------------------------------------------------
     # Macros
-    #----------------------------------------------------------------
-    "${CMAKE_CURRENT_SOURCE_DIR}/strip.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/requires.hpp"
+    strip.hpp
+    requires.hpp
 )
-
-target_sources(Vertex PRIVATE ${VX_CORE_TRAITS_HEADER_FILES})

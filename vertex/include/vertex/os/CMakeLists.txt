@@ -1,33 +1,28 @@
-
 #--------------------------------------------------------------------
-# General files
+# vertex/os
 #--------------------------------------------------------------------
 
-# Source files for vertex/include/vertex/os
-file(GLOB VX_OS_HEADER_FILES
-    "${CMAKE_CURRENT_SOURCE_DIR}/native_error.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/error_code.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/error_info.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/error_format.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/handle.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/stream.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/io.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/pipe.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/native_string.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/environment.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/filesystem.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/handle.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/locale.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/mutex.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/path.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/process.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/entropy.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/shared_library.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/system_info.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/system_memory.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/thread_id.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/thread.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/time.hpp"
+target_sources(Vertex PRIVATE
+    native_error.hpp
+    error_code.hpp
+    error_info.hpp
+    error_format.hpp
+    handle.hpp
+    stream.hpp
+    io.hpp
+    pipe.hpp
+    native_string.hpp
+    environment.hpp
+    filesystem.hpp
+    handle.hpp
+    locale.hpp
+    mutex.hpp
+    path.hpp
+    process.hpp
+    entropy.hpp
+    shared_library.hpp
+    system_info.hpp
+    thread_id.hpp
+    thread.hpp
+    time.hpp
 )
-
-target_sources(Vertex PRIVATE ${VX_OS_HEADER_FILES})

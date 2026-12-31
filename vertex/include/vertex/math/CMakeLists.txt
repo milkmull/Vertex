@@ -1,137 +1,115 @@
-
 #--------------------------------------------------------------------
-# Project Options Configuration
+# vertex/math
 #--------------------------------------------------------------------
 
 if(VX_MATH_SIMD_ENABLED)
     target_compile_definitions(Vertex PUBLIC VX_MATH_SIMD_ENABLED)
 endif()
 
-#--------------------------------------------------------------------
-# General files
-#--------------------------------------------------------------------
+target_sources(Vertex PRIVATE
+    config.hpp
+    math.hpp
+    color.hpp
+    rect.hpp
+    half.hpp
 
-# Source files for vertex/include/vertex/math
-file(GLOB VX_MATH_HEADER_FILES
-
-    "${CMAKE_CURRENT_SOURCE_DIR}/config.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/simd.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/math.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/color.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/rect.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/half.hpp"
-    
-    #--------------------------------------
     # Core files
-    #--------------------------------------
-    
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/constants.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/types.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/util.hpp"
-    
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/types/base.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/types/traits.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/types/vec2.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/types/vec3.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/types/vec4.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/types/mat2x2.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/types/mat2x3.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/types/mat2x4.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/types/mat3x2.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/types/mat3x3.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/types/mat3x4.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/types/mat4x2.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/types/mat4x3.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/types/mat4x4.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/types/quat.hpp"
+    core/constants.hpp
+    core/types.hpp
+    core/util.hpp
 
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/functions/common.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/functions/comparison.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/functions/exponential.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/functions/geometric.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/functions/interpolation.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/functions/trigonometric.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/functions/matrix.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/functions/quaternion.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/functions/quaternion_exponential.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/functions/rotation_cast.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/functions/euler_angles.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/functions/swizzle.hpp"
-    
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/transform/transform2d.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/transform/transform3d.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/transform/projection.hpp"
-    
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/util/hash.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/util/to_string.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/util/iter.hpp"
-    
-    "${CMAKE_CURRENT_SOURCE_DIR}/core/easing.hpp"
-    
-    #--------------------------------------
+    core/types/base.hpp
+    core/types/traits.hpp
+    core/types/vec2.hpp
+    core/types/vec3.hpp
+    core/types/vec4.hpp
+    core/types/mat2x2.hpp
+    core/types/mat2x3.hpp
+    core/types/mat2x4.hpp
+    core/types/mat3x2.hpp
+    core/types/mat3x3.hpp
+    core/types/mat3x4.hpp
+    core/types/mat4x2.hpp
+    core/types/mat4x3.hpp
+    core/types/mat4x4.hpp
+    core/types/quat.hpp
+
+    core/functions/common.hpp
+    core/functions/comparison.hpp
+    core/functions/exponential.hpp
+    core/functions/geometric.hpp
+    core/functions/interpolation.hpp
+    core/functions/trigonometric.hpp
+    core/functions/matrix.hpp
+    core/functions/quaternion.hpp
+    core/functions/quaternion_exponential.hpp
+    core/functions/rotation_cast.hpp
+    core/functions/euler_angles.hpp
+    core/functions/swizzle.hpp
+
+    core/transform/transform2d.hpp
+    core/transform/transform3d.hpp
+    core/transform/projection.hpp
+
+    core/util/hash.hpp
+    core/util/to_string.hpp
+    core/util/iter.hpp
+
+    core/easing.hpp
+
     # Color files
-    #--------------------------------------
-    
-    "${CMAKE_CURRENT_SOURCE_DIR}/color/types.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/color/util.hpp"
-    
-    "${CMAKE_CURRENT_SOURCE_DIR}/color/types/base.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/color/types/traits.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/color/types/color.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/color/types/color8.hpp"
-    
-    "${CMAKE_CURRENT_SOURCE_DIR}/color/functions/color.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/color/functions/common.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/color/functions/comparison.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/color/functions/interpolation.hpp"
-    
-    "${CMAKE_CURRENT_SOURCE_DIR}/color/space/srgb.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/color/space/hsl.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/color/space/hsv.hpp"
-    
-    "${CMAKE_CURRENT_SOURCE_DIR}/color/util/hash.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/color/util/to_string.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/color/util/iter.hpp"
-    
-    "${CMAKE_CURRENT_SOURCE_DIR}/color/blend.hpp"
-    
-    #--------------------------------------
-    # Procedural files
-    #--------------------------------------
-    
-    "${CMAKE_CURRENT_SOURCE_DIR}/procedural/wrap.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/procedural/sdf2d.hpp"
-    
-    "${CMAKE_CURRENT_SOURCE_DIR}/procedural/noise/noise_helpers.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/procedural/noise/cellular_noise.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/procedural/noise/perlin_noise.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/procedural/noise/simplex_noise.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/procedural/noise/noise_sampler.hpp"
-    
-    #--------------------------------------
-    # 2D Geometry files
-    #--------------------------------------
-    
-    "${CMAKE_CURRENT_SOURCE_DIR}/geometry/2d/types.hpp"
-    
-    "${CMAKE_CURRENT_SOURCE_DIR}/geometry/2d/types/base.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/geometry/2d/types/traits.hpp"
-    
-    "${CMAKE_CURRENT_SOURCE_DIR}/geometry/2d/types/point.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/geometry/2d/types/line.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/geometry/2d/types/rect.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/geometry/2d/types/circle.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/geometry/2d/types/triangle.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/geometry/2d/types/ray.hpp"
-    
-    "${CMAKE_CURRENT_SOURCE_DIR}/geometry/2d/functions/collision.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/geometry/2d/functions/comparison.hpp"
-)
+    color/types.hpp
+    color/util.hpp
 
-target_sources(Vertex PRIVATE ${VX_MATH_HEADER_FILES})
+    color/types/base.hpp
+    color/types/traits.hpp
+    color/types/color.hpp
+    color/types/color8.hpp
+
+    color/functions/color.hpp
+    color/functions/common.hpp
+    color/functions/comparison.hpp
+    color/functions/interpolation.hpp
+
+    color/space/srgb.hpp
+    color/space/hsl.hpp
+    color/space/hsv.hpp
+
+    color/util/hash.hpp
+    color/util/to_string.hpp
+    color/util/iter.hpp
+
+    color/blend.hpp
+
+    # Procedural files
+    procedural/wrap.hpp
+    procedural/sdf2d.hpp
+
+    procedural/noise/noise_helpers.hpp
+    procedural/noise/cellular_noise.hpp
+    procedural/noise/perlin_noise.hpp
+    procedural/noise/simplex_noise.hpp
+    procedural/noise/noise_sampler.hpp
+
+    # 2D Geometry files
+    geometry/2d/types.hpp
+
+    geometry/2d/types/base.hpp
+    geometry/2d/types/traits.hpp
+
+    geometry/2d/types/point.hpp
+    geometry/2d/types/line.hpp
+    geometry/2d/types/rect.hpp
+    geometry/2d/types/circle.hpp
+    geometry/2d/types/triangle.hpp
+    geometry/2d/types/ray.hpp
+
+    geometry/2d/functions/collision.hpp
+    geometry/2d/functions/comparison.hpp
+)
 
 #--------------------------------------------------------------------
 # simd
 #--------------------------------------------------------------------
 
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/simd")
+add_subdirectory(simd)

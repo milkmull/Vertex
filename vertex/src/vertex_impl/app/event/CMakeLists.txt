@@ -1,44 +1,32 @@
-
 #--------------------------------------------------------------------
-# General files
+# vertex_impl/app/event
 #--------------------------------------------------------------------
 
-file(GLOB VX_APP_EVENT_SOURCE_FILES
+target_sources(Vertex PRIVATE
+    event_watch.hpp
+    event_watch.cpp
 
-    "${CMAKE_CURRENT_SOURCE_DIR}/event_watch.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/event_watch.cpp"
-    
-    "${CMAKE_CURRENT_SOURCE_DIR}/temporary_memory_pool.hpp"
-    
-    "${CMAKE_CURRENT_SOURCE_DIR}/_platform/platform_event.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/event_internal.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/event.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/signal.cpp"
+    temporary_memory_pool.hpp
+
+    _platform/platform_event.hpp
+    event_internal.hpp
+    event.cpp
+    signal.cpp
 )
 
-target_sources(Vertex PRIVATE ${VX_APP_EVENT_SOURCE_FILES})
-
 #--------------------------------------------------------------------
-# Platform specific files
+# Platform
 #--------------------------------------------------------------------
 
-# Header files for dummy modules
-file(GLOB VX_APP_EVENT_DUMMY_SOURCE_FILES
-
-    "${CMAKE_CURRENT_SOURCE_DIR}/_platform/dummy/dummy_event.hpp"
+target_sources(Vertex PRIVATE
+    _platform/dummy/dummy_event.hpp
 )
-
-target_sources(Vertex PRIVATE ${VX_APP_EVENT_DUMMY_SOURCE_FILES})
 
 if(VX_CMAKE_OS_WINDOWS)
 
-    # Source files for windows
-    file(GLOB VX_APP_EVENT_PLATFORM_SOURCE_FILES
-
-        "${CMAKE_CURRENT_SOURCE_DIR}/_platform/windows/windows_event.hpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/_platform/windows/windows_event.cpp"
+    target_sources(Vertex PRIVATE
+        _platform/windows/windows_event.hpp
+        _platform/windows/windows_event.cpp
     )
-    
-    target_sources(Vertex PRIVATE ${VX_APP_EVENT_PLATFORM_SOURCE_FILES})
-    
+
 endif()

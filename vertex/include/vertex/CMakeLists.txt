@@ -1,18 +1,21 @@
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/config")
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/core")
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/cpu")
-#add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/os")
-#add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/std")
-#add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/system")
-#add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/util")
+#--------------------------------------------------------------------
+# vertex
+#--------------------------------------------------------------------
 
-#add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/math")
-#add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/pixel")
-#
+add_subdirectory(config)
+add_subdirectory(core)
+add_subdirectory(cpu)
+#add_subdirectory(os)
+#add_subdirectory(std)
+#add_subdirectory(system)
+#add_subdirectory(util)
+#add_subdirectory(math)
+#add_subdirectory(pixel)
+
 #if(VX_IMAGE_ENABLED)
-#    add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/image")
+#    add_subdirectory(image)
 #endif()
-#
+
 #if(VX_APP_ENABLED)
-#    add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/app")
+#    add_subdirectory(app)
 #endif()

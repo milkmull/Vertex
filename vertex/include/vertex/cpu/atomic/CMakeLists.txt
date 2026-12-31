@@ -1,61 +1,58 @@
 #--------------------------------------------------------------------
-# General files
+# vertex/cpu/atomic
 #--------------------------------------------------------------------
 
-# Source files for vertex/include/vertex/cpu/atomic
-file(GLOB VX_CPU_ATOMIC_HEADER_FILES
+target_sources(Vertex PRIVATE
     # Configuration
-    "${CMAKE_CURRENT_SOURCE_DIR}/_config/platform.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/_config/interlocked.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/_config/capabilities.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/_config/thread_sanitizer.hpp"
+    _config/platform.hpp
+    _config/interlocked.hpp
+    _config/capabilities.hpp
+    _config/thread_sanitizer.hpp
 
     # Common building blocks
-    "${CMAKE_CURRENT_SOURCE_DIR}/_common/integral_conversions.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/_common/core_ops_cas_based.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/_common/extending_cas_based_arithmetic.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/_common/core_ops_fwd.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/_common/core_ops.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/_common/core_arch_ops_fwd.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/_common/core_arch_ops.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/_common/fence_ops.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/_common/fence_arch_ops.hpp"
+    _common/integral_conversions.hpp
+    _common/core_ops_cas_based.hpp
+    _common/extending_cas_based_arithmetic.hpp
+    _common/core_ops_fwd.hpp
+    _common/core_ops.hpp
+    _common/core_arch_ops_fwd.hpp
+    _common/core_arch_ops.hpp
+    _common/fence_ops.hpp
+    _common/fence_arch_ops.hpp
 
     # GCC aarch64 backend
-    "${CMAKE_CURRENT_SOURCE_DIR}/_backends/gcc_aarch64/caps.hpp"
+    _backends/gcc_aarch64/caps.hpp
 
     # GCC atomic backend
-    "${CMAKE_CURRENT_SOURCE_DIR}/_backends/gcc_atomic/caps.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/_backends/gcc_atomic/fence.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/_backends/gcc_atomic/core_ops.hpp"
+    _backends/gcc_atomic/caps.hpp
+    _backends/gcc_atomic/fence.hpp
+    _backends/gcc_atomic/core_ops.hpp
 
     # MSVC x86 backend
-    "${CMAKE_CURRENT_SOURCE_DIR}/_backends/msvc_x86/caps.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/_backends/msvc_x86/fence.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/_backends/msvc_x86/core_ops.hpp"
+    _backends/msvc_x86/caps.hpp
+    _backends/msvc_x86/fence.hpp
+    _backends/msvc_x86/core_ops.hpp
 
     # MSVC ARM backend
-    "${CMAKE_CURRENT_SOURCE_DIR}/_backends/msvc_arm/caps.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/_backends/msvc_arm/fence.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/_backends/msvc_arm/core_ops.hpp"
+    _backends/msvc_arm/caps.hpp
+    _backends/msvc_arm/fence.hpp
+    _backends/msvc_arm/core_ops.hpp
 
     # Windows backend
-    "${CMAKE_CURRENT_SOURCE_DIR}/_backends/windows/caps.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/_backends/windows/fence.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/_backends/windows/core_ops.hpp"
+    _backends/windows/caps.hpp
+    _backends/windows/fence.hpp
+    _backends/windows/core_ops.hpp
 
     # Emulated backend
-    "${CMAKE_CURRENT_SOURCE_DIR}/_backends/emulated/caps.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/_backends/emulated/fence.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/_backends/emulated/core_ops.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/_backends/emulated/lock_pool.hpp"
+    _backends/emulated/caps.hpp
+    _backends/emulated/fence.hpp
+    _backends/emulated/core_ops.hpp
+    _backends/emulated/lock_pool.hpp
 
     # Public headers
-    "${CMAKE_CURRENT_SOURCE_DIR}/memory_order.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/lock_free.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/storage_traits.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/fence.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/operations.hpp"
+    memory_order.hpp
+    lock_free.hpp
+    storage_traits.hpp
+    fence.hpp
+    operations.hpp
 )
-
-target_sources(Vertex PRIVATE ${VX_CPU_ATOMIC_HEADER_FILES})

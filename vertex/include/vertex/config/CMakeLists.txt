@@ -1,27 +1,28 @@
-# Source files for vertex/include/vertex/system
-file(GLOB VX_SYSTEM_HEADER_FILES
-    "${CMAKE_CURRENT_SOURCE_DIR}/macro.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/feature_detection.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/version_number.hpp"
+#--------------------------------------------------------------------
+# vertex/config
+#--------------------------------------------------------------------
 
-    "${CMAKE_CURRENT_SOURCE_DIR}/compiler.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/os.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/platform.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/architecture.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/endian.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/simd.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/language.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/build.hpp"
+target_sources(Vertex PRIVATE
+    macro.hpp
+    feature_detection.hpp
+    version_number.hpp
 
-    "${CMAKE_CURRENT_SOURCE_DIR}/attributes.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/cxx_features.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/warnings.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/export.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/source_location.hpp"
+    compiler.hpp
+    os.hpp
+    platform.hpp
+    architecture.hpp
+    endian.hpp
+    simd.hpp
+    language.hpp
+    build.hpp
 
-    "${CMAKE_CURRENT_SOURCE_DIR}/type_sizes.hpp"
+    attributes.hpp
+    cxx_features.hpp
+    warnings.hpp
+    export.hpp
+    source_location.hpp
 
-    "${CMAKE_CURRENT_SOURCE_DIR}/version.hpp"
+    type_sizes.hpp
+
+    version.hpp
 )
-
-target_sources(Vertex PRIVATE ${VX_SYSTEM_HEADER_FILES})

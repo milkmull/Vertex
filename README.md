@@ -97,13 +97,20 @@ cmake --build . --config Release
 
 These options can be set via `-D<option>=<value>` on the command line, or toggled in CMake GUI.
 
-| Option                 | Default | Description                                             |
-|------------------------|---------|---------------------------------------------------------|
-| `CMAKE_BUILD_TYPE`     | Debug   | Set to `Release`, `RelWithDebInfo`, etc.                |
-| `VX_BUILD_SANDBOX`     | ON      | Build the sandbox test application.                     |
-| `VX_BUILD_TESTS`       | OFF     | Build unit tests.                                       |
-| `VX_INSTALL_TESTS`     | OFF     | Install test executables during `cmake --install`.      |
-| `VX_DUMMY_PLATFORM`    | OFF     | Use the dummy OS backend (for low-level testing only).  |
+| Option                  | Default | Description                                                        |
+|-------------------------|---------|--------------------------------------------------------------------|
+| `CMAKE_BUILD_TYPE`      | (none)  | Set to `Debug`, `Release`, `RelWithDebInfo`, etc.                  |
+| `VX_BUILD_SHARED_LIBS`  | OFF     | Build Vertex as a shared library instead of a static one.          |
+| `VX_BUILD_TESTS`        | OFF     | Build the tests.                                                   |
+| `VX_BUILD_SANDBOX`      | OFF     | Build the sandbox application.                                     |
+| `VX_WARNINGS_AS_ERRORS` | OFF     | Treat compiler warnings as errors.                                 |
+| `VX_ENABLE_ASAN`        | OFF     | Build with AddressSanitizer to find memory errors.                 |
+| `VX_NO_MATH_ERRNO`      | ON      | Don't set `errno` in math functions (GCC and Clang only).          |
+
+`VX_NO_MATH_ERRNO` only applies to targets in this repository. Vertex math is
+header only, so add `-fno-math-errno` to your own project to get the same smaller
+and faster code there. Results don't change, but math functions no longer report
+errors through `errno`.
 
 Example build with release mode and tests:
 
@@ -116,11 +123,11 @@ cmake --build .
 
 ## Sandbox Application
 
-When `VX_BUILD_SANDBOX=ON` (default), the build includes the **sandbox** app:
+When `VX_BUILD_SANDBOX=ON`, the build includes the **sandbox** app:
 
 - Located in [`sandbox/`](https://github.com/milkmull/Vertex/tree/main/sandbox)
 - Automatically links to the Vertex library
-- Compiles into `bin/` on build
+- Compiles into `sandbox/` in the build folder
 - A fast way to explore and test features interactively
 
 ---

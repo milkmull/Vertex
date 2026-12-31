@@ -1,15 +1,18 @@
-#add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/_platform")
-#
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/cpu")
-#add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/os")
-#add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/std")
-#add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/system")
-#add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/util")
-#
+#--------------------------------------------------------------------
+# vertex_impl
+#--------------------------------------------------------------------
+
+#add_subdirectory(_platform)
+add_subdirectory(cpu)
+#add_subdirectory(os)
+#add_subdirectory(std)
+#add_subdirectory(system)
+#add_subdirectory(util)
+
 #if(VX_IMAGE_ENABLED)
-#    add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/image")
+#    add_subdirectory(image)
 #endif()
-#
+
 #if(VX_APP_ENABLED)
-#    add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/app")
+#    add_subdirectory(app)
 #endif()

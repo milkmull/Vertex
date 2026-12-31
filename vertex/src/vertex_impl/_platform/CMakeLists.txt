@@ -1,29 +1,21 @@
-
 #--------------------------------------------------------------------
-# Platform specific files
+# vertex_impl/_platform
 #--------------------------------------------------------------------
 
 if(VX_CMAKE_OS_WINDOWS)
 
-    # Source files for windows
-    file(GLOB VX_PLATFORM_SOURCE_FILES
-        "${CMAKE_CURRENT_SOURCE_DIR}/windows.hpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/windows_tools.hpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/windows_tools.cpp"
+    target_sources(Vertex PRIVATE
+        windows_tools.hpp
+        windows_tools.cpp
     )
-
-    target_sources(Vertex PRIVATE ${VX_PLATFORM_SOURCE_FILES})
 
 elseif(VX_CMAKE_OS_UNIX)
 
-    # Source files for linux
-    file(GLOB VX_PLATFORM_SOURCE_FILES
-        "${CMAKE_CURRENT_SOURCE_DIR}/unix.hpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/unix_tools.hpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/unix_tools.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/pthreads.hpp"
+    target_sources(Vertex PRIVATE
+        unix.hpp
+        unix_tools.hpp
+        unix_tools.cpp
+        pthreads.hpp
     )
-
-    target_sources(Vertex PRIVATE ${VX_PLATFORM_SOURCE_FILES})
 
 endif()
