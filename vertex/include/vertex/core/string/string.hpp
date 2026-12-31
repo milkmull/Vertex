@@ -1,9 +1,5 @@
 #pragma once
 
-#include <initializer_list>
-#include <iterator>
-#include <limits>
-
 #include "vertex/core/algorithm/lifetime.hpp"
 #include "vertex/core/container/_common/compressed_pair.hpp"
 #include "vertex/core/container/_common/dynamic_array_base.hpp"
@@ -12,6 +8,9 @@
 #include "vertex/core/error/expected.hpp"
 #include "vertex/core/error/return_macros.hpp"
 #include "vertex/core/error/verify.hpp"
+#include "vertex/core/initializer_list.hpp"
+#include "vertex/core/iterator.hpp"
+#include "vertex/core/limits.hpp"
 #include "vertex/core/memory/allocator_traits.hpp"
 #include "vertex/core/memory/default_allocator.hpp"
 #include "vertex/core/string/_common/str_bounds.hpp"
@@ -23,10 +22,12 @@
 #include "vertex/core/string/string_view.hpp"
 #include "vertex/core/traits/is_character.hpp"
 #include "vertex/core/traits/is_pointer.hpp"
+#include "vertex/core/traits/is_trivially_copyable.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/traits/remove_cv.hpp"
 #include "vertex/core/traits/remove_pointer.hpp"
 #include "vertex/core/traits/string_traits.hpp"
+#include "vertex/core/utility.hpp"
 
 namespace vx {
 namespace str {
@@ -57,6 +58,10 @@ private:
 
     using data_type = vx::detail::dynamic_array_data<T, str::size_type>;
 
+    // growth is a single reallocate call: no copy loop, no separate free
+    static constexpr bool use_reallocate =
+        traits::is_trivially_copyable<T>::value && mem::allocator_can_reallocate<Allocator>::value;
+
     template <typename IT, typename U>
     struct is_pointer_to
     {
@@ -69,7 +74,19 @@ public:
     using traits_type = Traits;
 
     using allocator_type = Allocator;
-    using growth_policy = ratio_growth_policy<3, 2>;
+    // Grows by 1.5x, but the first heap block is never tiny. Starting at 1 costs
+    // about seven extra allocations on the way to 1000 characters.
+    // reserve, resize and the constructors still allocate exactly what they are asked.
+    struct growth_policy
+    {
+        template <typename ST>
+        static ST next_capacity(ST current_capacity, ST required_capacity, ST max_capacity) noexcept
+        {
+            constexpr ST min_capacity = static_cast<ST>(32 / sizeof(T) > 1 ? 32 / sizeof(T) - 1 : 1);
+            const ST grown = ratio_growth_policy<3, 2>::next_capacity(current_capacity, required_capacity, max_capacity);
+            return (grown < min_capacity && min_capacity <= max_capacity) ? min_capacity : grown;
+        }
+    };
 
     using value_type = typename data_type::value_type;
     using pointer = typename data_type::pointer;
@@ -218,23 +235,23 @@ private:
 
         if constexpr (M == construct_method::from_char_count)
         {
-            traits_type::assign(ptr, count, std::forward<Args>(args)...);
+            traits_type::assign(ptr, count, vx::forward<Args>(args)...);
             traits_type::assign(ptr[count], T());
         }
         else if constexpr (M == construct_method::from_pointer)
         {
-            traits_type::copy(ptr, std::forward<Args>(args)..., count);
+            traits_type::copy(ptr, vx::forward<Args>(args)..., count);
             traits_type::assign(ptr[count], T());
         }
         else if constexpr (M == construct_method::from_string)
         {
-            traits_type::copy(ptr, std::forward<Args>(args)..., alloc_count);
+            traits_type::copy(ptr, vx::forward<Args>(args)..., alloc_count);
         }
         else // VX_IF_CONSTEXPR(M == construct_method::from_iterator_range)
         {
             static_assert(M == construct_method::from_iterator_range, "invalid tag");
 
-            copy_range(ptr, std::forward<Args>(args)...);
+            copy_range(ptr, vx::forward<Args>(args)...);
             traits_type::assign(ptr[count], T());
         }
 
@@ -246,15 +263,15 @@ private:
     {
         if constexpr (vx::detail::is_forward_pointer_iterator_of<IT, T>::value)
         {
-            return construct_n<construct_method::from_pointer>(static_cast<size_type>(std::distance(first, last)), first.ptr());
+            return construct_n<construct_method::from_pointer>(static_cast<size_type>(vx::distance(first, last)), first.ptr());
         }
         else if constexpr (is_pointer_to<IT, T>::value)
         {
-            return construct_n<construct_method::from_pointer>(static_cast<size_type>(std::distance(first, last)), first);
+            return construct_n<construct_method::from_pointer>(static_cast<size_type>(vx::distance(first, last)), first);
         }
         else if constexpr (traits::is_forward_iterator<IT>::value)
         {
-            return construct_n<construct_method::from_iterator_range>(static_cast<size_type>(std::distance(first, last)), first, last);
+            return construct_n<construct_method::from_iterator_range>(static_cast<size_type>(vx::distance(first, last)), first, last);
         }
         else
         {
@@ -287,7 +304,7 @@ public:
     // constructors
     //=========================================================================
 
-    basic_string(std::nullptr_t) = delete;
+    basic_string(decltype(nullptr)) = delete;
 
     basic_string()
         : m_storage(vx::detail::zero_then_variadic_args_tag{})
@@ -319,7 +336,7 @@ public:
     // move takes over the source's allocator along with its buffer_type, since
     // the buffer_type must always be freed by the allocator that produced it
     basic_string(basic_string&& other) noexcept
-        : m_storage(vx::detail::one_then_variadic_args_tag{}, std::move(other.m_allocator()))
+        : m_storage(vx::detail::one_then_variadic_args_tag{}, vx::move(other.m_allocator()))
     {
         m_data().acquire(other.m_data());
         other.assign_empty_ptr();
@@ -440,7 +457,7 @@ public:
     // fallible construction
     //=========================================================================
 
-    static expected<basic_string, error> create(std::nullptr_t) = delete;
+    static expected<basic_string, error> create(decltype(nullptr)) = delete;
 
     static expected<basic_string, error> create(const allocator_type& alloc = allocator_type())
     {
@@ -459,13 +476,13 @@ public:
 
     static expected<basic_string, error> create(basic_string&& other) noexcept
     {
-        basic_string s(std::move(other));
+        basic_string s(vx::move(other));
         return s;
     }
 
     static expected<basic_string, error> create(basic_string&& other, const allocator_type& alloc) noexcept
     {
-        basic_string s(std::move(other), alloc);
+        basic_string s(vx::move(other), alloc);
         return s;
     }
 
@@ -638,27 +655,27 @@ private:
 
         if constexpr (M == construct_method::from_char)
         {
-            traits_type::assign(*new_ptr, std::forward<Args>(args)...);
+            traits_type::assign(*new_ptr, vx::forward<Args>(args)...);
             traits_type::assign(new_ptr[count], T());
         }
         else if constexpr (M == construct_method::from_char_count)
         {
-            traits_type::assign(new_ptr, count, std::forward<Args>(args)...);
+            traits_type::assign(new_ptr, count, vx::forward<Args>(args)...);
             traits_type::assign(new_ptr[count], T());
         }
         else if constexpr (M == construct_method::from_pointer)
         {
-            traits_type::copy(new_ptr, std::forward<Args>(args)..., count);
+            traits_type::copy(new_ptr, vx::forward<Args>(args)..., count);
             traits_type::assign(new_ptr[count], T());
         }
         else if constexpr (M == construct_method::from_string)
         {
-            traits_type::copy(new_ptr, std::forward<Args>(args)..., count + 1);
+            traits_type::copy(new_ptr, vx::forward<Args>(args)..., count + 1);
         }
         else
         {
             static_assert(M == construct_method::from_iterator_range, "invalid tag");
-            copy_range(new_ptr, std::forward<Args>(args)...);
+            copy_range(new_ptr, vx::forward<Args>(args)...);
             traits_type::assign(new_ptr[count], T());
         }
 
@@ -704,23 +721,23 @@ private:
 
         if constexpr (M == construct_method::from_char)
         {
-            traits_type::assign(*ptr, std::forward<Args>(args)...);
+            traits_type::assign(*ptr, vx::forward<Args>(args)...);
             traits_type::assign(ptr[count], T());
         }
         else if constexpr (M == construct_method::from_char_count)
         {
-            traits_type::assign(ptr, count, std::forward<Args>(args)...);
+            traits_type::assign(ptr, count, vx::forward<Args>(args)...);
             traits_type::assign(ptr[count], T());
         }
         else if constexpr (M == construct_method::from_pointer)
         {
             if constexpr (Unsafe)
             {
-                traits_type::copy(ptr, std::forward<Args>(args)..., count);
+                traits_type::copy(ptr, vx::forward<Args>(args)..., count);
             }
             else
             {
-                traits_type::move(ptr, std::forward<Args>(args)..., count);
+                traits_type::move(ptr, vx::forward<Args>(args)..., count);
             }
 
             traits_type::assign(ptr[count], T());
@@ -729,18 +746,18 @@ private:
         {
             if constexpr (Unsafe)
             {
-                traits_type::copy(ptr, std::forward<Args>(args)..., count + 1);
+                traits_type::copy(ptr, vx::forward<Args>(args)..., count + 1);
             }
             else
             {
-                traits_type::move(ptr, std::forward<Args>(args)..., count);
+                traits_type::move(ptr, vx::forward<Args>(args)..., count);
                 traits_type::assign(ptr[count], T());
             }
         }
         else
         {
             static_assert(M == construct_method::from_iterator_range, "invalid tag");
-            copy_range(ptr, std::forward<Args>(args)...);
+            copy_range(ptr, vx::forward<Args>(args)...);
             traits_type::assign(ptr[count], T());
         }
 
@@ -767,10 +784,10 @@ private:
     {
         if (count > m_data().capacity)
         {
-            return assign_from_grow<M>(count, std::forward<Args>(args)...);
+            return assign_from_grow<M>(count, vx::forward<Args>(args)...);
         }
 
-        assign_from_reuse<M, false>(count, std::forward<Args>(args)...);
+        assign_from_reuse<M, false>(count, vx::forward<Args>(args)...);
         return success{};
     }
 
@@ -780,10 +797,10 @@ private:
     {
         if (count > m_data().capacity)
         {
-            return assign_from_grow<M>(count, std::forward<Args>(args)...);
+            return assign_from_grow<M>(count, vx::forward<Args>(args)...);
         }
 
-        assign_from_reuse<M, true>(count, std::forward<Args>(args)...);
+        assign_from_reuse<M, true>(count, vx::forward<Args>(args)...);
         return success{};
     }
 
@@ -791,14 +808,14 @@ private:
     template <construct_method M, typename... Args>
     void assign_from_assume_capacity(const size_type count, Args&&... args)
     {
-        assign_from_reuse<M, false>(count, std::forward<Args>(args)...);
+        assign_from_reuse<M, false>(count, vx::forward<Args>(args)...);
     }
 
     // unchecked, no overlap (caller guarantees count <= capacity)
     template <construct_method M, typename... Args>
     void assign_from_assume_capacity_no_alias(const size_type count, Args&&... args)
     {
-        assign_from_reuse<M, true>(count, std::forward<Args>(args)...);
+        assign_from_reuse<M, true>(count, vx::forward<Args>(args)...);
     }
 
 public:
@@ -827,7 +844,7 @@ public:
         }
 
         destroy_range();
-        m_allocator() = std::move(other.m_allocator());
+        m_allocator() = vx::move(other.m_allocator());
         m_data().acquire(other.m_data());
         other.assign_empty_ptr();
 
@@ -883,7 +900,7 @@ public:
 
     success assign(basic_string&& other) noexcept
     {
-        operator=(std::move(other));
+        operator=(vx::move(other));
         return success{};
     }
 
@@ -942,12 +959,12 @@ public:
 
         if constexpr (vx::detail::is_forward_pointer_iterator_of<IT, T>::value)
         {
-            const size_type count = static_cast<size_type>(std::distance(first, last));
+            const size_type count = static_cast<size_type>(vx::distance(first, last));
             return assign_from<construct_method::from_pointer>(count, first.ptr());
         }
         else if constexpr (is_pointer_to<IT, T>::value)
         {
-            const size_type count = static_cast<size_type>(std::distance(first, last));
+            const size_type count = static_cast<size_type>(vx::distance(first, last));
             return assign_from<construct_method::from_pointer>(count, first);
         }
         else
@@ -1121,34 +1138,68 @@ private:
             return;
         }
 
-        auto& ptr = m_data().ptr;
-        auto& size = m_data().size;
+        // local copies, so the writes below do not force the members to be re-read
+        const size_type size = m_data().size;
+        T* const dst = m_data().ptr + size;
+        m_data().size = size + count;
 
-        T* const dst = ptr + size;
-
-        // we increase the size early so we can easily assign the null terminator at the end
-        size += count;
         range::construct(dst + 1, count);
 
         if constexpr (M == construct_method::from_char)
         {
-            traits_type::assign(*dst, std::forward<Args>(args)...);
+            traits_type::assign(*dst, vx::forward<Args>(args)...);
         }
         else if constexpr (M == construct_method::from_char_count)
         {
-            traits_type::assign(dst, count, std::forward<Args>(args)...);
+            traits_type::assign(dst, count, vx::forward<Args>(args)...);
         }
         else if constexpr (M == construct_method::from_pointer)
         {
-            traits_type::copy(dst, std::forward<Args>(args)..., count);
+            traits_type::move(dst, vx::forward<Args>(args)..., count);
         }
         else // if constexpr (M == construct_method::from_iterator_range)
         {
             static_assert(M == construct_method::from_iterator_range, "invalid tag");
-            copy_range(dst, std::forward<Args>(args)...);
+            copy_range(dst, vx::forward<Args>(args)...);
         }
 
-        traits_type::assign(ptr[size], T());
+        traits_type::assign(dst[count], T());
+    }
+
+    // Changes the capacity and keeps the contents. new_capacity must be at least
+    // size() and not zero. On failure the string is unchanged.
+    success reallocate_buffer(size_type new_capacity) noexcept
+    {
+        auto& d = m_data();
+        VX_ASSERT(new_capacity != 0 && new_capacity >= d.size);
+
+        if constexpr (use_reallocate)
+        {
+            // the shared empty buffer is not ours to reallocate
+            const bool owned = !is_static_buffer();
+            pointer new_ptr = m_allocator().reallocate(owned ? d.ptr : nullptr, owned ? d.capacity + 1 : 0, new_capacity + 1);
+            VX_RET_ERR_IF(!new_ptr, err::out_of_memory);
+
+            if (!owned)
+            {
+                traits_type::assign(new_ptr[0], T());
+            }
+
+            d.ptr = new_ptr;
+        }
+        else
+        {
+            pointer new_ptr = m_allocator().allocate(new_capacity + 1);
+            VX_RET_ERR_IF(!new_ptr, err::out_of_memory);
+
+            range::construct(new_ptr, new_capacity + 1);
+            traits_type::copy(new_ptr, d.ptr, d.size + 1);
+            destroy_and_deallocate(d.ptr, d.size, d.capacity);
+            d.ptr = new_ptr;
+        }
+
+        d.capacity = new_capacity;
+        return success{};
     }
 
     template <typename op_growth_policy, construct_method M, typename... Args>
@@ -1163,6 +1214,35 @@ private:
         const size_type new_capacity = op_growth_policy::next_capacity(capacity, new_size, max_size());
         VX_ASSERT(new_capacity > capacity);
 
+        if constexpr (use_reallocate)
+        {
+            const T* const old_ptr = ptr;
+            const size_type old_size = size;
+
+            const auto ok = reallocate_buffer(new_capacity);
+            if (!ok)
+            {
+                return ok;
+            }
+
+            // the source may have pointed into the buffer that just moved
+            const auto rebase = [&](auto arg) noexcept
+            {
+                if constexpr (traits::is_pointer<decltype(arg)>::value)
+                {
+                    const bool inside = arg >= old_ptr && arg <= old_ptr + old_size;
+                    return inside ? static_cast<decltype(arg)>(m_data().ptr + (arg - old_ptr)) : arg;
+                }
+                else
+                {
+                    return arg;
+                }
+            };
+
+            append_capacity<M>(count, rebase(args)...);
+            return success{};
+        }
+
         pointer new_ptr = m_allocator().allocate(new_capacity + 1);
         VX_RET_ERR_IF(!new_ptr, err::out_of_memory);
 
@@ -1173,20 +1253,20 @@ private:
 
         if constexpr (M == construct_method::from_char)
         {
-            traits_type::assign(new_ptr[size], std::forward<Args>(args)...);
+            traits_type::assign(new_ptr[size], vx::forward<Args>(args)...);
         }
         else if constexpr (M == construct_method::from_char_count)
         {
-            traits_type::assign(new_ptr + size, count, std::forward<Args>(args)...);
+            traits_type::assign(new_ptr + size, count, vx::forward<Args>(args)...);
         }
         else if constexpr (M == construct_method::from_pointer)
         {
-            traits_type::copy(new_ptr + size, std::forward<Args>(args)..., count);
+            traits_type::copy(new_ptr + size, vx::forward<Args>(args)..., count);
         }
         else // if constexpr (M == construct_method::from_iterator_range)
         {
             static_assert(M == construct_method::from_iterator_range, "invalid tag");
-            copy_range(new_ptr + size, std::forward<Args>(args)...);
+            copy_range(new_ptr + size, vx::forward<Args>(args)...);
         }
 
         traits_type::assign(new_ptr[new_size], T());
@@ -1208,12 +1288,12 @@ private:
 
         if (count <= available)
         {
-            append_capacity<M>(count, std::forward<Args>(args)...);
+            append_capacity<M>(count, vx::forward<Args>(args)...);
             return success{};
         }
         else
         {
-            return append_reallocate<op_growth_policy, M>(count, std::forward<Args>(args)...);
+            return append_reallocate<op_growth_policy, M>(count, vx::forward<Args>(args)...);
         }
     }
 
@@ -1221,7 +1301,7 @@ private:
     void append_n_assume_capacity(const size_type count, Args&&... args)
     {
         VX_ASSERT(count <= m_data().capacity - m_data().size);
-        append_capacity<M>(count, std::forward<Args>(args)...);
+        append_capacity<M>(count, vx::forward<Args>(args)...);
     }
 
 public:
@@ -1297,12 +1377,12 @@ public:
 
         if constexpr (vx::detail::is_forward_pointer_iterator_of<IT, T>::value)
         {
-            const size_type count = static_cast<size_type>(std::distance(first, last));
+            const size_type count = static_cast<size_type>(vx::distance(first, last));
             return append_n<op_growth_policy, construct_method::from_pointer>(count, first.ptr());
         }
         else if constexpr (is_pointer_to<IT, T>::value)
         {
-            const size_type count = static_cast<size_type>(std::distance(first, last));
+            const size_type count = static_cast<size_type>(vx::distance(first, last));
             return append_n<op_growth_policy, construct_method::from_pointer>(count, first);
         }
         else
@@ -1396,16 +1476,16 @@ private:
 
         if constexpr (M == construct_method::from_char)
         {
-            traits_type::assign(*pos, std::forward<Args>(args)...);
+            traits_type::assign(*pos, vx::forward<Args>(args)...);
         }
         else if constexpr (M == construct_method::from_char_count)
         {
-            traits_type::assign(pos, count, std::forward<Args>(args)...);
+            traits_type::assign(pos, count, vx::forward<Args>(args)...);
         }
         else
         {
             static_assert(M == construct_method::from_pointer, "invalid tag");
-            traits_type::copy(pos, std::forward<Args>(args)..., count);
+            traits_type::copy(pos, vx::forward<Args>(args)..., count);
         }
 
         return pos;
@@ -1464,11 +1544,11 @@ private:
 
         if constexpr (M == construct_method::from_pointer)
         {
-            return insert_capacity_pointer_safe(pos, count, std::forward<Args>(args)...);
+            return insert_capacity_pointer_safe(pos, count, vx::forward<Args>(args)...);
         }
         else
         {
-            return insert_capacity_no_alias<M>(pos, count, std::forward<Args>(args)...);
+            return insert_capacity_no_alias<M>(pos, count, vx::forward<Args>(args)...);
         }
     }
 
@@ -1497,16 +1577,16 @@ private:
 
         if constexpr (M == construct_method::from_char)
         {
-            traits_type::assign(*dst, std::forward<Args>(args)...);
+            traits_type::assign(*dst, vx::forward<Args>(args)...);
         }
         else if constexpr (M == construct_method::from_char_count)
         {
-            traits_type::assign(dst, count, std::forward<Args>(args)...);
+            traits_type::assign(dst, count, vx::forward<Args>(args)...);
         }
         else
         {
             static_assert(M == construct_method::from_pointer, "invalid tag");
-            traits_type::copy(dst, std::forward<Args>(args)..., count);
+            traits_type::copy(dst, vx::forward<Args>(args)..., count);
         }
 
         // copy second range (includes null terminator)
@@ -1532,12 +1612,12 @@ private:
         const size_type available = m_data().capacity - m_data().size;
         if (count <= available)
         {
-            ptr = insert_capacity<M>(ptr, count, std::forward<Args>(args)...);
+            ptr = insert_capacity<M>(ptr, count, vx::forward<Args>(args)...);
             return ptr;
         }
         else
         {
-            const auto ok = insert_reallocate<op_growth_policy, M>(ptr, count, std::forward<Args>(args)...);
+            const auto ok = insert_reallocate<op_growth_policy, M>(ptr, count, vx::forward<Args>(args)...);
             VX_RET_UNEXPECTED_ERR_IF(!ok, ok.error());
             return ok.value();
         }
@@ -1553,12 +1633,12 @@ private:
         const size_type available = m_data().capacity - m_data().size;
         if (count <= available)
         {
-            ptr = insert_capacity<M>(ptr, count, std::forward<Args>(args)...);
+            ptr = insert_capacity<M>(ptr, count, vx::forward<Args>(args)...);
             return iterator(ptr);
         }
         else
         {
-            const auto ok = insert_reallocate<op_growth_policy, M>(ptr, count, std::forward<Args>(args)...);
+            const auto ok = insert_reallocate<op_growth_policy, M>(ptr, count, vx::forward<Args>(args)...);
             VX_VERIFY(ok);
             return iterator(ok.value());
         }
@@ -1631,12 +1711,12 @@ public:
 
         if constexpr (vx::detail::is_forward_pointer_iterator_of<IT, T>::value)
         {
-            const size_type count = static_cast<size_type>(std::distance(first, last));
+            const size_type count = static_cast<size_type>(vx::distance(first, last));
             return insert_checked<op_growth_policy, construct_method::from_pointer>(off, count, first.ptr());
         }
         else if constexpr (is_pointer_to<IT, T>::value)
         {
-            const size_type count = static_cast<size_type>(std::distance(first, last));
+            const size_type count = static_cast<size_type>(vx::distance(first, last));
             return insert_checked<op_growth_policy, construct_method::from_pointer>(off, count, first);
         }
         else
@@ -1731,12 +1811,12 @@ public:
 
         if constexpr (vx::detail::is_forward_pointer_iterator_of<IT, T>::value)
         {
-            const size_type count = static_cast<size_type>(std::distance(first, last));
+            const size_type count = static_cast<size_type>(vx::distance(first, last));
             return insert_unchecked<op_growth_policy, construct_method::from_pointer>(pos, count, first.ptr());
         }
         else if constexpr (is_pointer_to<IT, T>::value)
         {
-            const size_type count = static_cast<size_type>(std::distance(first, last));
+            const size_type count = static_cast<size_type>(vx::distance(first, last));
             return insert_unchecked<op_growth_policy, construct_method::from_pointer>(pos, count, first);
         }
         else
@@ -1794,9 +1874,7 @@ public:
 
     success shrink_to_fit()
     {
-        auto& ptr = m_data().ptr;
-        auto& size = m_data().size;
-        auto& capacity = m_data().capacity;
+        const size_type size = m_data().size;
 
         if (size == 0)
         {
@@ -1804,21 +1882,12 @@ public:
             return success{};
         }
 
-        if (capacity > size)
+        if (m_data().capacity == size)
         {
-            pointer new_ptr = m_allocator().allocate(size + 1);
-            VX_RET_ERR_IF(!new_ptr, err::out_of_memory);
-
-            VX_ASSERT(size > 0);
-            range::construct(new_ptr, size + 1);
-            traits_type::copy(new_ptr, ptr, size + 1);
-            destroy_and_deallocate(ptr, size, capacity);
-
-            ptr = new_ptr;
-            capacity = size;
+            return success{};
         }
 
-        return success{};
+        return reallocate_buffer(size);
     }
 
     // swap keeps allocator and buffer_type glued together, same reasoning as move:
@@ -1882,28 +1951,13 @@ public:
 
     success reserve(size_type new_capacity)
     {
-        auto& ptr = m_data().ptr;
-        auto& size = m_data().size;
-        auto& capacity = m_data().capacity;
-
-        if (new_capacity <= capacity)
+        if (new_capacity <= m_data().capacity)
         {
             return success{};
         }
 
         VX_RET_ERR_IF(new_capacity > max_size(), err::size_error);
-        const size_type alloc_capacity = new_capacity + 1;
-        pointer new_ptr = m_allocator().allocate(alloc_capacity);
-        VX_RET_ERR_IF(!new_ptr, err::out_of_memory);
-
-        range::construct(new_ptr, alloc_capacity);
-        traits_type::copy(new_ptr, ptr, size + 1);
-        destroy_and_deallocate(ptr, size, capacity);
-
-        ptr = new_ptr;
-        capacity = new_capacity;
-
-        return success{};
+        return reallocate_buffer(new_capacity);
     }
 
     //=========================================================================
@@ -1942,15 +1996,17 @@ private:
 
     void push_back_unchecked(const T c)
     {
-        auto& ptr = m_data().ptr;
-        auto& size = m_data().size;
+        // Local copy of size on purpose: the element writes go through a T*, which
+        // the compiler may not assume leaves our members alone (a char write can
+        // alias anything). Do not change this back to ++m_data().size.
+        const size_type size = m_data().size;
+        T* const dst = m_data().ptr + size;
+        m_data().size = size + 1;
 
-        T* const dst = ptr + size;
         // new terminator slot; dst is already alive
         mem::construct_in_place(dst + 1);
         traits_type::assign(dst[0], c);
         traits_type::assign(dst[1], T());
-        ++size;
     }
 
 public:
@@ -1958,10 +2014,7 @@ public:
     template <typename op_growth_policy = growth_policy>
     success push_back(const T c)
     {
-        auto& size = m_data().size;
-        auto& capacity = m_data().capacity;
-
-        if (size < capacity)
+        if (m_data().size < m_data().capacity)
         {
             push_back_unchecked(c);
             return success{};
@@ -2025,7 +2078,7 @@ public:
         VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
         VX_DETAIL_ASSERT_CONTIG_CONTAINED_RANGE(first, last);
 
-        const size_type count = static_cast<size_type>(std::distance(first, last));
+        const size_type count = static_cast<size_type>(vx::distance(first, last));
         auto ptr = const_cast<T*>(first.ptr());
         return iterator(erase_n(ptr, count));
     }
@@ -2036,14 +2089,14 @@ public:
 
     void pop_back()
     {
-        auto& ptr = m_data().ptr;
-        auto& size = m_data().size;
+        const size_type size = m_data().size;
 
         if (size > 0)
         {
-            mem::destroy_in_place(ptr + size);
-            --size;
-            traits_type::assign(ptr[size], T());
+            T* const last = m_data().ptr + size;
+            m_data().size = size - 1;
+            mem::destroy_in_place(last);
+            traits_type::assign(*(last - 1), T());
         }
     }
 
@@ -2132,12 +2185,12 @@ private:
 
         if constexpr (M == construct_method::from_char_count)
         {
-            traits_type::assign(pos, in_count, std::forward<Args>(args)...);
+            traits_type::assign(pos, in_count, vx::forward<Args>(args)...);
         }
         else
         {
             static_assert(M == construct_method::from_pointer, "invalid tag");
-            traits_type::copy(pos, std::forward<Args>(args)..., in_count);
+            traits_type::copy(pos, vx::forward<Args>(args)..., in_count);
         }
     }
 
@@ -2203,11 +2256,11 @@ private:
 
         if constexpr (M == construct_method::from_pointer)
         {
-            replace_capacity_pointer_safe(pos, in_count, out_count, std::forward<Args>(args)...);
+            replace_capacity_pointer_safe(pos, in_count, out_count, vx::forward<Args>(args)...);
         }
         else
         {
-            replace_capacity_no_alias<M>(pos, in_count, out_count, std::forward<Args>(args)...);
+            replace_capacity_no_alias<M>(pos, in_count, out_count, vx::forward<Args>(args)...);
         }
     }
 
@@ -2230,12 +2283,12 @@ private:
 
         if constexpr (M == construct_method::from_char_count)
         {
-            traits_type::assign(dst, in_count, std::forward<Args>(args)...);
+            traits_type::assign(dst, in_count, vx::forward<Args>(args)...);
         }
         else
         {
             static_assert(M == construct_method::from_pointer, "invalid tag");
-            traits_type::copy(dst, std::forward<Args>(args)..., in_count);
+            traits_type::copy(dst, vx::forward<Args>(args)..., in_count);
         }
 
         // copy second range
@@ -2273,11 +2326,11 @@ private:
 
         if (new_size <= capacity)
         {
-            replace_capacity<M>(ptr, in_count, out_count, std::forward<Args>(args)...);
+            replace_capacity<M>(ptr, in_count, out_count, vx::forward<Args>(args)...);
             return success{};
         }
 
-        return replace_reallocate<M>(ptr, in_count, out_count, new_size, std::forward<Args>(args)...);
+        return replace_reallocate<M>(ptr, in_count, out_count, new_size, vx::forward<Args>(args)...);
     }
 
 public:
@@ -2346,12 +2399,12 @@ public:
 
         if constexpr (vx::detail::is_forward_pointer_iterator_of<IT, T>::value)
         {
-            const size_type count2 = static_cast<size_type>(std::distance(first, last));
+            const size_type count2 = static_cast<size_type>(vx::distance(first, last));
             return replace_n<construct_method::from_pointer>(m_data().ptr + off, count2, count, first.ptr());
         }
         else if constexpr (is_pointer_to<IT, T>::value)
         {
-            const size_type count2 = static_cast<size_type>(std::distance(first, last));
+            const size_type count2 = static_cast<size_type>(vx::distance(first, last));
             return replace_n<construct_method::from_pointer>(m_data().ptr + off, count2, count, first);
         }
         else
@@ -2391,7 +2444,7 @@ public:
         VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
         VX_DETAIL_ASSERT_CONTIG_CONTAINED_RANGE(first, last);
 
-        const size_type count = static_cast<size_type>(std::distance(first, last));
+        const size_type count = static_cast<size_type>(vx::distance(first, last));
         return replace_n<construct_method::from_pointer>(first.ptr(), other.size(), count, other.data());
     }
 
@@ -2401,7 +2454,7 @@ public:
         VX_DETAIL_ASSERT_CONTIG_CONTAINED_RANGE(first, last);
         VX_RET_ERR_IF(!detail::check_offset(other.size(), other_off), err::out_of_range);
 
-        const size_type count = static_cast<size_type>(std::distance(first, last));
+        const size_type count = static_cast<size_type>(vx::distance(first, last));
         count2 = static_cast<size_type>(detail::clamp_suffix_size(other.size(), other_off, count2));
         return replace_n<construct_method::from_pointer>(first.ptr(), count2, count, other.data() + other_off);
     }
@@ -2413,7 +2466,7 @@ public:
         VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
         VX_DETAIL_ASSERT_CONTIG_CONTAINED_RANGE(first, last);
 
-        const size_type count = static_cast<size_type>(std::distance(first, last));
+        const size_type count = static_cast<size_type>(vx::distance(first, last));
         return replace_n<construct_method::from_char_count>(first.ptr(), count2, count, c);
     }
 
@@ -2424,7 +2477,7 @@ public:
         VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
         VX_DETAIL_ASSERT_CONTIG_CONTAINED_RANGE(first, last);
 
-        const size_type count = static_cast<size_type>(std::distance(first, last));
+        const size_type count = static_cast<size_type>(vx::distance(first, last));
         const size_type count2 = static_cast<size_type>(traits_type::length(s));
         return replace_n<construct_method::from_pointer>(first.ptr(), count2, count, s);
     }
@@ -2434,7 +2487,7 @@ public:
         VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
         VX_DETAIL_ASSERT_CONTIG_CONTAINED_RANGE(first, last);
 
-        const size_type count = static_cast<size_type>(std::distance(first, last));
+        const size_type count = static_cast<size_type>(vx::distance(first, last));
         return replace_n<construct_method::from_pointer>(first.ptr(), count2, count, s);
     }
 
@@ -2445,7 +2498,7 @@ public:
         VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
         VX_DETAIL_ASSERT_CONTIG_CONTAINED_RANGE(first, last);
 
-        const size_type count = static_cast<size_type>(std::distance(first, last));
+        const size_type count = static_cast<size_type>(vx::distance(first, last));
         const size_type count2 = static_cast<size_type>(init.size());
         return replace_n<construct_method::from_pointer>(first.ptr(), count2, count, init.begin());
     }
@@ -2459,16 +2512,16 @@ public:
         VX_DETAIL_ASSERT_CONTIG_CONTAINED_RANGE(first, last);
         VX_DETAIL_ASSERT_VALID_ITER_RANGE(first2, last2);
 
-        const size_type count = static_cast<size_type>(std::distance(first, last));
+        const size_type count = static_cast<size_type>(vx::distance(first, last));
 
         if constexpr (vx::detail::is_forward_pointer_iterator_of<IT, T>::value)
         {
-            const size_type count2 = static_cast<size_type>(std::distance(first2, last2));
+            const size_type count2 = static_cast<size_type>(vx::distance(first2, last2));
             return replace_n<construct_method::from_pointer>(first.ptr(), count2, count, first2.ptr());
         }
         else if constexpr (is_pointer_to<IT, T>::value)
         {
-            const size_type count2 = static_cast<size_type>(std::distance(first2, last2));
+            const size_type count2 = static_cast<size_type>(vx::distance(first2, last2));
             return replace_n<construct_method::from_pointer>(first.ptr(), count2, count, first2);
         }
         else
@@ -2486,7 +2539,7 @@ public:
         VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
         VX_DETAIL_ASSERT_CONTIG_CONTAINED_RANGE(first, last);
 
-        const size_type count = static_cast<size_type>(std::distance(first, last));
+        const size_type count = static_cast<size_type>(vx::distance(first, last));
         const size_type count2 = static_cast<size_type>(other.size());
         return replace_n<construct_method::from_pointer>(first.ptr(), count2, count, other.data());
     }
@@ -2498,7 +2551,7 @@ public:
         VX_DETAIL_ASSERT_CONTIG_CONTAINED_RANGE(first, last);
         VX_RET_ERR_IF(!detail::check_offset(other.size(), other_off), err::out_of_range);
 
-        const size_type count = static_cast<size_type>(std::distance(first, last));
+        const size_type count = static_cast<size_type>(vx::distance(first, last));
         count2 = static_cast<size_type>(detail::clamp_suffix_size(other.size(), other_off, count2));
         return replace_n<construct_method::from_pointer>(first.ptr(), count2, count, other.data() + other_off);
     }
@@ -2977,7 +3030,7 @@ public:
     // Pointer-like iterators go through the pointer path (alias rules
     // apply). Any other iterator kind is copied element-wise directly into
     // the destination: no temporary string, no hidden allocation.
-    // Requires iterators for which std::distance does not consume the range.
+    // Requires iterators for which vx::distance does not consume the range.
     //=====================================================================
 
     template <typename IT, VX_REQUIRES(traits::is_iterator<IT>::value)>
@@ -2985,7 +3038,7 @@ public:
     {
         static_assert(traits::is_forward_iterator<IT>::value, "the range is measured first, so it must be multi-pass");
         VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
-        const size_type count = static_cast<size_type>(std::distance(first, last));
+        const size_type count = static_cast<size_type>(vx::distance(first, last));
 
         if constexpr (vx::detail::is_forward_pointer_iterator_of<IT, T>::value)
         {
@@ -3008,7 +3061,7 @@ public:
     {
         static_assert(traits::is_forward_iterator<IT>::value, "the range is measured first, so it must be multi-pass");
         VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
-        const size_type count = static_cast<size_type>(std::distance(first, last));
+        const size_type count = static_cast<size_type>(vx::distance(first, last));
 
         if constexpr (vx::detail::is_forward_pointer_iterator_of<IT, T>::value)
         {
@@ -3029,7 +3082,7 @@ public:
     {
         static_assert(traits::is_forward_iterator<IT>::value, "the range is measured first, so it must be multi-pass");
         VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
-        const size_type count = static_cast<size_type>(std::distance(first, last));
+        const size_type count = static_cast<size_type>(vx::distance(first, last));
 
         if constexpr (vx::detail::is_forward_pointer_iterator_of<IT, T>::value)
         {
@@ -3159,7 +3212,7 @@ public:
     {
         static_assert(traits::is_forward_iterator<IT>::value, "the range is measured first, so it must be multi-pass");
         VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
-        const size_type count = static_cast<size_type>(std::distance(first, last));
+        const size_type count = static_cast<size_type>(vx::distance(first, last));
 
         if constexpr (vx::detail::is_forward_pointer_iterator_of<IT, T>::value)
         {
@@ -3303,14 +3356,13 @@ public:
 
     void pop_back_assume_nonempty()
     {
-        VX_ASSERT(m_data().size > 0);
+        const size_type size = m_data().size;
+        VX_ASSERT(size > 0);
 
-        auto& ptr = m_data().ptr;
-        auto& size = m_data().size;
-
-        mem::destroy_in_place(ptr + size);
-        --size;
-        traits_type::assign(ptr[size], T());
+        T* const last = m_data().ptr + size;
+        m_data().size = size - 1;
+        mem::destroy_in_place(last);
+        traits_type::assign(*(last - 1), T());
     }
 };
 
@@ -3345,7 +3397,7 @@ template <typename T, typename Traits, typename Allocator>
 basic_string<T, Traits, Allocator> operator+(basic_string<T, Traits, Allocator>&& lhs, basic_string<T, Traits, Allocator>&& rhs)
 {
     lhs += rhs;
-    return std::move(lhs);
+    return vx::move(lhs);
 }
 
 //=========================================================================
@@ -3390,7 +3442,7 @@ template <typename T, typename Traits, typename Allocator>
 basic_string<T, Traits, Allocator> operator+(basic_string<T, Traits, Allocator>&& lhs, const basic_string<T, Traits, Allocator>& rhs)
 {
     lhs += rhs;
-    return std::move(lhs);
+    return vx::move(lhs);
 }
 
 template <typename T, typename Traits, typename Allocator>
@@ -3399,7 +3451,7 @@ basic_string<T, Traits, Allocator> operator+(const basic_string<T, Traits, Alloc
     const typename basic_string<T, Traits, Allocator>::size_type front = 0;
     const auto ok = rhs.insert(front, lhs.data(), lhs.size());
     VX_VERIFY(ok);
-    return std::move(rhs);
+    return vx::move(rhs);
 }
 
 //=========================================================================
@@ -3408,7 +3460,7 @@ template <typename T, typename Traits, typename Allocator>
 basic_string<T, Traits, Allocator> operator+(basic_string<T, Traits, Allocator>&& lhs, const T rhs)
 {
     lhs += rhs;
-    return std::move(lhs);
+    return vx::move(lhs);
 }
 
 template <typename T, typename Traits, typename Allocator>
@@ -3418,7 +3470,7 @@ basic_string<T, Traits, Allocator> operator+(const T lhs, basic_string<T, Traits
     const size_type front = 0;
     const auto ok = rhs.insert(front, size_type{ 1 }, lhs);
     VX_VERIFY(ok);
-    return std::move(rhs);
+    return vx::move(rhs);
 }
 
 //=========================================================================
@@ -3427,7 +3479,7 @@ template <typename T, typename Traits, typename Allocator>
 basic_string<T, Traits, Allocator> operator+(basic_string<T, Traits, Allocator>&& lhs, const T* const rhs)
 {
     lhs += rhs;
-    return std::move(lhs);
+    return vx::move(lhs);
 }
 
 template <typename T, typename Traits, typename Allocator>
@@ -3436,7 +3488,7 @@ basic_string<T, Traits, Allocator> operator+(const T* const lhs, basic_string<T,
     const typename basic_string<T, Traits, Allocator>::size_type front = 0;
     const auto ok = rhs.insert(front, lhs);
     VX_VERIFY(ok);
-    return std::move(rhs);
+    return vx::move(rhs);
 }
 
 //=========================================================================
@@ -3446,7 +3498,7 @@ basic_string<T, Traits, Allocator> operator+(const T* const lhs, basic_string<T,
 template <typename T, typename Traits, typename Allocator>
 bool operator==(const basic_string<T, Traits, Allocator>& lhs, const basic_string<T, Traits, Allocator>& rhs) noexcept
 {
-    return lhs.compare(rhs) == 0;
+    return lhs.size() == rhs.size() && lhs.compare(rhs) == 0;
 }
 
 template <typename T, typename Traits, typename Allocator>
@@ -3464,7 +3516,7 @@ bool operator==(const T* const lhs, const basic_string<T, Traits, Allocator>& rh
 template <typename T, typename Traits, typename Allocator>
 bool operator!=(const basic_string<T, Traits, Allocator>& lhs, const basic_string<T, Traits, Allocator>& rhs) noexcept
 {
-    return lhs.compare(rhs) != 0;
+    return lhs.size() != rhs.size() || lhs.compare(rhs) != 0;
 }
 
 template <typename T, typename Traits, typename Allocator>

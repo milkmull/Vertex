@@ -514,6 +514,25 @@ constexpr int compare(const C* a, const size_type a_size, const C* b, const size
 {
     const size_type n = a_size < b_size ? a_size : b_size;
 
+#if VX_HAVE_IS_CONSTANT_EVALUATED
+
+    // one byte types order as unsigned bytes, which is exactly a memory compare
+    if constexpr (sizeof(C) == 1)
+    {
+        if (!VX_IS_CONSTANT_EVALUATED())
+        {
+            const int r = mem::compare(a, b, n);
+            if (r != 0)
+            {
+                return r < 0 ? -1 : 1;
+            }
+
+            return (a_size < b_size) ? -1 : (a_size > b_size);
+        }
+    }
+
+#endif
+
     for (size_type i = 0; i < n; ++i)
     {
         if (a[i] != b[i])

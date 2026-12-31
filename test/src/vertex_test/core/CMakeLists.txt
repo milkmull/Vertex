@@ -50,8 +50,11 @@
 #vx_add_test(test_core_duration "core" "${CMAKE_CURRENT_SOURCE_DIR}/duration.cpp")
 #vx_add_test(test_core_time_point "core" "${CMAKE_CURRENT_SOURCE_DIR}/time_point.cpp")
 
+# Profiles
+vx_add_test(test_core_profile_vector "core" "${CMAKE_CURRENT_SOURCE_DIR}/profile_vector.cpp")
+vx_add_test(test_core_profile_string "core" "${CMAKE_CURRENT_SOURCE_DIR}/profile_string.cpp")
+
 # Containers
-#vx_add_test(test_core_profile_vector "core" "${CMAKE_CURRENT_SOURCE_DIR}/profile_vector.cpp")
 #vx_add_test(test_core_array "core" "${CMAKE_CURRENT_SOURCE_DIR}/array.cpp")
 #vx_add_test(test_core_bitset "core" "${CMAKE_CURRENT_SOURCE_DIR}/bitset.cpp")
 #vx_add_test(test_core_span "core" "${CMAKE_CURRENT_SOURCE_DIR}/span.cpp")

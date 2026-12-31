@@ -1,6 +1,7 @@
 #pragma once
 
 #include "vertex/config/attributes.hpp"
+#include "vertex/config/os.hpp"
 #include "vertex/core/error/assert.hpp"
 #include "vertex/core/bit.hpp"
 #include "vertex/core/memory.hpp"
@@ -87,8 +88,17 @@ public:
     }
 };
 
+// Off on Windows: growing vx::string with realloc measured slower there than
+// allocate, copy, free (MSVC, profile_string.cpp). It was not slower on Linux and
+// gave smaller code. Other systems have not been measured, so re-run the
+// profiles before relying on it. reallocate() itself works everywhere.
 template <typename T>
-struct allocator_can_reallocate<default_allocator<T>> : traits::true_type
+struct allocator_can_reallocate<default_allocator<T>> :
+#if defined(VX_OS_WINDOWS)
+    traits::false_type
+#else
+    traits::true_type
+#endif
 {};
 
 template <typename T, typename U>
