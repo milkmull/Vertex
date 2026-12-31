@@ -13,4 +13,6 @@ target_sources(Vertex PRIVATE
     growth_policy.hpp
     vector.hpp
     static_vector.hpp
+    list.hpp
+    forward_list.hpp
 )
