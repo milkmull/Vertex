@@ -29,7 +29,7 @@ class basic_cstring_view;
 template <typename T, typename Allocator = mem::default_allocator<T>>
 class basic_string;
 
-template <size_t N, typename T>
+template <typename T, size_t N>
 class basic_static_string;
 
 } // namespace str
@@ -108,8 +108,8 @@ template <typename T>
 struct is_string_like_impl<str::basic_cstring_view<T>> : true_type
 {};
 
-template <size_t N, typename T>
-struct is_string_like_impl<str::basic_static_string<N, T>> : true_type
+template <typename T, size_t N>
+struct is_string_like_impl<str::basic_static_string<T, N>> : true_type
 {};
 
 template <typename T, typename Allocator>
@@ -156,8 +156,8 @@ template <typename T>
 struct is_null_terminated_string_like_impl<str::basic_cstring_view<T>> : true_type
 {};
 
-template <size_t N, typename T>
-struct is_null_terminated_string_like_impl<str::basic_static_string<N, T>> : true_type
+template <typename T, size_t N>
+struct is_null_terminated_string_like_impl<str::basic_static_string<T, N>> : true_type
 {};
 
 template <typename T, typename Allocator>
@@ -200,8 +200,8 @@ template <typename S>
 struct is_mutable_string_like_impl : has_mutable_string_interface<S>
 {};
 
-template <size_t N, typename T>
-struct is_mutable_string_like_impl<str::basic_static_string<N, T>> : true_type
+template <typename T, size_t N>
+struct is_mutable_string_like_impl<str::basic_static_string<T, N>> : true_type
 {};
 
 template <typename T, typename Allocator>

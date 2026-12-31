@@ -19,6 +19,7 @@ target_sources(Vertex PRIVATE
     string_cast.hpp
     transcode.hpp
     string.hpp
+    static_string.hpp
 
     # Configuration
     _config/platform.hpp

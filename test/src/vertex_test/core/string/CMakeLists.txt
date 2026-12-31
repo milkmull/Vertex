@@ -3,6 +3,7 @@
 #--------------------------------------------------------------------
 
 vx_add_test(test_core_string "core/string" string.cpp)
+vx_add_test(test_core_static_string "core/string" static_string.cpp)
 #vx_add_test(test_core_cstring "core/string" cstring.cpp)
 #vx_add_test(test_core_character "core/string" character.cpp)
 #vx_add_test(test_core_char_ranges "core/string" char_ranges.cpp)

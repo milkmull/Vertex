@@ -58,6 +58,10 @@ private:
     struct is_compatible_string<basic_string<T, Allocator2>> : traits::true_type
     {};
 
+    template <size_t N>
+    struct is_compatible_string<basic_static_string<T, N>> : traits::true_type
+    {};
+
     using data_type = vx::detail::dynamic_array_data<T, str::size_type>;
 
     // growth is a single reallocate call: no copy loop, no separate free

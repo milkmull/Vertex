@@ -57,6 +57,7 @@ vx_add_test(test_core_profile_string "core" profile_string.cpp)
 
 # Containers
 vx_add_test(test_core_vector "core" vector.cpp)
+vx_add_test(test_core_static_vector "core" static_vector.cpp)
 #vx_add_test(test_core_array "core" array.cpp)
 #vx_add_test(test_core_bitset "core" bitset.cpp)
 #vx_add_test(test_core_span "core" span.cpp)
