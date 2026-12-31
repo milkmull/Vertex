@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vertex/core/type_traits.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/string/_common/str_common.hpp"
 #include "vertex/core/string/char_traits.hpp"
@@ -31,9 +32,37 @@ constexpr size_type find(const C* s, const size_type n, const size_type off, con
     {
         return npos;
     }
-    for (size_type i = off; i <= n - vn; ++i)
+    if (vn == 0)
     {
-        if (equal<Tr>(s + i, vn, v, vn))
+        return off;
+    }
+
+    const size_type end = n - vn + 1; // one past the last possible start
+
+    for (size_type i = off; i < end; ++i)
+    {
+        if (!Tr::eq(s[i], v[0]))
+        {
+            // Skip ahead to the next possible start. Only for the standard traits:
+            // custom traits may replace eq and still inherit an exact find.
+            if constexpr (traits::is_same<Tr, char_traits<C>>::value)
+            {
+                const C* const next = Tr::find(s + i, end - i, v[0]);
+                if (!next)
+                {
+                    break;
+                }
+
+                i = static_cast<size_type>(next - s);
+            }
+            else
+            {
+                continue;
+            }
+        }
+
+        // check the last character before paying for the full comparison
+        if (Tr::eq(s[i + vn - 1], v[vn - 1]) && equal<Tr>(s + i, vn, v, vn))
         {
             return i;
         }

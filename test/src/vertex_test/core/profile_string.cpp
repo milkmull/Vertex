@@ -111,7 +111,10 @@ S haystack()
     S s;
     s.reserve(4096);
     for (int i = 0; i < 4096 - 8; ++i) { s.push_back('a'); }
-    s.append("abcdefgh");
+    for (const char c : { 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h' })
+    {
+        s.push_back(c);
+    }
     return s;
 }
 
