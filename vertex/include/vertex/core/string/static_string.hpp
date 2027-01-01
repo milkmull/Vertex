@@ -9,6 +9,7 @@
 #include "vertex/core/error/verify.hpp"
 #include "vertex/core/initializer_list.hpp"
 #include "vertex/core/iterator.hpp"
+#include "vertex/core/memory/to_address.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/string/_common/char_ranges.hpp"
 #include "vertex/core/string/_common/str_common.hpp"
@@ -175,9 +176,9 @@ private:
     {
         VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
 
-        if constexpr (vx::detail::is_forward_pointer_iterator_of<IT, T>::value)
+        if constexpr (traits::is_contiguous_iterator_of<IT, T>::value)
         {
-            return splice(off, removed, first.ptr(), static_cast<size_type>(last.ptr() - first.ptr()));
+            return splice(off, removed, mem::to_address(first), static_cast<size_type>(vx::distance(first, last)));
         }
         else
         {

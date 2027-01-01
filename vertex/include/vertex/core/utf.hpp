@@ -292,40 +292,51 @@ public:
     template <typename IT, VX_REQUIRES(traits::is_iterator<IT>::value)>
     static IT encode(code_point c, IT out, char_type replacement = 0)
     {
-        if (VX_UNLIKELY(!is_valid_codepoint(c)))
-        {
-            // Codepoint is outside valid range
-            *out++ = replacement;
-            return out;
-        }
+        // Every case does only the checks that it needs, and returns on its own. msvc makes
+        // slower code from one is_valid_codepoint for all of them.
 
         // 1-byte characters: 0xxxxxxx (ASCII)
         if (c < 0x00000080)
         {
             *out++ = static_cast<char_type>(c);
+            return out;
         }
+
         // 2-byte characters: 110xxxxx 10xxxxxx
-        else if (c < 0x00000800)
+        if (c < 0x00000800)
         {
             *out++ = static_cast<char_type>((c >> 6) | 0b11000000);
             *out++ = static_cast<char_type>((c & 0b00111111) | 0b10000000);
+            return out;
         }
+
         // 3-byte characters: 1110xxxx 10xxxxxx 10xxxxxx
-        else if (VX_LIKELY(c < 0x00010000))
+        if (c < 0x00010000)
         {
+            if (VX_UNLIKELY((c - 0x0000D800) < 0x00000800))
+            {
+                // surrogate
+                *out++ = replacement;
+                return out;
+            }
+
             *out++ = static_cast<char_type>((c >> 12) | 0b11100000);
             *out++ = static_cast<char_type>(((c >> 6) & 0b00111111) | 0b10000000);
             *out++ = static_cast<char_type>((c & 0b00111111) | 0b10000000);
-        }
-        // 4-byte characters: 11110xxx 10xxxxxx 10xxxxxx 10xxxxxx
-        else // (c <= 0x0010FFFF)
-        {
-            *out++ = static_cast<char_type>((c >> 18) | 0b11110000);
-            *out++ = static_cast<char_type>(((c >> 12) & 0b00111111) | 0b10000000);
-            *out++ = static_cast<char_type>(((c >> 6) & 0b00111111) | 0b10000000);
-            *out++ = static_cast<char_type>((c & 0b00111111) | 0b10000000);
+            return out;
         }
 
+        if (VX_UNLIKELY(c > 0x0010FFFF))
+        {
+            *out++ = replacement;
+            return out;
+        }
+
+        // 4-byte characters: 11110xxx 10xxxxxx 10xxxxxx 10xxxxxx
+        *out++ = static_cast<char_type>((c >> 18) | 0b11110000);
+        *out++ = static_cast<char_type>(((c >> 12) & 0b00111111) | 0b10000000);
+        *out++ = static_cast<char_type>(((c >> 6) & 0b00111111) | 0b10000000);
+        *out++ = static_cast<char_type>((c & 0b00111111) | 0b10000000);
         return out;
     }
 };
@@ -538,24 +549,23 @@ struct utf_traits<char_t, 2> : utf_base_traits<2>
         if (VX_LIKELY(c < 0x00010000))
         {
             // Codepoint is directly convertible, unless it is a surrogate
-            *out++ = VX_LIKELY(is_valid_codepoint(c)) ? static_cast<char_type>(c) : replacement;
-        }
-        else if (VX_UNLIKELY(c > 0x0010FFFF))
-        {
-            *out++ = replacement;
-        }
-        else
-        {
-            // Build surrogate pair
-            c -= 0x00010000;
-            // Not inside of the casts: gcc then does the math in 16 bits, with instructions that
-            // are slow to decode on intel.
-            const code_point w1 = 0x0000D800 | (c >> 10);
-            const code_point w2 = 0x0000DC00 | (c & 0x000003FF);
-            *out++ = static_cast<char_type>(w1);
-            *out++ = static_cast<char_type>(w2);
+            *out++ = (c - 0x0000D800) < 0x00000800 ? replacement : static_cast<char_type>(c);
+            return out;
         }
 
+        if (VX_UNLIKELY(c > 0x0010FFFF))
+        {
+            *out++ = replacement;
+            return out;
+        }
+
+        // Build surrogate pair. Not inside of the casts: gcc then does the math in 16 bits,
+        // with instructions that are slow to decode on intel.
+        c -= 0x00010000;
+        const code_point w1 = 0x0000D800 | (c >> 10);
+        const code_point w2 = 0x0000DC00 | (c & 0x000003FF);
+        *out++ = static_cast<char_type>(w1);
+        *out++ = static_cast<char_type>(w2);
         return out;
     }
 };

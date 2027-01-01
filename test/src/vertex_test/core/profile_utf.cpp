@@ -36,152 +36,152 @@ using u16 = vx::utf::utf_traits<char16_t>;
 // reference
 //=============================================================================
 
-namespace ref {
-
-inline bool is_cont(const char* p, const char* last)
+struct ref
 {
-    return p != last && (static_cast<unsigned char>(*p) & 0xC0) == 0x80;
-}
 
-inline code_point bits(const char* p)
-{
-    return static_cast<unsigned char>(*p) & 0x3Fu;
-}
-
-inline const char* decode(const char* p, const char* last, code_point& c)
-{
-    const code_point b0 = static_cast<unsigned char>(*p++);
-
-    if (b0 < 0x80)
+    static bool is_cont(const char* p, const char* last)
     {
-        c = b0;
+        return p != last && (static_cast<unsigned char>(*p) & 0xC0) == 0x80;
+    }
+
+    static code_point bits(const char* p)
+    {
+        return static_cast<unsigned char>(*p) & 0x3Fu;
+    }
+
+    static const char* decode(const char* p, const char* last, code_point& c)
+    {
+        const code_point b0 = static_cast<unsigned char>(*p++);
+
+        if (b0 < 0x80)
+        {
+            c = b0;
+            return p;
+        }
+
+        c = invalid_code_point;
+
+        if (b0 < 0xC0 || b0 > 0xF7 || !is_cont(p, last))
+        {
+            return p;
+        }
+
+        const code_point b1 = bits(p++);
+
+        if (b0 < 0xE0)
+        {
+            const code_point r = ((b0 & 0x1F) << 6) | b1;
+            c = r >= 0x80 ? r : invalid_code_point;
+            return p;
+        }
+
+        if (!is_cont(p, last))
+        {
+            return p;
+        }
+
+        const code_point b2 = bits(p++);
+
+        if (b0 < 0xF0)
+        {
+            const code_point r = ((b0 & 0x0F) << 12) | (b1 << 6) | b2;
+            c = (r >= 0x800 && (r - 0xD800) >= 0x800) ? r : invalid_code_point;
+            return p;
+        }
+
+        if (!is_cont(p, last))
+        {
+            return p;
+        }
+
+        const code_point b3 = bits(p++);
+        const code_point r = ((b0 & 0x07) << 18) | (b1 << 12) | (b2 << 6) | b3;
+        c = (r - 0x10000) < 0x100000 ? r : invalid_code_point;
         return p;
     }
 
-    c = invalid_code_point;
-
-    if (b0 < 0xC0 || b0 > 0xF7 || !is_cont(p, last))
+    static const char16_t* decode(const char16_t* p, const char16_t* last, code_point& c)
     {
+        const code_point w1 = *p++;
+
+        if ((w1 - 0xD800) >= 0x800)
+        {
+            c = w1;
+            return p;
+        }
+
+        c = invalid_code_point;
+        if (w1 < 0xDC00 && p != last && (*p & 0xFC00) == 0xDC00)
+        {
+            c = (((w1 & 0x3FF) << 10) | (*p++ & 0x3FFu)) + 0x10000;
+        }
         return p;
     }
 
-    const code_point b1 = bits(p++);
-
-    if (b0 < 0xE0)
+    static char* encode(code_point c, char* out, char = 0)
     {
-        const code_point r = ((b0 & 0x1F) << 6) | b1;
-        c = r >= 0x80 ? r : invalid_code_point;
-        return p;
-    }
+        if (c < 0x80)
+        {
+            *out = static_cast<char>(c);
+            return out + 1;
+        }
 
-    if (!is_cont(p, last))
-    {
-        return p;
-    }
+        if (c < 0x800)
+        {
+            out[0] = static_cast<char>(0xC0 | (c >> 6));
+            out[1] = static_cast<char>(0x80 | (c & 0x3F));
+            return out + 2;
+        }
 
-    const code_point b2 = bits(p++);
+        if (c < 0x10000)
+        {
+            if ((c - 0xD800) < 0x800)
+            {
+                *out = '?';
+                return out + 1;
+            }
 
-    if (b0 < 0xF0)
-    {
-        const code_point r = ((b0 & 0x0F) << 12) | (b1 << 6) | b2;
-        c = (r >= 0x800 && (r - 0xD800) >= 0x800) ? r : invalid_code_point;
-        return p;
-    }
+            out[0] = static_cast<char>(0xE0 | (c >> 12));
+            out[1] = static_cast<char>(0x80 | ((c >> 6) & 0x3F));
+            out[2] = static_cast<char>(0x80 | (c & 0x3F));
+            return out + 3;
+        }
 
-    if (!is_cont(p, last))
-    {
-        return p;
-    }
-
-    const code_point b3 = bits(p++);
-    const code_point r = ((b0 & 0x07) << 18) | (b1 << 12) | (b2 << 6) | b3;
-    c = (r - 0x10000) < 0x100000 ? r : invalid_code_point;
-    return p;
-}
-
-inline const char16_t* decode(const char16_t* p, const char16_t* last, code_point& c)
-{
-    const code_point w1 = *p++;
-
-    if ((w1 - 0xD800) >= 0x800)
-    {
-        c = w1;
-        return p;
-    }
-
-    c = invalid_code_point;
-    if (w1 < 0xDC00 && p != last && (*p & 0xFC00) == 0xDC00)
-    {
-        c = (((w1 & 0x3FF) << 10) | (*p++ & 0x3FFu)) + 0x10000;
-    }
-    return p;
-}
-
-inline char* encode(code_point c, char* out)
-{
-    if (c < 0x80)
-    {
-        *out = static_cast<char>(c);
-        return out + 1;
-    }
-
-    if (c < 0x800)
-    {
-        out[0] = static_cast<char>(0xC0 | (c >> 6));
-        out[1] = static_cast<char>(0x80 | (c & 0x3F));
-        return out + 2;
-    }
-
-    if (c < 0x10000)
-    {
-        if ((c - 0xD800) < 0x800)
+        if (c > 0x10FFFF)
         {
             *out = '?';
             return out + 1;
         }
 
-        out[0] = static_cast<char>(0xE0 | (c >> 12));
-        out[1] = static_cast<char>(0x80 | ((c >> 6) & 0x3F));
-        out[2] = static_cast<char>(0x80 | (c & 0x3F));
-        return out + 3;
+        out[0] = static_cast<char>(0xF0 | (c >> 18));
+        out[1] = static_cast<char>(0x80 | ((c >> 12) & 0x3F));
+        out[2] = static_cast<char>(0x80 | ((c >> 6) & 0x3F));
+        out[3] = static_cast<char>(0x80 | (c & 0x3F));
+        return out + 4;
     }
 
-    if (c > 0x10FFFF)
+    static char16_t* encode(code_point c, char16_t* out, char16_t = 0)
     {
-        *out = '?';
-        return out + 1;
+        if (c < 0x10000)
+        {
+            *out = (c - 0xD800) < 0x800 ? u'?' : static_cast<char16_t>(c);
+            return out + 1;
+        }
+
+        if (c > 0x10FFFF)
+        {
+            *out = u'?';
+            return out + 1;
+        }
+
+        c -= 0x10000;
+        const code_point w1 = 0xD800 | (c >> 10);
+        const code_point w2 = 0xDC00 | (c & 0x3FF);
+        out[0] = static_cast<char16_t>(w1);
+        out[1] = static_cast<char16_t>(w2);
+        return out + 2;
     }
-
-    out[0] = static_cast<char>(0xF0 | (c >> 18));
-    out[1] = static_cast<char>(0x80 | ((c >> 12) & 0x3F));
-    out[2] = static_cast<char>(0x80 | ((c >> 6) & 0x3F));
-    out[3] = static_cast<char>(0x80 | (c & 0x3F));
-    return out + 4;
-}
-
-inline char16_t* encode(code_point c, char16_t* out)
-{
-    if (c < 0x10000)
-    {
-        *out = (c - 0xD800) < 0x800 ? u'?' : static_cast<char16_t>(c);
-        return out + 1;
-    }
-
-    if (c > 0x10FFFF)
-    {
-        *out = u'?';
-        return out + 1;
-    }
-
-    c -= 0x10000;
-    const code_point w1 = 0xD800 | (c >> 10);
-    const code_point w2 = 0xDC00 | (c & 0x3FF);
-    out[0] = static_cast<char16_t>(w1);
-    out[1] = static_cast<char16_t>(w2);
-    return out + 2;
-}
-
-} // namespace ref
+};
 
 //=============================================================================
 // text
@@ -279,10 +279,11 @@ text make_broken()
 //=============================================================================
 
 // Every loop is its own function. Otherwise they all end up in a few big ones, and a change
-// in one case changes what the compiler still inlines in the others.
+// in one case changes what the compiler still inlines in the others. They call T directly
+// and not through a lambda: msvc inlines utf8 decode into the first but not into the second.
 
-template <typename S, typename Fn>
-VX_NO_INLINE uint64_t decode_all(const S& s, Fn fn)
+template <typename T, typename S>
+VX_NO_INLINE uint64_t decode_all(const S& s)
 {
     const auto* p = s.data();
     const auto* const last = p + s.size();
@@ -291,15 +292,15 @@ VX_NO_INLINE uint64_t decode_all(const S& s, Fn fn)
     while (p != last)
     {
         code_point c;
-        p = fn(p, last, c);
+        p = T::decode(p, last, c);
         sum += c;
     }
 
     return sum;
 }
 
-template <typename C, typename Fn>
-VX_NO_INLINE size_t encode_all(const std::vector<code_point>& points, std::vector<C>& buffer, Fn fn)
+template <typename T, typename C>
+VX_NO_INLINE size_t encode_all(const std::vector<code_point>& points, std::vector<C>& buffer)
 {
     // Half a page away from the input. If both are at the same offset in a page and advance
     // at the same speed, the cpu mistakes every load for the store before it (4K aliasing).
@@ -309,7 +310,7 @@ VX_NO_INLINE size_t encode_all(const std::vector<code_point>& points, std::vecto
     C* out = begin;
     for (const code_point c : points)
     {
-        out = fn(c, out);
+        out = T::encode(c, out, C('?'));
     }
 
     do_not_optimize(buffer);
@@ -323,28 +324,20 @@ void profile(vx::test::profiler& prof, const text& t)
     static std::vector<char16_t> b16(CHARS_MIXED * 2 + 4096);
 
     prof.compare("utf8 decode, " + t.name, n, "ref", [&](size_t)
-        { return decode_all(t.s8, [](const char* p, const char* l, code_point& c)
-              { return ref::decode(p, l, c); }); }, "vx", [&](size_t)
-        { return decode_all(t.s8, [](const char* p, const char* l, code_point& c)
-              { return u8::decode(p, l, c); }); });
+        { return decode_all<ref>(t.s8); }, "vx", [&](size_t)
+        { return decode_all<u8>(t.s8); });
 
     prof.compare("utf8 encode, " + t.name, n, "ref", [&](size_t)
-        { return encode_all(t.points, b8, [](code_point c, char* out)
-              { return ref::encode(c, out); }); }, "vx", [&](size_t)
-        { return encode_all(t.points, b8, [](code_point c, char* out)
-              { return u8::encode(c, out, '?'); }); });
+        { return encode_all<ref>(t.points, b8); }, "vx", [&](size_t)
+        { return encode_all<u8>(t.points, b8); });
 
     prof.compare("utf16 decode, " + t.name, n, "ref", [&](size_t)
-        { return decode_all(t.s16, [](const char16_t* p, const char16_t* l, code_point& c)
-              { return ref::decode(p, l, c); }); }, "vx", [&](size_t)
-        { return decode_all(t.s16, [](const char16_t* p, const char16_t* l, code_point& c)
-              { return u16::decode(p, l, c); }); });
+        { return decode_all<ref>(t.s16); }, "vx", [&](size_t)
+        { return decode_all<u16>(t.s16); });
 
     prof.compare("utf16 encode, " + t.name, n, "ref", [&](size_t)
-        { return encode_all(t.points, b16, [](code_point c, char16_t* out)
-              { return ref::encode(c, out); }); }, "vx", [&](size_t)
-        { return encode_all(t.points, b16, [](code_point c, char16_t* out)
-              { return u16::encode(c, out, u'?'); }); });
+        { return encode_all<ref>(t.points, b16); }, "vx", [&](size_t)
+        { return encode_all<u16>(t.points, b16); });
 }
 
 } // namespace

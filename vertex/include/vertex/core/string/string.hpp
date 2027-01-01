@@ -13,6 +13,7 @@
 #include "vertex/core/limits.hpp"
 #include "vertex/core/memory/allocator_traits.hpp"
 #include "vertex/core/memory/default_allocator.hpp"
+#include "vertex/core/memory/to_address.hpp"
 #include "vertex/core/string/_common/str_bounds.hpp"
 #include "vertex/core/string/_common/char_ranges.hpp"
 #include "vertex/core/string/_common/str_common.hpp"
@@ -26,8 +27,6 @@
 #include "vertex/core/traits/is_pointer.hpp"
 #include "vertex/core/traits/is_trivially_copyable.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
-#include "vertex/core/traits/remove_cv.hpp"
-#include "vertex/core/traits/remove_pointer.hpp"
 #include "vertex/core/traits/string_traits.hpp"
 #include "vertex/core/utility.hpp"
 
@@ -67,13 +66,6 @@ private:
     // growth is a single reallocate call: no copy loop, no separate free
     static constexpr bool use_reallocate =
         traits::is_trivially_copyable<T>::value && mem::allocator_can_reallocate<Allocator>::value;
-
-    template <typename IT, typename U>
-    struct is_pointer_to
-    {
-        static constexpr bool value = traits::is_pointer<IT>::value &&
-            traits::is_same<typename traits::remove_cv<typename traits::remove_pointer<IT>::type>::type, U>::value;
-    };
 
 public:
 
@@ -266,13 +258,9 @@ private:
     template <typename IT>
     success construct_from_range(IT first, IT last)
     {
-        if constexpr (vx::detail::is_forward_pointer_iterator_of<IT, T>::value)
+        if constexpr (traits::is_contiguous_iterator_of<IT, T>::value)
         {
-            return construct_n<construct_method::from_pointer>(static_cast<size_type>(vx::distance(first, last)), first.ptr());
-        }
-        else if constexpr (is_pointer_to<IT, T>::value)
-        {
-            return construct_n<construct_method::from_pointer>(static_cast<size_type>(vx::distance(first, last)), first);
+            return construct_n<construct_method::from_pointer>(static_cast<size_type>(vx::distance(first, last)), mem::to_address(first));
         }
         else if constexpr (traits::is_forward_iterator<IT>::value)
         {
@@ -962,15 +950,10 @@ public:
     {
         VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
 
-        if constexpr (vx::detail::is_forward_pointer_iterator_of<IT, T>::value)
+        if constexpr (traits::is_contiguous_iterator_of<IT, T>::value)
         {
             const size_type count = static_cast<size_type>(vx::distance(first, last));
-            return assign_from<construct_method::from_pointer>(count, first.ptr());
-        }
-        else if constexpr (is_pointer_to<IT, T>::value)
-        {
-            const size_type count = static_cast<size_type>(vx::distance(first, last));
-            return assign_from<construct_method::from_pointer>(count, first);
+            return assign_from<construct_method::from_pointer>(count, mem::to_address(first));
         }
         else
         {
@@ -1380,15 +1363,10 @@ public:
     {
         VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
 
-        if constexpr (vx::detail::is_forward_pointer_iterator_of<IT, T>::value)
+        if constexpr (traits::is_contiguous_iterator_of<IT, T>::value)
         {
             const size_type count = static_cast<size_type>(vx::distance(first, last));
-            return append_n<op_growth_policy, construct_method::from_pointer>(count, first.ptr());
-        }
-        else if constexpr (is_pointer_to<IT, T>::value)
-        {
-            const size_type count = static_cast<size_type>(vx::distance(first, last));
-            return append_n<op_growth_policy, construct_method::from_pointer>(count, first);
+            return append_n<op_growth_policy, construct_method::from_pointer>(count, mem::to_address(first));
         }
         else
         {
@@ -1710,15 +1688,10 @@ public:
     {
         VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
 
-        if constexpr (vx::detail::is_forward_pointer_iterator_of<IT, T>::value)
+        if constexpr (traits::is_contiguous_iterator_of<IT, T>::value)
         {
             const size_type count = static_cast<size_type>(vx::distance(first, last));
-            return insert_checked<op_growth_policy, construct_method::from_pointer>(off, count, first.ptr());
-        }
-        else if constexpr (is_pointer_to<IT, T>::value)
-        {
-            const size_type count = static_cast<size_type>(vx::distance(first, last));
-            return insert_checked<op_growth_policy, construct_method::from_pointer>(off, count, first);
+            return insert_checked<op_growth_policy, construct_method::from_pointer>(off, count, mem::to_address(first));
         }
         else
         {
@@ -1834,15 +1807,10 @@ public:
     {
         VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
 
-        if constexpr (vx::detail::is_forward_pointer_iterator_of<IT, T>::value)
+        if constexpr (traits::is_contiguous_iterator_of<IT, T>::value)
         {
             const size_type count = static_cast<size_type>(vx::distance(first, last));
-            return insert_unchecked<op_growth_policy, construct_method::from_pointer>(pos, count, first.ptr());
-        }
-        else if constexpr (is_pointer_to<IT, T>::value)
-        {
-            const size_type count = static_cast<size_type>(vx::distance(first, last));
-            return insert_unchecked<op_growth_policy, construct_method::from_pointer>(pos, count, first);
+            return insert_unchecked<op_growth_policy, construct_method::from_pointer>(pos, count, mem::to_address(first));
         }
         else
         {
@@ -2419,15 +2387,10 @@ public:
         VX_RET_ERR_IF(!detail::check_offset(size(), off), err::out_of_range);
         count = static_cast<size_type>(detail::clamp_suffix_size(size(), off, count));
 
-        if constexpr (vx::detail::is_forward_pointer_iterator_of<IT, T>::value)
+        if constexpr (traits::is_contiguous_iterator_of<IT, T>::value)
         {
             const size_type count2 = static_cast<size_type>(vx::distance(first, last));
-            return replace_n<construct_method::from_pointer>(m_data().ptr + off, count2, count, first.ptr());
-        }
-        else if constexpr (is_pointer_to<IT, T>::value)
-        {
-            const size_type count2 = static_cast<size_type>(vx::distance(first, last));
-            return replace_n<construct_method::from_pointer>(m_data().ptr + off, count2, count, first);
+            return replace_n<construct_method::from_pointer>(m_data().ptr + off, count2, count, mem::to_address(first));
         }
         else
         {
@@ -2560,15 +2523,10 @@ public:
 
         const size_type count = static_cast<size_type>(vx::distance(first, last));
 
-        if constexpr (vx::detail::is_forward_pointer_iterator_of<IT, T>::value)
+        if constexpr (traits::is_contiguous_iterator_of<IT, T>::value)
         {
             const size_type count2 = static_cast<size_type>(vx::distance(first2, last2));
-            return replace_n<construct_method::from_pointer>(first.ptr(), count2, count, first2.ptr());
-        }
-        else if constexpr (is_pointer_to<IT, T>::value)
-        {
-            const size_type count2 = static_cast<size_type>(vx::distance(first2, last2));
-            return replace_n<construct_method::from_pointer>(first.ptr(), count2, count, first2);
+            return replace_n<construct_method::from_pointer>(first.ptr(), count2, count, mem::to_address(first2));
         }
         else
         {
@@ -3086,15 +3044,10 @@ public:
         VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
         const size_type count = static_cast<size_type>(vx::distance(first, last));
 
-        if constexpr (vx::detail::is_forward_pointer_iterator_of<IT, T>::value)
+        if constexpr (traits::is_contiguous_iterator_of<IT, T>::value)
         {
-            VX_DETAIL_ASSERT_CONTIG_NOT_SELF_RANGE(first.ptr(), first.ptr() + count);
-            return assign_from_assume_no_alias<construct_method::from_pointer>(count, first.ptr());
-        }
-        else if constexpr (is_pointer_to<IT, T>::value)
-        {
-            VX_DETAIL_ASSERT_CONTIG_NOT_SELF_RANGE(first, first + count);
-            return assign_from_assume_no_alias<construct_method::from_pointer>(count, first);
+            VX_DETAIL_ASSERT_CONTIG_NOT_SELF_RANGE(mem::to_address(first), mem::to_address(first) + count);
+            return assign_from_assume_no_alias<construct_method::from_pointer>(count, mem::to_address(first));
         }
         else
         {
@@ -3109,13 +3062,9 @@ public:
         VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
         const size_type count = static_cast<size_type>(vx::distance(first, last));
 
-        if constexpr (vx::detail::is_forward_pointer_iterator_of<IT, T>::value)
+        if constexpr (traits::is_contiguous_iterator_of<IT, T>::value)
         {
-            assign_from_assume_capacity<construct_method::from_pointer>(count, first.ptr());
-        }
-        else if constexpr (is_pointer_to<IT, T>::value)
-        {
-            assign_from_assume_capacity<construct_method::from_pointer>(count, first);
+            assign_from_assume_capacity<construct_method::from_pointer>(count, mem::to_address(first));
         }
         else
         {
@@ -3130,15 +3079,10 @@ public:
         VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
         const size_type count = static_cast<size_type>(vx::distance(first, last));
 
-        if constexpr (vx::detail::is_forward_pointer_iterator_of<IT, T>::value)
+        if constexpr (traits::is_contiguous_iterator_of<IT, T>::value)
         {
-            VX_DETAIL_ASSERT_CONTIG_NOT_SELF_RANGE(first.ptr(), first.ptr() + count);
-            assign_from_assume_capacity_no_alias<construct_method::from_pointer>(count, first.ptr());
-        }
-        else if constexpr (is_pointer_to<IT, T>::value)
-        {
-            VX_DETAIL_ASSERT_CONTIG_NOT_SELF_RANGE(first, first + count);
-            assign_from_assume_capacity_no_alias<construct_method::from_pointer>(count, first);
+            VX_DETAIL_ASSERT_CONTIG_NOT_SELF_RANGE(mem::to_address(first), mem::to_address(first) + count);
+            assign_from_assume_capacity_no_alias<construct_method::from_pointer>(count, mem::to_address(first));
         }
         else
         {
@@ -3260,13 +3204,9 @@ public:
         VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
         const size_type count = static_cast<size_type>(vx::distance(first, last));
 
-        if constexpr (vx::detail::is_forward_pointer_iterator_of<IT, T>::value)
+        if constexpr (traits::is_contiguous_iterator_of<IT, T>::value)
         {
-            append_n_assume_capacity<construct_method::from_pointer>(count, first.ptr());
-        }
-        else if constexpr (is_pointer_to<IT, T>::value)
-        {
-            append_n_assume_capacity<construct_method::from_pointer>(count, first);
+            append_n_assume_capacity<construct_method::from_pointer>(count, mem::to_address(first));
         }
         else
         {

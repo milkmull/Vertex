@@ -1,28 +1,27 @@
 #pragma once
 
+#include "vertex/core/memory/to_address.hpp"
+#include "vertex/core/requires.hpp"
+#include "vertex/core/traits/iterator_traits.hpp"
+
 namespace vx {
 namespace range {
 namespace detail {
 
-// contiguous iterators (raw pointer or .ptr()) -> raw pointer, others unchanged
-template <typename IT>
-constexpr auto unwrap_impl(IT it, int) noexcept -> decltype(it.ptr())
-{
-    return it.ptr();
-}
+// thinking these would fit better as struct specializations
 
-template <typename IT>
-constexpr IT unwrap_impl(IT it, long) noexcept
-{
-    return it;
-}
-
-//=========================================================================
-
-template <typename IT>
+// Contiguous iterators -> raw pointer, others unchanged. Asks the trait and does not
+// look for .ptr(): reverse iterators have one too, but walk the other way.
+template <typename IT, VX_REQUIRES(traits::is_contiguous_iterator<IT>::value)>
 constexpr auto unwrap(IT it) noexcept
 {
-    return unwrap_impl(it, 0);
+    return mem::to_address(it);
+}
+
+template <typename IT, VX_REQUIRES(!traits::is_contiguous_iterator<IT>::value)>
+constexpr IT unwrap(IT it) noexcept
+{
+    return it;
 }
 
 } // namespace detail

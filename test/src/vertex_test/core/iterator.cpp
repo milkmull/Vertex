@@ -18,6 +18,7 @@
     #endif
 #endif
 
+#include "vertex/core/container/_common/pointer_iterator.hpp"
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/traits/range_traits.hpp"
 #include "vertex_test/test.hpp"
@@ -1983,6 +1984,35 @@ VX_TEST_CASE(traits_iterator)
 //=============================================================================
 // is_contiguous_iterator
 //=============================================================================
+
+VX_TEST_CASE(traits_contiguous_iterator_of)
+{
+    using own = vx::detail::pointer_iterator<Trivial, int>;
+    using own_const = vx::detail::pointer_iterator<Trivial, const int>;
+    using own_reverse = vx::detail::reverse_pointer_iterator<own>;
+
+    YES(is_contiguous_iterator_of, int*, int);
+    YES(is_contiguous_iterator_of, const int*, int); // const is ignored
+    YES(is_contiguous_iterator_of, int*, const int);
+    YES(is_contiguous_iterator_of, int* const, int);
+    YES(is_contiguous_iterator_of, own, int);
+    YES(is_contiguous_iterator_of, own_const, int);
+    YES(is_contiguous_iterator_of, const own, int);
+
+    NO(is_contiguous_iterator_of, own_reverse, int);
+    NO(is_contiguous_iterator_of, volatile int*, int);
+    NO(is_contiguous_iterator_of, int*, long); // same size on some targets, still another type
+    NO(is_contiguous_iterator_of, int*, unsigned);
+    NO(is_contiguous_iterator_of, std::list<int>::iterator, int);
+    NO(is_contiguous_iterator_of, void*, void);
+    NO(is_contiguous_iterator_of, int, int);
+
+#if defined(__cpp_lib_concepts)
+    YES(is_contiguous_iterator_of, std::vector<int>::iterator, int);
+    YES(is_contiguous_iterator_of, std::vector<int>::const_iterator, int);
+    NO(is_contiguous_iterator_of, std::vector<bool>::iterator, bool);
+#endif
+}
 
 VX_TEST_CASE(traits_contiguous_iterator)
 {

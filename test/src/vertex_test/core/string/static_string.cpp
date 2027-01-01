@@ -3,6 +3,7 @@
 
 #include "vertex/core/string/static_string.hpp"
 #include "vertex/core/string/string.hpp"
+#include "vertex_test/core/string/range_cases.hpp"
 #include "vertex_test/core/string/test_common.hpp"
 
 namespace vx {
@@ -389,6 +390,13 @@ static void test_search()
 VX_TEST_CASE(static_string_search)
 {
     VX_TEST_FOR_ALL_CHARS(test_search);
+}
+
+//=========================================================================
+
+VX_TEST_CASE(static_string_ranges)
+{
+    check_ranges<str::basic_static_string<char, 64>>();
 }
 
 } // namespace test

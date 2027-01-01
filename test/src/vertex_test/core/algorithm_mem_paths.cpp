@@ -3,6 +3,7 @@
 
 #include "vertex_test/core/mem_call_counter.hpp"
 
+#include <algorithm>
 #include <functional>
 #include <list>
 #include <vector>
@@ -727,6 +728,108 @@ VX_TEST_CASE(test_find_matches_operator_equal)
     VX_SOFT_CHECK(find_matches_operator<char, long long>());
     VX_SOFT_CHECK(find_matches_operator<bool, int>());
     VX_SOFT_CHECK(find_matches_operator<bool, unsigned char>());
+}
+
+//=============================================================================
+// reverse iterators
+//=============================================================================
+
+// They have a ptr() too, but it is one past the element and walks the other way.
+
+struct counted // not trivial, so nothing can be copied as bytes
+{
+    int value;
+
+    counted(int v = 0)
+        : value(v)
+    {}
+
+    counted(const counted& other)
+        : value(other.value)
+    {}
+
+    counted& operator=(const counted& other)
+    {
+        value = other.value;
+        return *this;
+    }
+};
+
+VX_TEST_CASE(test_reverse_iterators_sort)
+{
+    for (size_t n = 0; n < 200; ++n)
+    {
+        vec<int> in(n);
+        unsigned state = 12345u + static_cast<unsigned>(n);
+        for (int& x : in)
+        {
+            state = state * 1664525u + 1013904223u;
+            x = static_cast<int>((state >> 16) % 50);
+        }
+
+        std::vector<int> expected(in.begin(), in.end());
+        std::sort(expected.begin(), expected.end(), std::greater<int>());
+        const auto is_expected = [&](const vec<int>& v)
+        { return std::equal(expected.begin(), expected.end(), v.begin(), v.end()); };
+
+        vec<int> v = in;
+        rng::sort(v.rbegin(), v.rend());
+        VX_CHECK(is_expected(v));
+
+        v = in;
+        rng::stable_sort(v.rbegin(), v.rend());
+        VX_CHECK(is_expected(v));
+
+        v = in;
+        rng::partial_sort(v.rbegin(), v.rend(), v.rend());
+        VX_CHECK(is_expected(v));
+
+        if (n != 0)
+        {
+            const size_t mid = n / 2;
+            v = in;
+            rng::nth_element(v.rbegin(), v.rbegin() + static_cast<ptrdiff_t>(mid), v.rend());
+            VX_CHECK(v[n - 1 - mid] == expected[n - 1 - mid]);
+        }
+
+        v = in;
+        rng::make_heap(v.rbegin(), v.rend());
+        rng::sort_heap(v.rbegin(), v.rend());
+        VX_CHECK(is_expected(v));
+
+        v = in;
+        for (size_t i = 1; i <= n; ++i)
+        {
+            rng::push_heap(v.rbegin(), v.rbegin() + static_cast<ptrdiff_t>(i));
+        }
+        for (size_t i = n; 0 < i; --i)
+        {
+            rng::pop_heap(v.rbegin(), v.rbegin() + static_cast<ptrdiff_t>(i));
+        }
+        VX_CHECK(is_expected(v));
+    }
+}
+
+VX_TEST_CASE(test_reverse_iterators_uninitialized)
+{
+    // counted is trivially destructible, so writing over live objects is fine
+    const counted src[2] = { 7, 8 };
+    vec<counted> v(4);
+
+    rng::copy_uninitialized(v.rbegin() + 1, src, src + 2);
+    VX_CHECK(v[0].value == 0 && v[1].value == 8 && v[2].value == 7 && v[3].value == 0);
+
+    rng::fill_uninitialized(v.rbegin() + 1, v.rbegin() + 3, src[0]);
+    VX_CHECK(v[0].value == 0 && v[1].value == 7 && v[2].value == 7 && v[3].value == 0);
+
+    for (auto it = v.rbegin(); it != v.rend(); ++it)
+    {
+        VX_CHECK(vx::mem::to_address(it) == &*it);
+    }
+
+    // still a plain pointer going forward, also one past the end
+    VX_CHECK(vx::mem::to_address(v.begin()) == v.data());
+    VX_CHECK(vx::mem::to_address(v.end()) == v.data() + 4);
 }
 
 int main(int argc, char** argv)

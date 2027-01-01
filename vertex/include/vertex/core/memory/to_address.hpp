@@ -1,5 +1,11 @@
 #pragma once
 
+#include "vertex/config/language.hpp"
+
+#if VX_CPP_STANDARD >= 20
+    #include <memory> // std::to_address
+#endif
+
 #include "vertex/core/traits/bool_constant.hpp"
 #include "vertex/core/traits/decay.hpp"
 #include "vertex/core/traits/declval.hpp"
@@ -72,7 +78,13 @@ struct address_traits<P, false, true>
 
     static constexpr type get(const P& p) noexcept
     {
+#if defined(__cpp_lib_to_address)
+        // Checked iterators of the standard library assert in operator-> when they are
+        // one past the end. std::to_address knows how to get around that.
+        return std::to_address(p);
+#else
         return next::get(p.operator->());
+#endif
     }
 };
 

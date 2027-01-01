@@ -17,6 +17,7 @@
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/memory.hpp"
 #include "vertex/core/memory/object_lifetime.hpp"
+#include "vertex/core/memory/to_address.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/traits/value_type.hpp"
@@ -173,15 +174,15 @@ private:
     // iterators whose distance can be taken up front and copied from in bulk
     template <typename IT>
     static constexpr bool is_sized_source =
-        detail::is_forward_pointer_iterator_of<IT, T>::value ||
+        traits::is_contiguous_iterator_of<IT, T>::value ||
         (traits::has_value_type_of<IT, T>::value && traits::is_forward_iterator<IT>::value);
 
     template <typename IT>
     static auto unwrap(IT it) noexcept
     {
-        if constexpr (detail::is_forward_pointer_iterator_of<IT, T>::value)
+        if constexpr (traits::is_contiguous_iterator_of<IT, T>::value)
         {
-            return it.ptr();
+            return mem::to_address(it);
         }
         else
         {

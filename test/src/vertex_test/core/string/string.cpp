@@ -2,6 +2,7 @@
 #include <list>
 
 #include "vertex/core/string/string.hpp"
+#include "vertex_test/core/string/range_cases.hpp"
 #include "vertex_test/core/string/test_common.hpp"
 
 namespace vx {
@@ -689,6 +690,13 @@ VX_TEST_CASE(string_release_and_acquire)
 
     string_t<char> empty;
     VX_CHECK(empty.release().ptr == nullptr);
+}
+
+//=========================================================================
+
+VX_TEST_CASE(string_ranges)
+{
+    check_ranges<string_t<char>>();
 }
 
 } // namespace test

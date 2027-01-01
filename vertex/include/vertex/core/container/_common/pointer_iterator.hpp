@@ -3,6 +3,7 @@
 #include <iterator>
 
 #include "vertex/core/memory/addressof.hpp"
+#include "vertex/core/memory/to_address.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/traits/bool_constant.hpp"
 #include "vertex/core/traits/is_convertible.hpp"
@@ -80,20 +81,6 @@ struct is_my_pointer_iterator_impl<pointer_iterator<Owner1, T>, Owner2> : traits
 
 template <typename IT, typename Owner>
 struct is_my_pointer_iterator : is_my_pointer_iterator_impl<VX_TRAITS_STRIP_T(IT), Owner>
-{};
-
-//==============================================================================
-
-template <typename, typename>
-struct is_forward_pointer_iterator_of_impl : traits::false_type
-{};
-
-template <typename Owner, typename T, typename U>
-struct is_forward_pointer_iterator_of_impl<pointer_iterator<Owner, T>, U> : traits::is_same<typename traits::remove_cv<T>::type, U>
-{};
-
-template <typename IT, typename T>
-struct is_forward_pointer_iterator_of : is_forward_pointer_iterator_of_impl<VX_TRAITS_STRIP_T(IT), VX_TRAITS_STRIP_T(T)>
 {};
 
 //==============================================================================
@@ -560,6 +547,18 @@ constexpr bool operator>=(const reverse_pointer_iterator<IT1>& a, const reverse_
 }
 
 } // namespace detail
+
+namespace mem {
+namespace detail {
+
+// ptr() of a reverse iterator is one past the element that it refers to, so its address
+// has to come from operator->.
+template <typename IT>
+struct address_traits<vx::detail::reverse_pointer_iterator<IT>, true, true> : address_traits<vx::detail::reverse_pointer_iterator<IT>, false, true>
+{};
+
+} // namespace detail
+} // namespace mem
 
 namespace traits {
 namespace detail {

@@ -9,6 +9,7 @@
 #include "vertex/core/traits/is_convertible.hpp"
 #include "vertex/core/traits/is_object.hpp"
 #include "vertex/core/traits/is_pointer.hpp"
+#include "vertex/core/traits/is_same.hpp"
 #include "vertex/core/traits/is_volatile.hpp"
 #include "vertex/core/traits/make_void.hpp"
 #include "vertex/core/traits/remove_cv.hpp"
@@ -212,6 +213,29 @@ struct iterators_are_contiguous : bool_constant<is_contiguous_iterator<It1>::val
 
 template <typename It>
 struct iterator_is_volatile : bool_constant<is_volatile<typename remove_reference<iter_reference_t<It>>::type>::value>
+{};
+
+//==============================================================================
+// is contiguous iterator of
+//==============================================================================
+
+namespace detail {
+
+template <typename It, typename T, bool = is_contiguous_iterator<It>::value>
+struct is_contiguous_iterator_of_impl : bool_constant<is_same<typename remove_cv<iter_value_t<It>>::type, typename remove_cv<T>::type>::value && !iterator_is_volatile<It>::value>
+{};
+
+template <typename It, typename T>
+struct is_contiguous_iterator_of_impl<It, T, false> : false_type
+{};
+
+} // namespace detail
+
+// Contiguous iterator over elements that are exactly T, ignoring const. This means
+// that mem::to_address(it) is usable as a const T*, so a range can be passed on as
+// pointer and size. False for volatile elements.
+template <typename It, typename T>
+struct is_contiguous_iterator_of : detail::is_contiguous_iterator_of_impl<typename remove_cv<It>::type, T>
 {};
 
 } // namespace traits

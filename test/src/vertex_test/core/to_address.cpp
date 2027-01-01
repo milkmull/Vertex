@@ -74,6 +74,20 @@ VX_TEST_CASE(test_std_types)
     VX_CHECK(vx::mem::to_address(u) == u.get());
 }
 
+#if defined(__cpp_lib_to_address)
+
+// must not dereference, which checked iterators catch (_ITERATOR_DEBUG_LEVEL, _GLIBCXX_DEBUG)
+VX_TEST_CASE(test_std_end_iterator)
+{
+    std::vector<int> v(3);
+    VX_CHECK(vx::mem::to_address(v.end()) == v.data() + 3);
+
+    std::vector<int> empty;
+    VX_CHECK(vx::mem::to_address(empty.begin()) == vx::mem::to_address(empty.end()));
+}
+
+#endif
+
 int main(int argc, char** argv)
 {
     return VX_RUN_TESTS(argc, argv);
