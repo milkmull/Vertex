@@ -1,20 +1,23 @@
 #pragma once
 
-#include "vertex/core/string/_common/str_bounds.hpp"
 #include "vertex/config/cxx_features.hpp"
 #include "vertex/core/container/_common/pointer_iterator.hpp"
 #include "vertex/core/error/assert.hpp"
 #include "vertex/core/error/error_code.hpp"
 #include "vertex/core/error/expected.hpp"
 #include "vertex/core/error/return_macros.hpp"
+#include "vertex/core/functional/hash.hpp"
 #include "vertex/core/memory.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/string/_common/char_ranges.hpp"
+#include "vertex/core/string/_common/str_bounds.hpp"
 #include "vertex/core/string/_common/str_common.hpp"
 #include "vertex/core/string/_common/str_operators.hpp"
 #include "vertex/core/string/cstring.hpp"
 #include "vertex/core/string/search.hpp"
+#include "vertex/core/string/string_compare.hpp"
 #include "vertex/core/traits/is_character.hpp"
+#include "vertex/core/traits/is_convertible.hpp"
 #include "vertex/core/traits/string_traits.hpp"
 #include "vertex/core/traits/type_identity.hpp"
 #include "vertex/core/types.hpp"
@@ -63,11 +66,7 @@ public:
     constexpr basic_string_view(const basic_string_view&) noexcept = default;
     constexpr basic_string_view& operator=(const basic_string_view&) noexcept = default;
 
-    template <size_type N>
-    constexpr basic_string_view(const value_type (&str)[N]) noexcept
-        : m_data(str), m_size(N - 1)
-    {}
-
+    // Also for arrays. One that takes the size of the array would be wrong for a buffer.
     constexpr basic_string_view(const T* ptr) noexcept
         : m_data(ptr), m_size(str::length(ptr))
     {}
@@ -643,6 +642,49 @@ constexpr bool operator>=(
     return !(lhs < rhs);
 }
 
+//=========================================================================
+// hashing
+//=========================================================================
+
+// compares anything that converts to a view
+template <typename T>
+struct string_equal
+{
+    using is_transparent = void;
+
+    constexpr bool operator()(const basic_string_view<T> a, const basic_string_view<T> b) const noexcept
+    {
+        return str::equal(a.data(), a.size(), b.data(), b.size());
+    }
+};
+
+// The same text has the same hash in every string type. A hash table with this hasher can
+// search for anything that converts to a view, without making a string of it.
+template <typename T>
+struct string_hash
+{
+    using is_avalanching = void;
+    using is_transparent = void;
+    using lookup_type = basic_string_view<T>; // what tables turn the key of a lookup into
+    using default_eq = string_equal<T>;       // what tables use if no eq is given
+
+    hash_t operator()(const basic_string_view<T> s) const noexcept
+    {
+        return hashing::hash_bytes(s.data(), s.size() * sizeof(T));
+    }
+};
+
+namespace detail {
+
+template <typename S, bool = traits::is_string_like<S>::value>
+struct is_hashable_string : traits::false_type
+{};
+
+template <typename S>
+struct is_hashable_string<S, true> : traits::is_convertible<const S&, basic_string_view<typename S::value_type>>
+{};
+
+} // namespace detail
 } // namespace str
 
 //=========================================================================
@@ -654,5 +696,10 @@ using u8string_view = str::basic_string_view<char8_t>;
 #endif // VX_HAVE_STD_CHAR8_T
 using u16string_view = str::basic_string_view<char16_t>;
 using u32string_view = str::basic_string_view<char32_t>;
+
+// every string type
+template <typename S>
+struct hash<S, VX_TRAITS_REQUIRES_TYPE(str::detail::is_hashable_string<S>::value)> : str::string_hash<typename S::value_type>
+{};
 
 } // namespace vx

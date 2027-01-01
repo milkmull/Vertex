@@ -1,6 +1,7 @@
 #pragma once
 
 #include "vertex/core/error/expected.hpp"
+#include "vertex/core/functional/hash.hpp"
 #include "vertex/core/limits.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/traits/is_arithmetic.hpp"
@@ -415,6 +416,21 @@ constexpr int64_t seconds_per_hour = hours(1).as_seconds();
 constexpr int64_t seconds_per_day = seconds_per_hour * 24;
 
 } // namespace time
+//=============================================================================
+// hashing
+//=============================================================================
+
+template <>
+struct hash<time::duration>
+{
+    using is_avalanching = void;
+
+    hash_t operator()(const time::duration& d) const noexcept
+    {
+        return hash<int64_t>()(d.as_nanoseconds());
+    }
+};
+
 } // namespace vx
 
 namespace std {

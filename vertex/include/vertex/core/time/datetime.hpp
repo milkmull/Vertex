@@ -3,6 +3,7 @@
 #include "vertex/core/error/assert.hpp"
 #include "vertex/core/error/error_code.hpp"
 #include "vertex/core/error/expected.hpp"
+#include "vertex/core/functional/hash.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/time/duration.hpp"
 #include "vertex/core/time/time_point.hpp"
@@ -390,6 +391,8 @@ struct datetime : datetime_fields
 
 private:
 
+    friend struct hash<datetime>;
+
     // Seconds from the Unix epoch to this, in utc
     constexpr int64_t utc_seconds() const noexcept
     {
@@ -417,4 +420,20 @@ constexpr const char* month_to_string(month month) noexcept
 }
 
 } // namespace time
+//=============================================================================
+// hashing
+//=============================================================================
+
+// like operator==: the same instant has the same hash, whatever the utc offset is
+template <>
+struct hash<time::datetime>
+{
+    using is_avalanching = void;
+
+    hash_t operator()(const time::datetime& dt) const noexcept
+    {
+        return hashing::hash_values(dt.utc_seconds(), dt.nanosecond);
+    }
+};
+
 } // namespace vx

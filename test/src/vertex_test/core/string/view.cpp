@@ -37,6 +37,11 @@ static void test_construct_and_access()
     VX_CHECK(view(nulls.data()).size() == 1);
     VX_CHECK(view(nullptr, 0).empty());
 
+    // an array is text up to the terminator, the space after it does not count
+    const C buffer[8] = { C('a'), C('b') };
+    VX_CHECK(view(buffer).size() == 2 && view(buffer) == view(buffer, 2));
+    VX_CHECK(str::basic_cstring_view<C>(buffer).size() == 2);
+
     view copy(v);
     VX_CHECK(copy.data() == v.data() && copy.size() == 3);
     copy = empty;

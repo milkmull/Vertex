@@ -629,6 +629,69 @@ VX_TEST_CASE(mem_construct_in_place)
     }
 }
 
+struct pinned
+{
+    int value;
+    explicit pinned(const int v) : value(v)
+    {}
+    pinned(const pinned&) = delete;
+    pinned& operator=(const pinned&) = delete;
+};
+
+struct pinned_pair
+{
+    const int key;
+    pinned value;
+};
+
+VX_TEST_CASE(mem_construct_in_place_with)
+{
+    VX_SECTION("nothing is copied or moved");
+    {
+        alignas(tracked) unsigned char storage[sizeof(tracked)];
+        tracked* const p = reinterpret_cast<tracked*>(storage);
+
+        g_counts.reset();
+        mem::construct_in_place_with(p, [] { return tracked(3); });
+        VX_CHECK(p->value == 3);
+        VX_CHECK(g_counts.ctor == 1 && g_counts.copy == 0 && g_counts.move == 0 && g_counts.dtor == 0);
+        mem::destroy_in_place(p);
+        VX_CHECK(g_counts.dtor == 1);
+    }
+
+    VX_SECTION("aggregate with a member that can't be moved");
+    {
+        alignas(pinned_pair) unsigned char storage[sizeof(pinned_pair)];
+        pinned_pair* const p = reinterpret_cast<pinned_pair*>(storage);
+
+        mem::construct_in_place_with(p, [] { return pinned_pair{ 1, mem::make_value<pinned>(2) }; });
+        VX_CHECK(p->key == 1 && p->value.value == 2);
+        mem::destroy_in_place(p);
+    }
+
+    VX_SECTION("the function object is called once, with its value category");
+    {
+        struct maker
+        {
+            int operator()() &
+            {
+                return 1;
+            }
+            int operator()() &&
+            {
+                return 2;
+            }
+        };
+
+        int value = 0;
+        maker m;
+        mem::construct_in_place_with(&value, m);
+        VX_CHECK(value == 1);
+        mem::construct_in_place_with(&value, maker());
+        VX_CHECK(value == 2);
+    }
+}
+
 int main(int argc, char** argv)
 {
     return VX_RUN_TESTS(argc, argv);

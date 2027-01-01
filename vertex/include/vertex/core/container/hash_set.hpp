@@ -3,7 +3,6 @@
 #include "vertex/core/container/_hash/flat_hash_table.hpp"
 #include "vertex/core/container/_hash/hash_table_base.hpp"
 #include "vertex/core/container/_hash/node_hash_table.hpp"
-#include "vertex/core/functional/functional.hpp"
 #include "vertex/core/memory/default_allocator.hpp"
 
 namespace vx {
@@ -30,7 +29,7 @@ public:
 template <
     typename K,
     typename Hash = hash<K>,
-    typename Eq = equal_to<K>,
+    typename Eq = typename detail::select_eq<K, Hash>::type,
     typename Allocator = mem::default_allocator<K>,
     typename Options = flat_hash_options>
 using flat_set = basic_hash_set<detail::flat_hash_table<detail::set_slot<K>, Hash, Eq, Allocator, Options>, Hash, Eq, Allocator>;
@@ -39,7 +38,7 @@ using flat_set = basic_hash_set<detail::flat_hash_table<detail::set_slot<K>, Has
 template <
     typename K,
     typename Hash = hash<K>,
-    typename Eq = equal_to<K>,
+    typename Eq = typename detail::select_eq<K, Hash>::type,
     typename Allocator = mem::default_allocator<K>,
     typename Options = node_hash_options>
 using node_set = basic_hash_set<detail::node_hash_table<detail::set_slot<K>, Hash, Eq, Allocator, Options>, Hash, Eq, Allocator>;
@@ -47,7 +46,7 @@ using node_set = basic_hash_set<detail::node_hash_table<detail::set_slot<K>, Has
 template <
     typename K,
     typename Hash = hash<K>,
-    typename Eq = equal_to<K>,
+    typename Eq = typename detail::select_eq<K, Hash>::type,
     typename Allocator = mem::default_allocator<K>,
     typename Options = flat_hash_options>
 using hash_set = flat_set<K, Hash, Eq, Allocator, Options>;

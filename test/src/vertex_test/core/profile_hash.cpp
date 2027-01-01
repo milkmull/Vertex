@@ -4,8 +4,8 @@
 // A sample is one pass over all elements, so times are for n operations. A call of the
 // profiler per element would cost more than some of the operations.
 //
-// "std" hashes integers with std::hash: the identity with GCC and Clang, FNV-1a with MSVC.
-// "std+hash" uses vx::hash, so the difference to vx is only the table.
+// "std" uses std::hash: for integers the identity with GCC and Clang, FNV-1a with MSVC.
+// "std+hash" uses the hash of vx, so the difference to vx is only the table.
 
 #include <cstddef>
 #include <cstdint>
@@ -23,11 +23,14 @@ namespace {
 
 using vx::test::do_not_optimize;
 
-struct std_string_hash
+// what vx::hash does for the strings of vx
+struct bytes_hash
 {
+    using is_avalanching = void;
+
     size_t operator()(const std::string& s) const noexcept
     {
-        return std::hash<std::string>()(s);
+        return vx::hashing::hash_bytes(s.data(), s.size());
     }
 };
 
@@ -171,9 +174,10 @@ int main()
         const auto names = to_strings(keys);
         const auto missing_names = to_strings(missing);
         profile_set<std::unordered_set<std::string>>(prof, "std", "string", names, missing_names);
-        profile_set<vx::flat_set<std::string, std_string_hash>>(prof, "flat", "string", names, missing_names);
-        profile_set<vx::node_set<std::string, std_string_hash>>(prof, "node", "string", names, missing_names);
-        profile_set<vx::node_set<std::string, std_string_hash, eq, alloc, cached>>(prof, "node cached", "string", names, missing_names);
+        profile_set<std::unordered_set<std::string, bytes_hash>>(prof, "std+hash", "string", names, missing_names);
+        profile_set<vx::flat_set<std::string, bytes_hash>>(prof, "flat", "string", names, missing_names);
+        profile_set<vx::node_set<std::string, bytes_hash>>(prof, "node", "string", names, missing_names);
+        profile_set<vx::node_set<std::string, bytes_hash, eq, alloc, cached>>(prof, "node cached", "string", names, missing_names);
     }
 
     prof.summary();

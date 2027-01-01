@@ -6,6 +6,7 @@
 #include "vertex/core/error/error_code.hpp"
 #include "vertex/core/error/expected.hpp"
 #include "vertex/core/error/return_macros.hpp"
+#include "vertex/core/functional/hash.hpp"
 #include "vertex/core/limits.hpp"
 #include "vertex/core/memory.hpp"
 #include "vertex/core/requires.hpp"
@@ -625,5 +626,28 @@ constexpr bitset<N> operator^(const bitset<N>& lhs, const bitset<N>& rhs) noexce
     res ^= rhs;
     return res;
 }
+
+//=========================================================================
+// hashing
+//=========================================================================
+
+template <size_t N>
+struct hash<bitset<N>>
+{
+    using is_avalanching = void;
+
+    hash_t operator()(const bitset<N>& b) const noexcept
+    {
+        // the padding bits are always 0
+        if constexpr (bitset<N>::word_count == 0)
+        {
+            return hash<typename bitset<N>::word_type>()(*b.data());
+        }
+        else
+        {
+            return hashing::hash_bytes(b.data(), sizeof(b));
+        }
+    }
+};
 
 } // namespace vx

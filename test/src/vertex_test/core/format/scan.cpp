@@ -1376,6 +1376,36 @@ VX_TEST_CASE(scan_regression_huge_sizes)
     t.fails("   42", "{:2147483647}", se_end);
 }
 
+// text in an array ends at the terminator, not at the end of the array
+VX_TEST_CASE(scan_regression_array_text)
+{
+    const char in[16] = "1-2";
+    const char f[16] = "{}-{}";
+    const wchar_t wide_in[16] = L"1-2";
+    const char full[3] = { '1', '-', '2' }; // no terminator
+    int a = 0;
+    int b = 0;
+
+    const auto scanned_12 = [&](fmt::scan_result r) {
+        const bool ok = r.err == se_none && r.count == 3 && a == 1 && b == 2;
+        a = b = 0;
+        return ok;
+    };
+    EXPECT(scanned_12(fmt::scan_string(in, "{}-{}", a, b)));
+    EXPECT(scanned_12(fmt::scan_string("1-2", f, a, b)));
+    EXPECT(scanned_12(fmt::scan_string(in, f, a, b)));
+    EXPECT(scanned_12(fmt::scan_string(wide_in, L"{}-{}", a, b)));
+    EXPECT(scanned_12(fmt::scan_string(full, "{}-{}", a, b)));
+
+    const char word[16] = "word";
+    string_view s;
+    EXPECT(fmt::scan_simple(word, s).err == se_none && s == "word");
+    EXPECT(fmt::scan_simple(string_view("a\0b", 3), s).err == se_none && s.size() == 3);
+
+    const char empty[4] = {};
+    EXPECT(fmt::scan_simple(empty, a).err == se_end);
+}
+
 int main(int argc, char** argv)
 {
     return VX_RUN_TESTS(argc, argv);

@@ -1,6 +1,9 @@
 #pragma once
 
+#include "vertex/config/attributes.hpp"
+#include "vertex/core/error/error_code.hpp"
 #include "vertex/core/float/float_bits.hpp"
+#include "vertex/core/memory.hpp"
 #include "vertex/core/traits/bool_constant.hpp"
 #include "vertex/core/traits/declval.hpp"
 #include "vertex/core/traits/is_enum.hpp"
@@ -113,6 +116,68 @@ inline hash_t finalize(hash_t h) noexcept
 }
 
 //=========================================================================
+// bytes
+//=========================================================================
+
+namespace detail {
+
+template <typename Word>
+uint64_t load_bytes(const unsigned char* p) noexcept
+{
+    Word w;
+    mem::copy(&w, p, sizeof(w));
+    return w;
+}
+
+} // namespace detail
+
+// Hashes a block of memory, 8 bytes at a time (MurmurHash2 steps, with the finalizer of
+// MurmurHash3). Only for values without padding that are equal if all of their bytes are.
+// The result depends on the endianness and on the size of hash_t, so don't store it. Not
+// inlined: everything that has a length shares it.
+VX_NO_INLINE inline hash_t hash_bytes(const void* data, size_t size) noexcept
+{
+    constexpr uint64_t factor = 0xc6a4a7935bd1e995ull;
+
+    const unsigned char* p = static_cast<const unsigned char*>(data);
+    uint64_t h = size * factor;
+    const auto add = [&h](uint64_t w)
+    {
+        // w is mixed before it gets into h. Otherwise, changes in two words can cancel out.
+        w *= factor;
+        w ^= w >> 47;
+        h = (h ^ (w * factor)) * factor;
+    };
+
+    if (size >= 8)
+    {
+        const unsigned char* const last = p + size - 8;
+        for (; p < last; p += 8)
+        {
+            add(detail::load_bytes<uint64_t>(p));
+        }
+        add(detail::load_bytes<uint64_t>(last)); // can overlap the one before
+    }
+    else if (size >= 4)
+    {
+        // two halves that can overlap
+        add(detail::load_bytes<uint32_t>(p) | detail::load_bytes<uint32_t>(p + size - 4) << 32);
+    }
+    else if (size != 0)
+    {
+        // 1 to 3 bytes: the first, middle and last one are all of them
+        add(p[0] | static_cast<uint64_t>(p[size / 2]) << 8 | static_cast<uint64_t>(p[size - 1]) << 16);
+    }
+    return static_cast<hash_t>(detail::mixer<8>::mix(h));
+}
+
+// Adds the hash of another value to `seed`. The order matters.
+inline hash_t combine(hash_t seed, hash_t h) noexcept
+{
+    return mix_bits(seed * static_cast<hash_t>(0x9e3779b97f4a7c15ull) + h);
+}
+
+//=========================================================================
 // scalars
 //=========================================================================
 
@@ -139,7 +204,7 @@ hash_t scalar_bits(K k) noexcept
     else if constexpr (traits::is_same<K, float>::value || traits::is_same<K, double>::value)
     {
         const float_bits<K> f(k);
-        return f.is_zero() ? 0 : fold(f.bits); // -0.0 == +0.0
+        return f.is_zero() ? 0 : scalar_bits(f.bits); // -0.0 == +0.0
     }
     else if constexpr (sizeof(K) <= sizeof(hash_t))
     {
@@ -147,7 +212,8 @@ hash_t scalar_bits(K k) noexcept
     }
     else
     {
-        return fold(static_cast<uint64_t>(k));
+        // hash_t has 32 bits. Mixed first, so that both halves count.
+        return static_cast<hash_t>(mixer<8>::mix(static_cast<uint64_t>(k)));
     }
 }
 
@@ -160,8 +226,20 @@ using hashing::hash_t;
 // hash
 //=========================================================================
 
-// Specialize for your own types. The call operator is deleted here, so that
-// "is this type hashable" can be detected.
+// Specialize for your own types, for example with hash_values:
+//
+//   template <>
+//   struct vx::hash<point>
+//   {
+//       using is_avalanching = void;
+//
+//       hash_t operator()(const point& p) const noexcept
+//       {
+//           return vx::hashing::hash_values(p.x, p.y);
+//       }
+//   };
+//
+// The call operator is deleted here, so that hashing::is_hashable works.
 template <typename K, typename = void>
 struct hash
 {
@@ -177,6 +255,72 @@ struct hash<K, VX_TRAITS_REQUIRES_TYPE(hashing::detail::is_hashable_scalar<K>::v
     hash_t operator()(K k) const noexcept
     {
         return hashing::mix_bits(hashing::detail::scalar_bits(k));
+    }
+};
+
+namespace hashing {
+
+template <typename K, typename = void>
+struct is_hashable : traits::false_type
+{};
+
+template <typename K>
+struct is_hashable<K, traits::void_t<decltype(traits::declval<const hash<K>&>()(traits::declval<const K&>()))>> : traits::true_type
+{};
+
+// the hash of several values together
+template <typename... Ts>
+hash_t hash_values(const Ts&... values) noexcept
+{
+    hash_t h = 0;
+    ((h = combine(h, static_cast<hash_t>(hash<Ts>()(values)))), ...);
+    return h;
+}
+
+namespace detail {
+
+template <typename K, typename = void>
+struct is_enum_wrapper : traits::false_type
+{};
+
+template <typename K>
+struct is_enum_wrapper<K, traits::void_t<typename K::enum_type, decltype(static_cast<typename K::underlying_type>(traits::declval<const K&>()))>> : traits::true_type
+{};
+
+} // namespace detail
+} // namespace hashing
+
+// types made with VX_FLAGS and VX_SCOPED_ENUM
+template <typename K>
+struct hash<K, VX_TRAITS_REQUIRES_TYPE(hashing::detail::is_enum_wrapper<K>::value)>
+{
+    using is_avalanching = void;
+
+    hash_t operator()(const K& k) const noexcept
+    {
+        return hash<typename K::underlying_type>()(static_cast<typename K::underlying_type>(k));
+    }
+};
+
+template <>
+struct hash<error>
+{
+    using is_avalanching = void;
+
+    hash_t operator()(const error& e) const noexcept
+    {
+        return hashing::mix_bits(static_cast<hash_t>(e.value()));
+    }
+};
+
+template <>
+struct hash<success>
+{
+    using is_avalanching = void;
+
+    hash_t operator()(const success& s) const noexcept
+    {
+        return hashing::mix_bits(static_cast<hash_t>(s.value()));
     }
 };
 

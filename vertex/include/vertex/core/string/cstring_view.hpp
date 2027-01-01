@@ -56,14 +56,6 @@ public:
     constexpr basic_cstring_view(const basic_cstring_view&) noexcept = default;
     constexpr basic_cstring_view& operator=(const basic_cstring_view&) noexcept = default;
 
-    // String literals are always null terminated, so this is always safe.
-    template <size_type N>
-    constexpr basic_cstring_view(const value_type (&str)[N]) noexcept
-        : m_view(str, N - 1)
-    {
-        VX_ASSERT(str[N - 1] == T());
-    }
-
     // Raw C strings are assumed to be null terminated, per convention.
     constexpr basic_cstring_view(const T* ptr) noexcept
         : m_view(ptr, str::length(ptr))
@@ -223,6 +215,11 @@ public:
     {
         VX_ASSERT(off <= m_view.size());
         return basic_cstring_view(m_view.data() + off, m_view.size() - off);
+    }
+
+    constexpr operator basic_string_view<T>() const noexcept
+    {
+        return m_view;
     }
 
     constexpr basic_string_view<T> view(const size_type off = 0, const size_type count = npos) const noexcept

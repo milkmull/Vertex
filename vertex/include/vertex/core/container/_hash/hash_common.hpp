@@ -6,11 +6,13 @@
 
 #include "vertex/config/attributes.hpp"
 #include "vertex/core/bit.hpp"
+#include "vertex/core/functional/functional.hpp"
 #include "vertex/core/functional/hash.hpp"
 #include "vertex/core/memory.hpp"
 #include "vertex/core/memory/addressof.hpp"
 #include "vertex/core/memory/object_lifetime.hpp"
 #include "vertex/core/traits/is_trivially_copyable.hpp"
+#include "vertex/core/traits/make_void.hpp"
 #include "vertex/core/types.hpp"
 #include "vertex/core/utility.hpp"
 
@@ -41,6 +43,23 @@ constexpr bool operator!=(const map_pair<K1, V1>& a, const map_pair<K2, V2>& b)
 }
 
 namespace detail {
+
+//=========================================================================
+// default eq
+//=========================================================================
+
+// Hash::default_eq if there is one, else equal_to<K>
+template <typename K, typename Hash, typename = void>
+struct select_eq
+{
+    using type = equal_to<K>;
+};
+
+template <typename K, typename Hash>
+struct select_eq<K, Hash, traits::void_t<typename Hash::default_eq>>
+{
+    using type = typename Hash::default_eq;
+};
 
 //=========================================================================
 // sizing
@@ -211,7 +230,8 @@ struct map_slot
     template <typename Key, typename... Args>
     static void construct(value_type* p, Key&& k, Args&&... args)
     {
-        ::new (static_cast<void*>(p)) value_type{ mem::make_value<K>(vx::forward<Key>(k)), mem::make_value<V>(vx::forward<Args>(args)...) };
+        mem::construct_in_place_with(p, [&]
+            { return value_type{ mem::make_value<K>(vx::forward<Key>(k)), mem::make_value<V>(vx::forward<Args>(args)...) }; });
     }
 
     // The key is only const to protect it from users. The table owns the element

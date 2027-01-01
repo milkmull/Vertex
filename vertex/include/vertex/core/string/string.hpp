@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vertex/config/warnings.hpp"
 #include "vertex/core/algorithm/lifetime.hpp"
 #include "vertex/core/container/_common/compressed_pair.hpp"
 #include "vertex/core/container/_common/dynamic_array_base.hpp"
@@ -150,6 +151,11 @@ private:
         m_allocator().deallocate(ptr, capacity + 1);
     }
 
+    // GCC sometimes loses track of the capacity, and warns about freeing the empty string
+    VX_WARNING_PUSH()
+    VX_WARNING_DISABLE_GCC("-Wfree-nonheap-object")
+    VX_WARNING_DISABLE_GCC("-Warray-bounds")
+
     // does not reassign static buffer, only call if you are about to assign a new pointer
     void destroy_and_deallocate(T* ptr, size_type size, size_type capacity)
     {
@@ -160,18 +166,11 @@ private:
         }
     }
 
+    VX_WARNING_POP()
+
     void destroy_range()
     {
-        auto& ptr = m_data().ptr;
-        auto& size = m_data().size;
-        auto& capacity = m_data().capacity;
-
-        if (capacity != 0)
-        {
-            range::destroy(ptr, size + 1);
-            m_allocator().deallocate(ptr, capacity + 1); // +1 for null terminator slot
-        }
-
+        destroy_and_deallocate(m_data().ptr, m_data().size, m_data().capacity);
         construct_empty();
     }
 
@@ -3488,9 +3487,8 @@ basic_string<T, Allocator> operator+(basic_string<T, Allocator>&& lhs, const T r
 template <typename T, typename Allocator>
 basic_string<T, Allocator> operator+(const T lhs, basic_string<T, Allocator>&& rhs)
 {
-    using size_type = typename basic_string<T, Allocator>::size_type;
-    const size_type front = 0;
-    const auto ok = rhs.insert(front, size_type{ 1 }, lhs);
+    const typename basic_string<T, Allocator>::size_type front = 0;
+    const auto ok = rhs.insert(front, 1, lhs);
     VX_VERIFY(ok);
     return vx::move(rhs);
 }

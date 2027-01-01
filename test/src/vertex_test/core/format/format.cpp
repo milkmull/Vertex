@@ -1430,6 +1430,33 @@ VX_TEST_CASE(format_regression_huge_reserve)
     EXPECT(fmt::format("abc{}", huge_reserve{}) == "abcn");
 }
 
+// a format string in an array ends at the terminator, not at the end of the array
+VX_TEST_CASE(format_regression_array_text)
+{
+    const char padded[16] = "x{}y";
+    const wchar_t wide[16] = L"x{}y";
+    const char full[4] = { 'x', '{', '}', 'y' }; // no terminator
+    const char reused[16] = "x{}y\0{} old";
+    const char empty[4] = {};
+
+    EXPECT(fmt::format(padded, 1) == "x1y");
+    EXPECT(fmt::format(wide, 1) == L"x1y");
+    EXPECT(fmt::format(full, 1) == "x1y");
+    EXPECT(fmt::format(reused, 1) == "x1y");
+    EXPECT(fmt::format(empty).size() == 0);
+
+    char buf[32];
+    EXPECT(fmt::format(buf, padded, 1).count == 3);
+    EXPECT(fmt::format(buf, sizeof(buf), padded, 1).count == 3);
+    string s;
+    EXPECT(fmt::format_string(padded, s, 1).count == 3 && s == "x1y");
+
+    // the same as for an argument. A view keeps everything.
+    EXPECT(fmt::format("{}", padded) == "x{}y");
+    EXPECT(fmt::format("a\0b").size() == 1);
+    EXPECT(fmt::format(string_view("a\0b", 3)).size() == 3);
+}
+
 int main(int argc, char** argv)
 {
     return VX_RUN_TESTS(argc, argv);

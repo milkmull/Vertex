@@ -134,6 +134,21 @@ inline constexpr void swap(time_point& lhs, time_point& rhs) noexcept
 }
 
 } // namespace time
+//=============================================================================
+// hashing
+//=============================================================================
+
+template <>
+struct hash<time::time_point>
+{
+    using is_avalanching = void;
+
+    hash_t operator()(const time::time_point& t) const noexcept
+    {
+        return hash<time::duration>()(t.time_since_epoch());
+    }
+};
+
 } // namespace vx
 
 namespace std {

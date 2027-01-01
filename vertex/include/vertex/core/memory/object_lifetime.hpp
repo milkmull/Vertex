@@ -8,6 +8,7 @@
 #include "vertex/core/traits/bool_constant.hpp"
 #include "vertex/core/traits/is_aggregate.hpp"
 #include "vertex/core/traits/is_constructible.hpp"
+#include "vertex/core/traits/is_same.hpp"
 #include "vertex/core/traits/is_trivially_default_constructible.hpp"
 #include "vertex/core/traits/is_trivially_destructible.hpp"
 #include "vertex/core/utility.hpp"
@@ -163,6 +164,16 @@ template <typename T, typename... Args>
 void construct_in_place(T* ptr, Args&&... args)
 {
     detail::constructor<T, Args...>::apply(ptr, vx::forward<Args>(args)...);
+}
+
+// Constructs the object that make() returns directly in *ptr, without a move. For when the
+// arguments of construct_in_place would have to be built first, and then moved in:
+// construct_in_place_with(ptr, [&] { return T{ make_value<A>(a), make_value<B>(b1, b2) }; });
+template <typename T, typename Make>
+void construct_in_place_with(T* ptr, Make&& make)
+{
+    static_assert(traits::is_same<decltype(vx::forward<Make>(make)()), T>::value, "make() must return a T by value");
+    ::new (detail::voidify(ptr)) T(vx::forward<Make>(make)());
 }
 
 // The same as construct_in_place, but returns the object. For assigning to one that exists.

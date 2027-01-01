@@ -172,6 +172,7 @@ target_sources(Vertex PRIVATE
     reference_traits.hpp
     range_traits.hpp
     is_character_iterator.hpp
+    hash_traits.hpp
     string_traits.hpp
 
     # Macros

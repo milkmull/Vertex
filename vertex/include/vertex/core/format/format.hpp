@@ -985,14 +985,12 @@ template <typename C>
 struct kind_of<C*, C> : kind_of<const C*, C>
 {};
 
-// An array may have unused space after the terminator, or no terminator.
 template <typename C, size_t N>
 struct kind_of<C[N], C> : kind_base<format_text<C>, str::basic_string_view<C>>
 {
     static constexpr str::basic_string_view<C> convert(const C (&s)[N]) noexcept
     {
-        const C* const end = str::find_n(s, N, C('\0'));
-        return { s, end ? static_cast<size_t>(end - s) : N };
+        return view_of_array(s);
     }
 };
 

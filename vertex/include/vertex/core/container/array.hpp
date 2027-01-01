@@ -7,8 +7,10 @@
 #include "vertex/core/error/error_code.hpp"
 #include "vertex/core/error/expected.hpp"
 #include "vertex/core/error/return_macros.hpp"
+#include "vertex/core/functional/hash.hpp"
 #include "vertex/core/memory.hpp"
 #include "vertex/core/traits/is_constant_evaluated.hpp"
+#include "vertex/core/traits/requires.hpp"
 #include "vertex/core/utility.hpp"
 
 namespace vx {
@@ -461,6 +463,26 @@ public:
     constexpr friend bool operator>=(const array&, const array&)
     {
         return true;
+    }
+};
+
+//=========================================================================
+// hashing
+//=========================================================================
+
+template <typename T, size_t N>
+struct hash<array<T, N>, VX_TRAITS_REQUIRES_TYPE(hashing::is_hashable<T>::value)>
+{
+    using is_avalanching = void;
+
+    hash_t operator()(const array<T, N>& a) const noexcept
+    {
+        hash_t h = 0;
+        for (const T& v : a)
+        {
+            h = hashing::combine(h, static_cast<hash_t>(hash<T>()(v)));
+        }
+        return h;
     }
 };
 

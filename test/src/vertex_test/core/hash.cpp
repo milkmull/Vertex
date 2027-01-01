@@ -178,7 +178,7 @@ VX_TEST_CASE(hash_integers)
     VX_CHECK(vx::hash<int>()(1) == mix_bits(1));
     VX_CHECK(vx::hash<color>()(color::red) == mix_bits(1));
     VX_CHECK(vx::hash<const int>()(1) == mix_bits(1));
-    VX_CHECK(vx::hash<std::uint64_t>()(0x0123456789abcdefull) == mix_bits(fold(0x0123456789abcdefull)));
+    VX_CHECK(vx::hash<std::uint64_t>()(1) != vx::hash<std::uint64_t>()(1ull << 32));
 
     // small negative and positive numbers stay apart, also if hash_t has 32 bits
     std::set<hash_t> seen;
@@ -195,7 +195,7 @@ VX_TEST_CASE(hash_floats)
     VX_CHECK(vx::hash<double>()(0.0) == vx::hash<double>()(-0.0));
     VX_CHECK(vx::hash<double>()(1.0) != vx::hash<double>()(-1.0));
     VX_CHECK(vx::hash<float>()(1.0f) == mix_bits(0x3f800000u));
-    VX_CHECK(vx::hash<double>()(1.0) == mix_bits(fold(0x3ff0000000000000ull)));
+    VX_CHECK(vx::hash<double>()(1.0) == vx::hash<std::uint64_t>()(0x3ff0000000000000ull));
     VX_CHECK(vx::hash<float>()(std::numeric_limits<float>::denorm_min()) != vx::hash<float>()(0.0f));
 }
 

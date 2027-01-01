@@ -561,6 +561,14 @@ constexpr size_t unescape_char_body(const C* data, size_t size, C& out) noexcept
 // text arguments
 //==============================================================================
 
+// An array is text up to the terminator. It can have unused space after that, or no terminator.
+template <typename C, size_t N>
+constexpr str::basic_string_view<C> view_of_array(const C (&s)[N]) noexcept
+{
+    const C* const end = str::find_n(s, N, C('\0'));
+    return { s, end ? static_cast<size_t>(end - s) : N };
+}
+
 // A format string or an input can be a literal, a const C* (null terminated) or
 // any string type. text_view_of gives its character type and turns it into a view.
 //
@@ -586,7 +594,7 @@ struct text_view_of<const C*, VX_TRAITS_REQUIRES_TYPE(traits::is_char<C>::value)
     }
 };
 
-// string literals: everything but the terminator
+// string literals and other arrays
 template <typename C, size_t N>
 struct text_view_of<const C[N], VX_TRAITS_REQUIRES_TYPE(traits::is_char<C>::value)>
 {
@@ -595,7 +603,7 @@ struct text_view_of<const C[N], VX_TRAITS_REQUIRES_TYPE(traits::is_char<C>::valu
 
     static constexpr str::basic_string_view<C> get(const C (&s)[N]) noexcept
     {
-        return { s, N - 1 };
+        return view_of_array(s);
     }
 };
 
