@@ -1,3 +1,5 @@
+#include <type_traits>
+
 #include "vertex/core/bit.hpp"
 #include "vertex_test/test.hpp"
 
@@ -1472,6 +1474,241 @@ VX_TEST_CASE(align_up_pow2)
         VX_CHECK(vx::bit::align_up_pow2(static_cast<uint64_t>(0x100000001ull), static_cast<uint64_t>(0x100000000ull)) == 0x200000000ull);
         VX_CHECK(vx::bit::align_up_pow2(static_cast<uint64_t>(0x4000000000000001ull), static_cast<uint64_t>(0x8000000000000000ull)) == 0x8000000000000000ull);
         VX_CHECK(vx::bit::align_up_pow2(static_cast<uint64_t>(0xFFFFFFFFFFFFFFFFull), static_cast<uint64_t>(1)) == 0xFFFFFFFFFFFFFFFFull);
+    };
+}
+
+//=============================================================================
+// Backend: every function, against a bit by bit reference and the generic layer
+//=============================================================================
+
+// The generic functions call each other through Derived. If the base of bit_ops is
+// not built on bit_ops itself, they never reach the backend: the results stay
+// correct, so only the speed (see profile_bit.cpp) or this check can tell.
+static_assert(std::is_base_of<vx::bit::detail::bit_ops_generic<vx::bit::detail::bit_ops>, vx::bit::detail::bit_ops>::value,
+    "the generic layer of bit_ops must dispatch to bit_ops");
+
+namespace {
+
+template <typename T>
+struct reference
+{
+    static constexpr int bits = static_cast<int>(sizeof(T) * 8);
+
+    static bool test(T x, int i)
+    {
+        return ((x >> i) & 1u) != 0;
+    }
+
+    static T bit(int i)
+    {
+        return static_cast<T>(static_cast<T>(1) << i);
+    }
+
+    static int popcount(T x)
+    {
+        int n = 0;
+        for (int i = 0; i < bits; ++i)
+        {
+            n += test(x, i);
+        }
+        return n;
+    }
+
+    static int countr_zero(T x)
+    {
+        int n = 0;
+        while (n < bits && !test(x, n))
+        {
+            ++n;
+        }
+        return n;
+    }
+
+    static int countl_zero(T x)
+    {
+        int n = 0;
+        while (n < bits && !test(x, bits - 1 - n))
+        {
+            ++n;
+        }
+        return n;
+    }
+
+    static T bit_reverse(T x)
+    {
+        T r = 0;
+        for (int i = 0; i < bits; ++i)
+        {
+            r = static_cast<T>(r | (test(x, i) ? bit(bits - 1 - i) : static_cast<T>(0)));
+        }
+        return r;
+    }
+
+    static T byteswap(T x)
+    {
+        T r = 0;
+        for (int i = 0; i < bits; ++i)
+        {
+            r = static_cast<T>(r | (test(x, i) ? bit(bits - 8 - (i / 8) * 8 + i % 8) : static_cast<T>(0)));
+        }
+        return r;
+    }
+
+    static T rotl(T x, int s)
+    {
+        T r = 0;
+        for (int i = 0; i < bits; ++i)
+        {
+            r = static_cast<T>(r | (test(x, i) ? bit((i + s) & (bits - 1)) : static_cast<T>(0)));
+        }
+        return r;
+    }
+
+    // smallest k with 2^k >= x, and 0 for 0
+    static int log2_ceil(T x)
+    {
+        int k = 0;
+        while (k < bits && bit(k) < x)
+        {
+            ++k;
+        }
+        return k;
+    }
+};
+
+// returns true if every function is right for x
+template <typename T>
+bool check_backend(T x)
+{
+    using ref = reference<T>;
+    constexpr int bits = ref::bits;
+
+    const T inv = static_cast<T>(~x);
+    const int lz = ref::countl_zero(x);
+    const int rz = ref::countr_zero(x);
+    const int ceil = ref::log2_ceil(x);
+
+    bool ok = true;
+
+    ok = ok && vx::bit::byteswap(x) == ref::byteswap(x);
+    ok = ok && vx::bit::bit_reverse(x) == ref::bit_reverse(x);
+    ok = ok && vx::bit::popcount(x) == ref::popcount(x);
+    ok = ok && vx::bit::parity(x) == (ref::popcount(x) % 2 != 0);
+    ok = ok && vx::bit::has_single_bit(x) == (ref::popcount(x) == 1);
+    ok = ok && vx::bit::countl_zero(x) == lz;
+    ok = ok && vx::bit::countr_zero(x) == rz;
+    ok = ok && vx::bit::countl_one(x) == ref::countl_zero(inv);
+    ok = ok && vx::bit::countr_one(x) == ref::countr_zero(inv);
+    ok = ok && vx::bit::bit_width(x) == bits - lz;
+    ok = ok && vx::bit::log2_floor(x) == (x == 0 ? 0 : bits - 1 - lz);
+    ok = ok && vx::bit::log2_ceil(x) == ceil;
+    ok = ok && vx::bit::bit_floor(x) == (x == 0 ? static_cast<T>(0) : ref::bit(bits - 1 - lz));
+    ok = ok && vx::bit::bit_ceil(x) == (ceil == bits ? static_cast<T>(0) : ref::bit(ceil));
+
+    if (x != 0)
+    {
+        ok = ok && vx::bit::has_single_bit_nz(x) == (ref::popcount(x) == 1);
+        ok = ok && vx::bit::countl_zero_nz(x) == lz;
+        ok = ok && vx::bit::countr_zero_nz(x) == rz;
+        ok = ok && vx::bit::log2_floor_nz(x) == bits - 1 - lz;
+        ok = ok && vx::bit::bit_floor_nz(x) == ref::bit(bits - 1 - lz);
+        ok = ok && vx::bit::bit_ceil_nz(x) == (ceil == bits ? static_cast<T>(0) : ref::bit(ceil));
+    }
+
+    if (inv != 0)
+    {
+        ok = ok && vx::bit::countl_one_nmax(x) == ref::countl_zero(inv);
+        ok = ok && vx::bit::countr_one_nmax(x) == ref::countr_zero(inv);
+    }
+
+    return ok;
+}
+
+// counts below 0 and above the width are valid, and wrap
+template <typename T>
+bool check_rotates(T x)
+{
+    for (int s = -2 * reference<T>::bits; s <= 2 * reference<T>::bits; ++s)
+    {
+        if (vx::bit::rotl(x, s) != reference<T>::rotl(x, s) || vx::bit::rotr(x, s) != reference<T>::rotl(x, -s))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+template <typename T>
+int count_exhaustive_failures()
+{
+    int failures = 0;
+    for (uint32_t i = 0; i <= static_cast<T>(~static_cast<T>(0)); ++i)
+    {
+        failures += !check_backend(static_cast<T>(i));
+        failures += i % 251 == 0 && !check_rotates(static_cast<T>(i));
+    }
+    return failures;
+}
+
+// the values around every power of two, then random ones of every magnitude
+template <typename T>
+int count_sampled_failures()
+{
+    constexpr int bits = reference<T>::bits;
+    int failures = 0;
+
+    const auto check = [&](T x)
+    {
+        failures += !check_backend(x);
+        failures += !check_rotates(x);
+    };
+
+    for (int i = 0; i < bits; ++i)
+    {
+        const T p = reference<T>::bit(i);
+        check(p);
+        check(static_cast<T>(p - 1u));
+        check(static_cast<T>(p + 1u));
+        check(static_cast<T>(~p));
+        check(static_cast<T>(0u - p));
+    }
+
+    uint64_t state = 0x9E3779B97F4A7C15ull;
+    for (int i = 0; i < 20000; ++i)
+    {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+
+        check(static_cast<T>(static_cast<T>(state) >> (i % bits)));
+        check(static_cast<T>(static_cast<T>(state) << (i % bits)));
+    }
+
+    return failures;
+}
+
+} // namespace
+
+VX_TEST_CASE(backend)
+{
+    VX_SECTION("every uint8_t");
+    {
+        VX_CHECK(count_exhaustive_failures<uint8_t>() == 0);
+    };
+
+    VX_SECTION("every uint16_t");
+    {
+        VX_CHECK(count_exhaustive_failures<uint16_t>() == 0);
+    };
+
+    VX_SECTION("sampled uint32_t");
+    {
+        VX_CHECK(count_sampled_failures<uint32_t>() == 0);
+    };
+
+    VX_SECTION("sampled uint64_t");
+    {
+        VX_CHECK(count_sampled_failures<uint64_t>() == 0);
     };
 }
 

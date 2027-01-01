@@ -178,6 +178,20 @@ public:
         }
     }
 
+    // fastest sample recorded for name, or 0 if there is none
+    double best(const std::string& name) const
+    {
+        for (const result& r : m_results)
+        {
+            if (r.name == name)
+            {
+                return minimum(r.samples);
+            }
+        }
+
+        return 0.0;
+    }
+
     // min is the run with the least interference. A median far above the min
     // means the machine was noisy, so run again before believing a small gap.
     void summary(std::ostream& out = std::cout) const

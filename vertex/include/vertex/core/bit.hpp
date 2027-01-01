@@ -996,7 +996,7 @@ constexpr int countl_one_nmax(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_8(T)>
 constexpr int countr_one_nmax(T x) noexcept
 {
-    VX_ASSERT(x != 0);
+    VX_ASSERT(x != static_cast<T>(~static_cast<T>(0)));
 
     if (VX_IS_CONSTANT_EVALUATED())
     {
@@ -1008,7 +1008,7 @@ constexpr int countr_one_nmax(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_16(T)>
 constexpr int countr_one_nmax(T x) noexcept
 {
-    VX_ASSERT(x != 0);
+    VX_ASSERT(x != static_cast<T>(~static_cast<T>(0)));
 
     if (VX_IS_CONSTANT_EVALUATED())
     {
@@ -1020,7 +1020,7 @@ constexpr int countr_one_nmax(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_32(T)>
 constexpr int countr_one_nmax(T x) noexcept
 {
-    VX_ASSERT(x != 0);
+    VX_ASSERT(x != static_cast<T>(~static_cast<T>(0)));
 
     if (VX_IS_CONSTANT_EVALUATED())
     {
@@ -1032,7 +1032,7 @@ constexpr int countr_one_nmax(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_64(T)>
 constexpr int countr_one_nmax(T x) noexcept
 {
-    VX_ASSERT(x != 0);
+    VX_ASSERT(x != static_cast<T>(~static_cast<T>(0)));
 
     if (VX_IS_CONSTANT_EVALUATED())
     {

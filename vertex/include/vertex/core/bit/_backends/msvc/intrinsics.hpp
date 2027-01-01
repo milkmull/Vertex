@@ -196,28 +196,58 @@ inline int scan_forward_64(uint64_t x) noexcept
 #endif
 
 //=========================================================================
-// popcount (x86 / x64: see bit_ops.hpp, ARM32 keeps the generic SWAR version)
+// popcount (ARM32 has none and keeps the generic SWAR version)
 //=========================================================================
 
-#if defined(VX_DETAIL_BIT_MSVC_HAVE_POPCNT) && !defined(__AVX__)
+// There are no 8/16-bit forms: the zero-extended value is counted.
+
+#if defined(VX_DETAIL_BIT_MSVC_HAVE_POPCNT)
+
+    #define VX_DETAIL_BIT_MSVC_INTRIN_POPCNT_32(x) static_cast<int>(__popcnt(static_cast<unsigned int>(x)))
+
+    #if defined(VX_DETAIL_BIT_MSVC_ARCH_X64)
+
+        #define VX_DETAIL_BIT_MSVC_INTRIN_POPCNT_64(x) static_cast<int>(__popcnt64(static_cast<unsigned __int64>(x)))
+
+    #else
+
+        // 32-bit target: count the halves
+        #define VX_DETAIL_BIT_MSVC_INTRIN_POPCNT_64(x) \
+            (VX_DETAIL_BIT_MSVC_INTRIN_POPCNT_32(static_cast<uint32_t>(x)) + VX_DETAIL_BIT_MSVC_INTRIN_POPCNT_32(static_cast<uint32_t>((x) >> 32)))
+
+    #endif
+
+    #if defined(__AVX__)
+
+        // /arch:AVX and above guarantee POPCNT
+        #define VX_DETAIL_BIT_MSVC_INTRIN_POPCNT_OR(popcnt, fallback) popcnt
+
+    #else
 
 // set by the CRT at startup to the highest instruction set the CPU supports.
 // 2 (__ISA_AVAILABLE_SSE42) and above include POPCNT.
 extern "C" int __isa_available;
 
-#endif
+        #define VX_DETAIL_BIT_MSVC_INTRIN_POPCNT_OR(popcnt, fallback) (__isa_available >= 2 ? popcnt : fallback)
 
-#if defined(VX_DETAIL_BIT_MSVC_HAVE_COB)
+    #endif
 
-    // _CountOneBits: no 8/16-bit form, the zero-extended value is counted.
+    // Base is the base class of the backend, so these only work inside of it.
+    #define VX_DETAIL_BIT_MSVC_POPCOUNT_8(x) \
+        VX_DETAIL_BIT_MSVC_INTRIN_POPCNT_OR(VX_DETAIL_BIT_MSVC_INTRIN_POPCNT_32(static_cast<uint8_t>(x)), Base::popcount_8(x))
+    #define VX_DETAIL_BIT_MSVC_POPCOUNT_16(x) \
+        VX_DETAIL_BIT_MSVC_INTRIN_POPCNT_OR(VX_DETAIL_BIT_MSVC_INTRIN_POPCNT_32(static_cast<uint16_t>(x)), Base::popcount_16(x))
+    #define VX_DETAIL_BIT_MSVC_POPCOUNT_32(x) \
+        VX_DETAIL_BIT_MSVC_INTRIN_POPCNT_OR(VX_DETAIL_BIT_MSVC_INTRIN_POPCNT_32(x), Base::popcount_32(x))
+    #define VX_DETAIL_BIT_MSVC_POPCOUNT_64(x) \
+        VX_DETAIL_BIT_MSVC_INTRIN_POPCNT_OR(VX_DETAIL_BIT_MSVC_INTRIN_POPCNT_64(x), Base::popcount_64(x))
+
+#elif defined(VX_DETAIL_BIT_MSVC_HAVE_COB) && defined(VX_DETAIL_BIT_MSVC_HAVE_COB64)
+
+    // part of the ARM64 baseline, so there is nothing to check
     #define VX_DETAIL_BIT_MSVC_POPCOUNT_8(x)  static_cast<int>(_CountOneBits(static_cast<unsigned long>(static_cast<uint8_t>(x))))
     #define VX_DETAIL_BIT_MSVC_POPCOUNT_16(x) static_cast<int>(_CountOneBits(static_cast<unsigned long>(static_cast<uint16_t>(x))))
     #define VX_DETAIL_BIT_MSVC_POPCOUNT_32(x) static_cast<int>(_CountOneBits(static_cast<unsigned long>(x)))
-
-#endif
-
-#if defined(VX_DETAIL_BIT_MSVC_HAVE_COB64)
-
     #define VX_DETAIL_BIT_MSVC_POPCOUNT_64(x) static_cast<int>(_CountOneBits64(static_cast<unsigned __int64>(x)))
 
 #endif

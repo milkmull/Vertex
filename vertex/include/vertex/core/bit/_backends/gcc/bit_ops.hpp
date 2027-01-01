@@ -390,10 +390,11 @@ struct bit_ops_gcc : public Base
     // are overridden per width wherever log2_floor_nz is. The totals
     // (bit_floor / bit_ceil) only call these, so they pick this up.
     //
-    // bit_ceil_nz is 1 for x == 1 and 2 << log2_floor(x - 1) otherwise. The
-    // shifted value is unsigned, so an unrepresentable result wraps to 0 like
-    // the generic version (8/16-bit: the shift is in unsigned int and the
-    // narrowing cast wraps it).
+    // bit_ceil_nz is 1 << bit_width(x - 1). In 32 bits, an 8/16-bit x - 1 has room
+    // for an extra low bit: log2_floor(((x - 1) << 1) | 1) is that bit_width with no
+    // special case for x == 1, which is common in small types and hard to predict.
+    // The wider types have no spare bit and test for it. The shifted value is
+    // unsigned, so an unrepresentable result wraps to 0 like the generic version.
     //=========================================================================
 
 #if defined(VX_DETAIL_BIT_GCC_LOG2_FLOOR_NZ_8)
@@ -405,8 +406,7 @@ struct bit_ops_gcc : public Base
 
     static uint8_t bit_ceil_nz_8(uint8_t x) noexcept
     {
-        const unsigned int m = x - 1u;
-        return m == 0u ? static_cast<uint8_t>(1) : static_cast<uint8_t>(2u << Derived::log2_floor_nz_8(static_cast<uint8_t>(m)));
+        return static_cast<uint8_t>(1u << Derived::log2_floor_nz_32(((x - 1u) << 1) | 1u));
     }
 
 #endif
@@ -420,8 +420,7 @@ struct bit_ops_gcc : public Base
 
     static uint16_t bit_ceil_nz_16(uint16_t x) noexcept
     {
-        const unsigned int m = x - 1u;
-        return m == 0u ? static_cast<uint16_t>(1) : static_cast<uint16_t>(2u << Derived::log2_floor_nz_16(static_cast<uint16_t>(m)));
+        return static_cast<uint16_t>(1u << Derived::log2_floor_nz_32(((x - 1u) << 1) | 1u));
     }
 
 #endif

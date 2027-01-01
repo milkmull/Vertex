@@ -8,14 +8,13 @@
 
 #else
 
-    #include "vertex/core/bit/_backends/generic/bit_ops.hpp"
-
 namespace vx {
 namespace bit {
 namespace detail {
 
-template <typename Derived>
-struct bit_compiler_ops : public bit_ops_generic<Derived>
+// no backend, so nothing is overridden
+template <typename Base, typename Derived>
+struct bit_compiler_ops : public Base
 {};
 
 } // namespace detail
