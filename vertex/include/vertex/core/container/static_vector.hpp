@@ -16,6 +16,7 @@
 #include "vertex/core/initializer_list.hpp"
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/memory.hpp"
+#include "vertex/core/memory/object_lifetime.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/traits/value_type.hpp"
@@ -771,7 +772,7 @@ private:
 
         if (live != 0)
         {
-            *pos = T(vx::forward<Args>(args)...);
+            *pos = mem::make_value<T>(vx::forward<Args>(args)...);
         }
         else
         {

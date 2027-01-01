@@ -942,6 +942,32 @@ VX_TEST_CASE(traits_type_properties)
         NO(is_abstract, Abstract&);
     }
 
+    VX_SECTION("is_aggregate");
+    {
+        struct Plain
+        {
+            int a;
+            int b;
+        };
+
+        struct WithConstructor
+        {
+            int a;
+            WithConstructor(int a_) : a(a_)
+            {}
+        };
+
+        YES(is_aggregate, Plain);
+        YES(is_aggregate, const Plain);
+        YES(is_aggregate, int[3]);
+
+        NO(is_aggregate, WithConstructor);
+        NO(is_aggregate, Abstract);
+        NO(is_aggregate, int);
+        NO(is_aggregate, Plain*);
+        NO(is_aggregate, Plain&);
+    }
+
     VX_SECTION("is_final");
     {
 #if defined(VX_DETAIL_TRAITS_IS_FINAL)

@@ -66,6 +66,7 @@
 #include "vertex/core/traits/is_complete.hpp"
 #include "vertex/core/traits/is_complete_or_exempt.hpp"
 #include "vertex/core/traits/is_const.hpp"
+#include "vertex/core/traits/is_aggregate.hpp"
 #include "vertex/core/traits/is_empty.hpp"
 #include "vertex/core/traits/is_final.hpp"
 #include "vertex/core/traits/is_pod.hpp"

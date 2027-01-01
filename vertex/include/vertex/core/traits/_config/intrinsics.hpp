@@ -37,6 +37,13 @@
         #define VX_DETAIL_TRAITS_IS_POLYMORPHIC(T)         __is_polymorphic(T)
         #define VX_DETAIL_TRAITS_IS_ABSTRACT(T)            __is_abstract(T)
         #define VX_DETAIL_TRAITS_IS_FINAL(T)               __is_final(T)
+
+        #if VX_HAS_BUILTIN(__is_aggregate) || \
+            (defined(VX_COMPILER_GNUC) && !defined(VX_COMPILER_CLANG) && (__GNUC__ >= 7)) || \
+            (defined(VX_COMPILER_MSVC) && !defined(VX_COMPILER_CLANG) && (_MSC_VER >= 1920))
+            #define VX_DETAIL_TRAITS_IS_AGGREGATE(T) __is_aggregate(T)
+        #endif
+
         #define VX_DETAIL_TRAITS_HAS_VIRTUAL_DESTRUCTOR(T) __has_virtual_destructor(T)
 
         #if defined(VX_COMPILER_MSVC) && !defined(VX_COMPILER_CLANG)

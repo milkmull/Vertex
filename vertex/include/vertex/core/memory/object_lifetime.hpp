@@ -5,6 +5,9 @@
 #include "vertex/config/attributes.hpp"
 #include "vertex/core/error/assert.hpp"
 #include "vertex/core/memory.hpp"
+#include "vertex/core/traits/bool_constant.hpp"
+#include "vertex/core/traits/is_aggregate.hpp"
+#include "vertex/core/traits/is_constructible.hpp"
 #include "vertex/core/traits/is_trivially_default_constructible.hpp"
 #include "vertex/core/traits/is_trivially_destructible.hpp"
 #include "vertex/core/utility.hpp"
@@ -44,17 +47,50 @@ struct default_constructor<T, true>
 };
 
 //=========================================================================
-// construction by arity: general case vs. no arguments
+// construction with arguments: parentheses vs. braces
 //=========================================================================
 
+// Before C++20 an aggregate can only be initialized with braces. They are used for
+// nothing else, because for other types they could pick an initializer_list constructor.
 template <typename T, typename... Args>
-struct constructor
+struct needs_braces : traits::bool_constant<traits::is_aggregate<T>::value && !traits::is_constructible<T, Args...>::value>
+{};
+
+template <bool Braces, typename T, typename... Args>
+struct argument_constructor
 {
     static void apply(T* ptr, Args&&... args)
     {
         ::new (voidify(ptr)) T(vx::forward<Args>(args)...);
     }
+
+    static T make(Args&&... args)
+    {
+        return T(vx::forward<Args>(args)...);
+    }
 };
+
+template <typename T, typename... Args>
+struct argument_constructor<true, T, Args...>
+{
+    static void apply(T* ptr, Args&&... args)
+    {
+        ::new (voidify(ptr)) T{ vx::forward<Args>(args)... };
+    }
+
+    static T make(Args&&... args)
+    {
+        return T{ vx::forward<Args>(args)... };
+    }
+};
+
+//=========================================================================
+// construction by arity: general case vs. no arguments
+//=========================================================================
+
+template <typename T, typename... Args>
+struct constructor : argument_constructor<needs_braces<T, Args...>::value, T, Args...>
+{};
 
 template <typename T>
 struct constructor<T>
@@ -129,6 +165,13 @@ void construct_in_place(T* ptr, Args&&... args)
     detail::constructor<T, Args...>::apply(ptr, vx::forward<Args>(args)...);
 }
 
+// The same as construct_in_place, but returns the object. For assigning to one that exists.
+template <typename T, typename... Args>
+T make_value(Args&&... args)
+{
+    return detail::argument_constructor<detail::needs_braces<T, Args...>::value, T, Args...>::make(vx::forward<Args>(args)...);
+}
+
 template <typename T, typename... Args>
 VX_NO_DISCARD VX_ALLOCATOR T* construct(Args&&... args)
 {
@@ -154,6 +197,8 @@ void destroy_in_place(T* ptr)
     detail::destructor<T>::apply(ptr);
 }
 
+// ptr must have the type it was constructed with. A pointer to a base is not enough, even
+// with a virtual destructor: the size and the address of the block come from T.
 template <typename T>
 void destroy(T* ptr)
 {

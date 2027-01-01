@@ -520,6 +520,31 @@ VX_TEST_CASE(vector_object_lifetimes)
     VX_CHECK(tracked::bad == 0);
 }
 
+//=============================================================================
+// aggregates
+//=============================================================================
+
+VX_TEST_CASE(vector_aggregate)
+{
+    struct pair
+    {
+        int a;
+        int b;
+    };
+
+    vec<pair> v;
+    VX_CHECK(v.emplace_back(1, 2));
+    VX_CHECK(v.emplace_back(5, 6));
+    VX_CHECK(v.emplace(size_t(1), 3, 4)); // in the middle, so it is assigned and not constructed
+
+    VX_CHECK(v.size() == 3);
+    for (int i = 0; i < 3; ++i)
+    {
+        VX_CHECK(v[static_cast<size_t>(i)].a == 2 * i + 1);
+        VX_CHECK(v[static_cast<size_t>(i)].b == 2 * i + 2);
+    }
+}
+
 } // namespace test
 } // namespace vx
 

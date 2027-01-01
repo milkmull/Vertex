@@ -18,6 +18,7 @@
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/memory.hpp"
 #include "vertex/core/memory/allocator_traits.hpp"
+#include "vertex/core/memory/object_lifetime.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/traits/is_same.hpp"
 #include "vertex/core/traits/is_trivially_copyable.hpp"
@@ -987,7 +988,7 @@ private:
         {
             if (live != 0)
             {
-                *pos = T(vx::forward<Args>(args)...);
+                *pos = mem::make_value<T>(vx::forward<Args>(args)...);
             }
             else if (count != 0)
             {

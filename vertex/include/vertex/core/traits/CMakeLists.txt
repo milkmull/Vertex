@@ -64,6 +64,7 @@ target_sources(Vertex PRIVATE
     is_trivially_copyable.hpp
     is_standard_layout.hpp
     is_pod.hpp
+    is_aggregate.hpp
     is_empty.hpp
     is_polymorphic.hpp
     is_abstract.hpp

@@ -2,6 +2,7 @@
 #include <cstdint>
 #include <cstring>
 #include <type_traits>
+#include <vector>
 
 #include "vertex/core/memory/object_lifetime.hpp"
 #include "vertex_test/test.hpp"
@@ -508,6 +509,40 @@ VX_TEST_CASE(mem_construct_in_place)
         VX_CHECK(p->a == 4);
         VX_CHECK(p->b == 0.5);
         VX_CHECK(p->c == 'q');
+        mem::destroy_in_place(p);
+    }
+
+    VX_SECTION("aggregate, all members");
+    {
+        trivial_pair p;
+        mem::construct_in_place(&p, 1, 2);
+        VX_CHECK(p.a == 1 && p.b == 2);
+    }
+
+    VX_SECTION("aggregate, copied from another one");
+    {
+        const trivial_pair src = { 3, 4 };
+        trivial_pair p;
+        mem::construct_in_place(&p, src);
+        VX_CHECK(p.a == 3 && p.b == 4);
+    }
+
+    VX_SECTION("aggregate on the heap");
+    {
+        trivial_pair* const p = mem::construct<trivial_pair>(5, 6);
+        VX_CHECK(p != nullptr);
+        VX_CHECK(p->a == 5 && p->b == 6);
+        mem::destroy(p);
+    }
+
+    VX_SECTION("other types never use braces");
+    {
+        // (3, 1) is three ones, { 3, 1 } would be a three and a one
+        alignas(std::vector<int>) unsigned char storage[sizeof(std::vector<int>)];
+        std::vector<int>* const p = reinterpret_cast<std::vector<int>*>(storage);
+
+        mem::construct_in_place(p, static_cast<size_t>(3), 1);
+        VX_CHECK(p->size() == 3);
         mem::destroy_in_place(p);
     }
 
