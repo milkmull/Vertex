@@ -29,7 +29,7 @@ vx_add_test(test_core_bit "core" bit.cpp)
 #vx_add_test(test_core_hex "core" hex.cpp)
 
 # Unicode
-#vx_add_test(test_core_utf "core" utf.cpp)
+vx_add_test(test_core_utf "core" utf.cpp)
 
 # Memory & object lifetime
 #vx_add_test(test_core_memory "core" memory.cpp)
@@ -52,6 +52,7 @@ vx_add_test(test_core_expected "core" expected.cpp)
 #vx_add_test(test_core_time_point "core" time_point.cpp)
 
 # Profiles
+vx_add_test(test_core_profile_utf "core" profile_utf.cpp)
 vx_add_test(test_core_profile_expected "core" profile_expected.cpp)
 vx_add_test(test_core_profile_bit "core" profile_bit.cpp)
 #vx_add_test(test_core_profile_vector "core" profile_vector.cpp)

@@ -172,8 +172,8 @@ struct utf_traits<char_t, 1> : utf_base_traits<1>
      * @param first The first iterator in the range.
      * @param last The last iterator in the range.
      * @param c The decoded Unicode codepoint (output).
-     * @return The iterator past the last byte of the decoded sequence, or the input iterator
-     * if the sequence is invalid.
+     * @return The iterator past the last byte consumed. If the sequence is invalid, `c` is
+     *         `invalid_code_point` and at least one byte has been consumed.
      */
     template <typename IT, VX_REQUIRES(traits::is_iterator<IT>::value)>
     static IT decode(IT first, IT last, code_point& c)
@@ -188,53 +188,94 @@ struct utf_traits<char_t, 1> : utf_base_traits<1>
         }
 
         const utype lead = static_cast<utype>(*first++);
-        const size_t trail_bytes = trail_count(lead);
 
-        // Indicates invalid lead byte
-        if (trail_bytes == invalid_trail_count)
-        {
-            return first;
-        }
-
-        // ASCII is always single byte
-        if (trail_bytes == 0)
+        // ASCII is always a single byte
+        if (VX_LIKELY(lead < 0b10000000))
         {
             c = lead;
             return first;
         }
 
-        // strip the length prefix from the lead byte
-        code_point result = lead & ((1u << (6 - trail_bytes)) - 1);
-
-        for (size_t i = 0; i < trail_bytes; ++i)
+        // a trail byte, or a length prefix that does not exist
+        if (lead < 0b11000000 || lead > 0b11110111)
         {
-            if (first == last)
-            {
-                // truncated sequence, c stays invalid
-                return first;
-            }
-
-            const utype byte = static_cast<utype>(*first);
-
-            if (!is_trail(byte))
-            {
-                // NOT consumed: it gets decoded on its own next call
-                return first;
-            }
-
-            ++first;
-            result = (result << 6) | (byte & 0b00111111);
-        }
-
-        if (VX_UNLIKELY(!is_valid_codepoint(result)) || VX_UNLIKELY(width(result) != trail_bytes + 1))
-        {
-            // surrogate, > 0x10FFFF, or overlong
             return first;
         }
 
-        c = result;
+        // One branch per length and not a loop over trail_count: the limits are constants
+        // in each of them. The length prefix of the lead is masked off at the end.
+        code_point result = lead;
+
+        if (!decode_trail(first, last, result))
+        {
+            return first;
+        }
+
+        // 2-byte characters: 110xxxxx 10xxxxxx
+        if (lead < 0b11100000)
+        {
+            result &= 0x000007FF;
+            if (result >= 0x00000080)
+            {
+                c = result;
+            }
+            return first;
+        }
+
+        if (!decode_trail(first, last, result))
+        {
+            return first;
+        }
+
+        // 3-byte characters: 1110xxxx 10xxxxxx 10xxxxxx
+        if (lead < 0b11110000)
+        {
+            result &= 0x0000FFFF;
+            if (result >= 0x00000800 && is_valid_codepoint(result))
+            {
+                c = result;
+            }
+            return first;
+        }
+
+        if (!decode_trail(first, last, result))
+        {
+            return first;
+        }
+
+        // 4-byte characters: 11110xxx 10xxxxxx 10xxxxxx 10xxxxxx
+        result &= 0x001FFFFF;
+        if (result >= 0x00010000 && result <= 0x0010FFFF)
+        {
+            c = result;
+        }
         return first;
     }
+
+private:
+
+    // Appends one trail byte to result. Anything else is NOT consumed: it gets decoded on
+    // its own next call.
+    template <typename IT>
+    static bool decode_trail(IT& first, IT last, code_point& result)
+    {
+        if (first == last)
+        {
+            return false;
+        }
+
+        const utype byte = static_cast<utype>(*first);
+        if (!is_trail(byte))
+        {
+            return false;
+        }
+
+        ++first;
+        result = (result << 6) | (byte & 0b00111111);
+        return true;
+    }
+
+public:
 
     /**
      * @brief Encodes a Unicode codepoint into a UTF-8 sequence.
@@ -430,7 +471,8 @@ struct utf_traits<char_t, 2> : utf_base_traits<2>
      * @param first The first iterator in the range.
      * @param last The last iterator in the range.
      * @param c The decoded Unicode codepoint (output).
-     * @return The iterator past the last decoded unit, or the input iterator if the sequence is invalid.
+     * @return The iterator past the last unit consumed. If the sequence is invalid, `c` is
+     *         `invalid_code_point` and at least one unit has been consumed.
      */
     template <typename IT, VX_REQUIRES(traits::is_iterator<IT>::value)>
     static IT decode(IT first, IT last, code_point& c)
@@ -493,24 +535,25 @@ struct utf_traits<char_t, 2> : utf_base_traits<2>
     template <typename IT, VX_REQUIRES(traits::is_iterator<IT>::value)>
     static IT encode(code_point c, IT out, char_type replacement = 0)
     {
-        if (VX_UNLIKELY(!is_valid_codepoint(c)))
+        if (VX_LIKELY(c < 0x00010000))
         {
-            // Codepoint is outside valid range
-            *out++ = replacement;
-            return out;
+            // Codepoint is directly convertible, unless it is a surrogate
+            *out++ = VX_LIKELY(is_valid_codepoint(c)) ? static_cast<char_type>(c) : replacement;
         }
-
-        if (VX_LIKELY(c < 0x0010000))
+        else if (VX_UNLIKELY(c > 0x0010FFFF))
         {
-            // Codepoint is directly convertible
-            *out++ = static_cast<char_type>(c);
+            *out++ = replacement;
         }
         else
         {
             // Build surrogate pair
             c -= 0x00010000;
-            *out++ = static_cast<char_type>(0x0000D800 | (c >> 10));
-            *out++ = static_cast<char_type>(0x0000DC00 | (c & 0x000003FF));
+            // Not inside of the casts: gcc then does the math in 16 bits, with instructions that
+            // are slow to decode on intel.
+            const code_point w1 = 0x0000D800 | (c >> 10);
+            const code_point w2 = 0x0000DC00 | (c & 0x000003FF);
+            *out++ = static_cast<char_type>(w1);
+            *out++ = static_cast<char_type>(w2);
         }
 
         return out;
@@ -606,7 +649,8 @@ struct utf_traits<char_t, 4> : utf_base_traits<4>
      * @param first The first iterator in the range.
      * @param last The last iterator in the range.
      * @param c The decoded Unicode codepoint (output).
-     * @return The iterator past the last decoded unit, or the input iterator if the sequence is invalid.
+     * @return The iterator past the last unit consumed. If the sequence is invalid, `c` is
+     *         `invalid_code_point` and at least one unit has been consumed.
      */
     template <typename IT, VX_REQUIRES(traits::is_iterator<IT>::value)>
     static IT decode(IT first, IT last, code_point& c)
