@@ -9,6 +9,7 @@
 /ext/
 /out/
 /test/install/build/
+__pycache__/
 
 # Files
 *.user

@@ -105,6 +105,11 @@ InsertNewlineAtEOF: true #(16)
 # Sorting
 IncludeBlocks: Preserve
 
+# Numeric literals
+NumericLiteralCase:
+    Prefix: Lower
+    Suffix: Lower
+
 # Penalties
 PenaltyBreakAssignment: 1000
 PenaltyBreakBeforeFirstCallParameter: 1000

@@ -1,15 +1,10 @@
 // Code size of the common string conversions. This is compiled, not run: every function
 // has one call, so the size of the function and of what it uses is what that call costs.
 //
-// MSVC, in a developer prompt in the root of the repository:
+//     python test/size.py test/src/vertex_test/core/string/size_string_cast.cpp
+//     python test/size.py test/src/vertex_test/core/string/size_string_cast.cpp HEAD
 //
-//     cl /nologo /c /O2 /DNDEBUG /EHsc /std:c++17 /Ivertex/include test/src/vertex_test/core/string/size_string_cast.cpp
-//     dumpbin /headers size_string_cast.obj | findstr /C:"size of raw data" /C:"COMDAT; sym"
-//
-// GCC and Clang:
-//
-//     g++ -c -O2 -DNDEBUG -std=c++17 -Ivertex/include test/src/vertex_test/core/string/size_string_cast.cpp
-//     nm -S -C --size-sort size_string_cast.o
+// The second compares with the last commit.
 
 #include <cstddef>
 
