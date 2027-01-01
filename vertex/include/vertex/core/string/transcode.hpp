@@ -83,88 +83,25 @@ struct ascii_block
 // replacement), matching what the transcode functions emit.
 //==============================================================================
 
-namespace detail {
-
-template <typename to_char_t, typename from_char_t>
-size_t transcode_size_contiguous(const from_char_t* first, const from_char_t* const last) noexcept
-{
-    size_t total = 0;
-
-    if constexpr (sizeof(from_char_t) == 4)
-    {
-        // One unit is one character, so this can be plain arithmetic without branches
-        for (; first != last; ++first)
-        {
-            const utf::code_point c = static_cast<utf::code_point>(*first);
-
-            size_t extra = 0;
-            if constexpr (sizeof(to_char_t) == 1)
-            {
-                extra = static_cast<size_t>(c >= 0x80) + static_cast<size_t>(c >= 0x800) + static_cast<size_t>(c >= 0x10000);
-            }
-            else if constexpr (sizeof(to_char_t) == 2)
-            {
-                extra = static_cast<size_t>(c >= 0x10000);
-            }
-
-            total += 1 + (utf::is_valid_codepoint(c) ? extra : 0);
-        }
-    }
-    else
-    {
-        using encoder = utf::utf_traits<to_char_t>;
-        using decoder = utf::utf_traits<from_char_t>;
-        using block = ascii_block<from_char_t>;
-
-        while (first != last)
-        {
-            if (block::is_ascii(*first) && static_cast<size_t>(last - first) >= block::size)
-            {
-                const size_t n = block::count(first);
-                first += n;
-                total += n;
-                continue;
-            }
-
-            utf::code_point c{};
-            first = decoder::decode(first, last, c);
-            total += c != utf::invalid_code_point ? encoder::width(c) : 1;
-        }
-    }
-
-    return total;
-}
-
-} // namespace detail
-
 template <typename to_char_t, typename IT, VX_REQUIRES(traits::is_char<to_char_t>::value&& traits::is_character_forward_iterator<IT>::value)>
 size_t transcode_size(IT first, IT last) noexcept
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
 
-    using from_char_t = typename traits::remove_cv<traits::iter_value_t<IT>>::type;
+    using from_char_t = traits::iter_value_t<IT>;
+    using encoder = utf::utf_traits<to_char_t>;
+    using decoder = utf::utf_traits<from_char_t>;
 
-    if constexpr (traits::is_contiguous_iterator_of<IT, from_char_t>::value)
+    size_t total = 0;
+
+    while (first != last)
     {
-        const from_char_t* const src = mem::to_address(first);
-        return detail::transcode_size_contiguous<to_char_t>(src, src + vx::distance(first, last));
+        utf::code_point c{};
+        first = decoder::decode(first, last, c);
+        total += c != utf::invalid_code_point ? encoder::width(c) : 1;
     }
-    else
-    {
-        using encoder = utf::utf_traits<to_char_t>;
-        using decoder = utf::utf_traits<from_char_t>;
 
-        size_t total = 0;
-
-        while (first != last)
-        {
-            utf::code_point c{};
-            first = decoder::decode(first, last, c);
-            total += c != utf::invalid_code_point ? encoder::width(c) : 1;
-        }
-
-        return total;
-    }
+    return total;
 }
 
 template <typename to_char_t, typename from_char_t, VX_REQUIRES(traits::is_char<to_char_t>::value&& traits::is_char<from_char_t>::value)>

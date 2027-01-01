@@ -1,7 +1,12 @@
 #pragma once
 
-#include "vertex/std/expected.hpp"
-#include "vertex/std/time/time.hpp"
+#include "vertex/core/error/error_code.hpp"
+#include "vertex/core/error/expected.hpp"
+#include "vertex/core/requires.hpp"
+#include "vertex/core/time/duration.hpp"
+#include "vertex/core/time/time_point.hpp"
+#include "vertex/core/traits/is_character.hpp"
+#include "vertex/core/types.hpp"
 
 namespace vx {
 namespace time {
@@ -10,7 +15,7 @@ namespace time {
 // helpers
 //=============================================================================
 
-namespace _datetime_priv {
+namespace detail {
 
 struct civil
 {
@@ -71,7 +76,7 @@ constexpr C* write_uint(C* p, uint32_t value) noexcept
     return p + Width;
 }
 
-} // namespace _datetime_priv
+} // namespace detail
 
 //=============================================================================
 // datetime enums
@@ -110,12 +115,6 @@ enum class month : int32_t
 // Date Helpers
 //=============================================================================
 
-/**
- * @brief Checks if a given year is a leap year.
- *
- * @param year The year to check.
- * @return True if the year is a leap year, otherwise false.
- */
 constexpr bool is_leap_year(int32_t year) noexcept
 {
     // A year is a leap year if it is...
@@ -125,24 +124,11 @@ constexpr bool is_leap_year(int32_t year) noexcept
     return !(year % 4) && ((year % 100) || !(year % 400));
 }
 
-/**
- * @brief Gets the number of days in a given year.
- *
- * @param year The year to check.
- * @return 366 if the year is a leap year, otherwise 365.
- */
 constexpr int32_t get_days_in_year(int32_t year) noexcept
 {
     return is_leap_year(year) ? 366 : 365;
 }
 
-/**
- * @brief Gets the number of days in a given month of a given year.
- *
- * @param year The year.
- * @param month The month.
- * @return The number of days in the month.
- */
 constexpr int32_t get_days_in_month(int32_t year, month month) noexcept
 {
     constexpr uint8_t dim[] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
@@ -150,34 +136,18 @@ constexpr int32_t get_days_in_month(int32_t year, month month) noexcept
     return (month == month::february) ? (days + is_leap_year(year)) : days;
 }
 
-/**
- * @brief Gets the day of the year (1-365 or 1-366 depending on leap year) for a given month and day.
- *
- * @param year The year.
- * @param month The month.
- * @param day The day.
- * @return The day of the year [1-366].
- */
 constexpr int32_t get_day_of_year(int32_t year, month month, int32_t day) noexcept
 {
-    const int32_t doy = static_cast<int32_t>(_datetime_priv::day_of_year(static_cast<int32_t>(month), day));
+    const int32_t doy = static_cast<int32_t>(detail::day_of_year(static_cast<int32_t>(month), day));
     // The algorithm considers March 1 to be the first day of the year, so we offset by Jan + Feb days
     return (doy > 305) ? (doy - 306) : (doy + 59 + static_cast<int32_t>(is_leap_year(year)));
 }
 
 // https://howardhinnant.github.io/date_algorithms.html#weekday_from_days
 
-/**
- * @brief Gets the day of the week for a given date.
- *
- * @param year The year.
- * @param month The month.
- * @param day The day.
- * @return The weekday enum corresponding to the given date.
- */
 constexpr weekday get_day_of_week(int32_t year, month month, int32_t day) noexcept
 {
-    const int32_t days = _datetime_priv::civil_to_days(year, static_cast<int32_t>(month), day);
+    const int32_t days = detail::civil_to_days(year, static_cast<int32_t>(month), day);
     return static_cast<weekday>(days >= -4 ? (days + 4) % 7 : (days + 5) % 7 + 6);
 }
 
@@ -185,22 +155,30 @@ constexpr weekday get_day_of_week(int32_t year, month month, int32_t day) noexce
 // datetime
 //=============================================================================
 
+struct datetime_fields
+{
+    int32_t year = 0;               // year
+    int32_t month = 1;              // month [1-12]
+    int32_t day = 1;                // day [1-31]
+    int32_t hour = 0;               // hour [0-23]
+    int32_t minute = 0;             // minute [0-59]
+    int32_t second = 0;             // second [0-59] leap seconds not supported
+    int32_t nanosecond = 0;         // nanosecond [0-999999999]
+    int32_t utc_offset_seconds = 0; // seconds east of utc [-43200-50400]
+};
+
 // https://en.cppreference.com/w/cpp/chrono/c/tm
 
-/**
- * @struct datetime
- * @brief A structure representing a full date-time, including year, month, day, hour, minute, second, nanoseconds, and UTC offset.
- */
-struct datetime : os::datetime_fields
+struct datetime : datetime_fields
 {
     constexpr datetime() noexcept = default;
 
-    constexpr datetime(const os::datetime_fields& f) noexcept
-        : os::datetime_fields(f)
+    constexpr datetime(const datetime_fields& f) noexcept
+        : datetime_fields(f)
     {}
 
     constexpr datetime(int32_t y, int32_t mo, int32_t d, int32_t h = 0, int32_t mi = 0, int32_t s = 0, int32_t ns = 0, int32_t utc_off = 0) noexcept
-        : os::datetime_fields{ y, mo, d, h, mi, s, ns, utc_off }
+        : datetime_fields{ y, mo, d, h, mi, s, ns, utc_off }
     {}
 
     constexpr time::month get_month() const noexcept
@@ -277,20 +255,7 @@ struct datetime : os::datetime_fields
     // https://en.wikipedia.org/wiki/ISO_8601
     // https://dateutil.readthedocs.io/en/stable/parser.html#dateutil.parser.isoparse
 
-    /**
-     * @brief Formats the datetime as ISO 8601 into a caller-provided buffer.
-     *
-     * Writes "YYYY-MM-DDTHH:MM:SS±HH:MM" or "YYYY-MM-DDTHH:MM:SSZ" (for UTC).
-     * No null terminator is written.
-     *
-     * @param out Destination buffer.
-     * @param out_size Capacity of the destination buffer, in characters.
-     * @pre is_valid() (asserted in debug builds)
-     * @return The number of characters written, or err::size_error if out_size is
-     *         less than the required length (20 for UTC, 25 otherwise).
-     *         The buffer is left untouched on error.
-     */
-    template <typename C, VX_REQUIRES(type_traits::is_char<C>::value)>
+    template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
     constexpr expected<size_t, error> to_string(C* out, size_t out_size) const noexcept
     {
         VX_ASSERT(is_valid());
@@ -298,23 +263,23 @@ struct datetime : os::datetime_fields
         const bool is_utc = (utc_offset_seconds == 0);
         if (out_size < (is_utc ? iso8601_utc_size : iso8601_max_size))
         {
-            return unexpected(err::size_error);
+            return make_unexpected(err::size_error);
         }
 
         // is_valid() guarantees every field fits its width below
         C* p = out;
 
-        p = _datetime_priv::write_uint<C, 4>(p, static_cast<uint32_t>(year));
+        p = detail::write_uint<C, 4>(p, static_cast<uint32_t>(year));
         *p++ = static_cast<C>('-');
-        p = _datetime_priv::write_uint<C, 2>(p, static_cast<uint32_t>(month));
+        p = detail::write_uint<C, 2>(p, static_cast<uint32_t>(month));
         *p++ = static_cast<C>('-');
-        p = _datetime_priv::write_uint<C, 2>(p, static_cast<uint32_t>(day));
+        p = detail::write_uint<C, 2>(p, static_cast<uint32_t>(day));
         *p++ = static_cast<C>('T');
-        p = _datetime_priv::write_uint<C, 2>(p, static_cast<uint32_t>(hour));
+        p = detail::write_uint<C, 2>(p, static_cast<uint32_t>(hour));
         *p++ = static_cast<C>(':');
-        p = _datetime_priv::write_uint<C, 2>(p, static_cast<uint32_t>(minute));
+        p = detail::write_uint<C, 2>(p, static_cast<uint32_t>(minute));
         *p++ = static_cast<C>(':');
-        p = _datetime_priv::write_uint<C, 2>(p, static_cast<uint32_t>(second));
+        p = detail::write_uint<C, 2>(p, static_cast<uint32_t>(second));
 
         if (is_utc)
         {
@@ -326,28 +291,23 @@ struct datetime : os::datetime_fields
             const int32_t abs_offset = (utc_offset_seconds < 0) ? -utc_offset_seconds : utc_offset_seconds;
 
             *p++ = static_cast<C>((utc_offset_seconds < 0) ? '-' : '+');
-            p = _datetime_priv::write_uint<C, 2>(p, static_cast<uint32_t>(abs_offset / seconds_per_hour));
+            p = detail::write_uint<C, 2>(p, static_cast<uint32_t>(abs_offset / seconds_per_hour));
             *p++ = static_cast<C>(':');
-            p = _datetime_priv::write_uint<C, 2>(p, static_cast<uint32_t>((abs_offset % seconds_per_hour) / seconds_per_minute));
+            p = detail::write_uint<C, 2>(p, static_cast<uint32_t>((abs_offset % seconds_per_hour) / seconds_per_minute));
         }
 
         return static_cast<size_t>(p - out);
     }
 
-    template <size_t N, typename C, VX_REQUIRES(type_traits::is_char<C>::value)>
+    template <size_t N, typename C, VX_REQUIRES(traits::is_char<C>::value)>
     constexpr expected<size_t, error> to_string(C (&out)[N]) const noexcept
     {
         return to_string(out, N);
     }
 
-    /**
-     * @brief Converts the datetime to UTC by adjusting the UTC offset.
-     *
-     * @return A new datetime object in UTC.
-     */
     constexpr datetime to_utc() const noexcept
     {
-        const int32_t total_days = _datetime_priv::civil_to_days(year, static_cast<int32_t>(month), day);
+        const int32_t total_days = detail::civil_to_days(year, static_cast<int32_t>(month), day);
 
         // Convert local time to seconds, adjust by utc offset
         const int64_t total_seconds = (static_cast<int64_t>(total_days) * seconds_per_day +
@@ -368,7 +328,7 @@ struct datetime : os::datetime_fields
         datetime utc_dt{};
 
         // Convert days since epoch back to year, month, and day
-        const _datetime_priv::civil civil = _datetime_priv::civil_from_days(new_days);
+        const detail::civil civil = detail::civil_from_days(new_days);
         utc_dt.year = civil.year;
         utc_dt.month = civil.month;
         utc_dt.day = static_cast<int32_t>(civil.day);
@@ -381,15 +341,10 @@ struct datetime : os::datetime_fields
         return utc_dt;
     }
 
-    /**
-     * @brief Converts the datetime to a time_point.
-     *
-     * @return The corresponding time_point representation of the datetime.
-     */
     constexpr time_point to_time_point() const noexcept
     {
         // Days since the Unix epoch (1970-01-01)
-        const int32_t days_since_epoch = _datetime_priv::civil_to_days(year, static_cast<int32_t>(month), day);
+        const int32_t days_since_epoch = detail::civil_to_days(year, static_cast<int32_t>(month), day);
 
         // Local wall-clock time as seconds since the epoch
         const int64_t local_seconds = (static_cast<int64_t>(days_since_epoch) * seconds_per_day +
@@ -413,30 +368,9 @@ struct datetime : os::datetime_fields
 };
 
 //=============================================================================
-// conversion
-//=============================================================================
-
-expected<datetime, error> time_point::to_datetime(bool local) const
-{
-    datetime dt;
-    const auto ok = os::system_time_to_datetime(m_since_epoch.as_nanoseconds(), local, dt);
-    VX_RET_UNEXPECTED_ERR_IF(!ok, ok);
-    return dt;
-}
-
-//=============================================================================
 // String Helpers
 //=============================================================================
 
-/**
- * @brief Converts a weekday enum to its corresponding string representation.
- *
- * This function takes a `weekday` enum value and returns the corresponding
- * string representing the name of the weekday (e.g., "Sunday", "Monday", etc.).
- *
- * @param weekday The weekday enum value to convert.
- * @return A string representing the name of the weekday.
- */
 constexpr const char* weekday_to_string(weekday weekday)
 {
     constexpr const char* conversion_table[] = {
@@ -452,15 +386,6 @@ constexpr const char* weekday_to_string(weekday weekday)
     return conversion_table[static_cast<int>(weekday)];
 }
 
-/**
- * @brief Converts a month enum to its corresponding string representation.
- *
- * This function takes a `month` enum value and returns the corresponding
- * string representing the name of the month (e.g., "January", "February", etc.).
- *
- * @param month The month enum value to convert.
- * @return A string representing the name of the month.
- */
 constexpr const char* month_to_string(month month)
 {
     constexpr const char* conversion_table[] = {
