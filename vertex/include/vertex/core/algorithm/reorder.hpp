@@ -31,7 +31,7 @@ constexpr T* swap(T* a, T* b, size_t count) noexcept
 
     for (size_t i = 0; i < count; ++i)
     {
-        vx::swap(a[i], b[i]);
+        vx::iter_swap(a + i, b + i); // finds the swap of the type, if it has one
     }
 
     return a + count;
@@ -76,7 +76,7 @@ constexpr void reverse(T* ptr, size_t num)
     // num / 2 swaps; the loop is empty for num < 2
     for (size_t i = 0, half = num / 2; i < half; ++i)
     {
-        vx::swap(ptr[i], ptr[num - 1 - i]);
+        vx::iter_swap(ptr + i, ptr + (num - 1 - i));
     }
 }
 

@@ -1628,6 +1628,43 @@ VX_TEST_CASE(test_is_permutation_different_signs)
     VX_CHECK(!std::is_permutation(a, a + 2, b));
 }
 
+namespace own_swap {
+
+// can only be swapped by its own function
+struct item
+{
+    explicit item(int v) : value(v)
+    {}
+    item(const item&) = delete;
+    item& operator=(const item&) = delete;
+
+    int value;
+};
+
+void swap(item& a, item& b)
+{
+    const int v = a.value;
+    a.value = b.value;
+    b.value = v;
+}
+
+} // namespace own_swap
+
+VX_TEST_CASE(test_types_with_their_own_swap)
+{
+    own_swap::item a[3] = { own_swap::item(1), own_swap::item(2), own_swap::item(3) };
+    own_swap::item b[3] = { own_swap::item(4), own_swap::item(5), own_swap::item(6) };
+
+    rng::swap(a, b, 3);
+    VX_CHECK(a[0].value == 4 && a[2].value == 6 && b[0].value == 1);
+    rng::swap(a, a + 3, b);
+    VX_CHECK(a[0].value == 1 && b[2].value == 6);
+    rng::reverse(a, 3);
+    VX_CHECK(a[0].value == 3 && a[2].value == 1);
+    rng::reverse(a, a + 3);
+    VX_CHECK(a[0].value == 1 && a[2].value == 3);
+}
+
 int main(int argc, char** argv)
 {
     return VX_RUN_TESTS(argc, argv);

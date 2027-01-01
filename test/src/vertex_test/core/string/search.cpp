@@ -186,6 +186,59 @@ VX_ALGORITHM_TEST(long_search)
 } // namespace test
 } // namespace vx
 
+// Random texts and sets, compared with std. The characters are close to 0, 128, 256 and
+// 0x6100, where a lookup that only uses the low byte would find the wrong ones.
+template <typename C>
+bool sets_match_std()
+{
+    using view = std::basic_string_view<C>;
+    const unsigned bases[] = { 0, 126, 254, 0x60FE };
+    unsigned r = 12345;
+    const auto next = [&](unsigned range)
+    {
+        r = r * 1103515245u + 12345u;
+        return (r >> 16) % range;
+    };
+
+    for (int round = 0; round < 4000; ++round)
+    {
+        C text[40] = {};
+        C set[6] = {};
+        const size_t n = next(41);
+        const size_t m = next(7);
+        for (C& c : text)
+        {
+            c = static_cast<C>(bases[next(4)] + next(4));
+        }
+        for (C& c : set)
+        {
+            c = static_cast<C>(bases[next(4)] + next(4));
+        }
+
+        const view t(text, n);
+        const view s(set, m);
+        const size_t off = next(4) == 0 ? vx::str::npos : next(45);
+
+        if (vx::str::find_first_of(text, n, set, m, off) != t.find_first_of(s, off) ||
+            vx::str::find_last_of(text, n, set, m, off) != t.find_last_of(s, off) ||
+            vx::str::find_first_not_of(text, n, set, m, off) != t.find_first_not_of(s, off) ||
+            vx::str::find_last_not_of(text, n, set, m, off) != t.find_last_not_of(s, off))
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+VX_TEST_CASE(search_sets_match_std)
+{
+    VX_CHECK(sets_match_std<char>());
+    VX_CHECK(sets_match_std<wchar_t>());
+    VX_CHECK(sets_match_std<char16_t>());
+    VX_CHECK(sets_match_std<char32_t>());
+}
+
 int main()
 {
     return VX_RUN_TESTS();

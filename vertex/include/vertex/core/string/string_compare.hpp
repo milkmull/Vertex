@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vertex/core/algorithm/compare.hpp"
 #include "vertex/core/memory.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/string/_common/str_common.hpp"
@@ -101,7 +102,8 @@ constexpr int compare(const C* a, const S& b) noexcept
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr bool equal(const C* a, const size_type a_size, const C* b, const size_type b_size) noexcept
 {
-    return a_size == b_size && str::compare(a, a_size, b, b_size) == 0;
+    // not with compare: for this the order does not matter, and any type can use memcmp
+    return a_size == b_size && range::equal(a, b, a_size);
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
