@@ -1,6 +1,11 @@
 // Ranges whose element types differ, or whose source is const. Kept in its own
 // file because a mistake here is usually a compile error, not a failed check.
 
+#include "vertex/config/warnings.hpp"
+
+// Signed and unsigned values are compared on purpose. The warnings are in the headers.
+VX_WARNING_DISABLE("-Wsign-compare", 4018 4389)
+
 #include "vertex_test/core/mem_call_counter.hpp"
 
 #include <list>

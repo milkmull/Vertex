@@ -1,12 +1,16 @@
 #include <cstdint>
 #include <type_traits>
 
+#include "vertex/config/warnings.hpp"
 #include "vertex/core/flags.hpp"
 #include "vertex_test/test.hpp"
 
 //=============================================================================
 // test types
 //=============================================================================
+
+// not every operator is used for every type
+VX_WARNING_DISABLE_CLANG("-Wunused-function")
 
 namespace {
 

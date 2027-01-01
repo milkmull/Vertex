@@ -233,7 +233,10 @@ static void test_self_aliasing()
 #undef CASE
 
     S s(widen<C>("abc").c_str());
+    VX_WARNING_PUSH()
+    VX_WARNING_DISABLE_CLANG("-Wself-assign-overloaded")
     s = s;
+    VX_WARNING_POP()
     VX_CHECK(is(s, "abc"));
     swap(s, s);
     VX_CHECK(is(s, "abc"));

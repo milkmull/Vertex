@@ -404,7 +404,7 @@ constexpr bool assert_not_aliasing_element_pack(const C& container, const Arg& v
     VX_DETAIL_ASSERT_NOT_ALIASING_ELEMENT_IN(*this, value)
 
 #define VX_DETAIL_ASSERT_NOT_ALIASING_ELEMENT_PACK(...) \
-    VX_DETAIL_ASSERT_NOT_ALIASING_ELEMENT_PACK_IN(*this, ##__VA_ARGS__)
+    VX_DETAIL_ASSERT_NOT_ALIASING_ELEMENT_PACK_IN(*this, __VA_ARGS__)
 
 } // namespace detail
 } // namespace vx

@@ -11,6 +11,7 @@
 #include "vertex/core/traits/is_same.hpp"
 #include "vertex/core/traits/is_trivially_default_constructible.hpp"
 #include "vertex/core/traits/is_trivially_destructible.hpp"
+#include "vertex/core/traits/remove_cv.hpp"
 #include "vertex/core/utility.hpp"
 
 namespace vx {
@@ -65,7 +66,7 @@ struct argument_constructor
         ::new (voidify(ptr)) T(vx::forward<Args>(args)...);
     }
 
-    static T make(Args&&... args)
+    static typename traits::remove_cv<T>::type make(Args&&... args)
     {
         return T(vx::forward<Args>(args)...);
     }
@@ -79,7 +80,7 @@ struct argument_constructor<true, T, Args...>
         ::new (voidify(ptr)) T{ vx::forward<Args>(args)... };
     }
 
-    static T make(Args&&... args)
+    static typename traits::remove_cv<T>::type make(Args&&... args)
     {
         return T{ vx::forward<Args>(args)... };
     }

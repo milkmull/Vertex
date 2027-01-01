@@ -26,7 +26,7 @@
 #include "vertex_test/test.hpp"
 
 // not in the unnamed namespace: clang warns about each operator that is not used
-VX_FLAGS(file_flags, none = 0, read = 1, write = 2, both = 3)
+VX_FLAGS(file_flags, none = 0, can_read = 1, can_write = 2, both = 3)
 VX_SCOPED_ENUM_UT(shade, vx::uint8_t, dark = 1, light = 2)
 VX_SCOPED_ENUM(season, summer, winter)
 
@@ -146,8 +146,8 @@ VX_TEST_CASE(hash_every_enum)
     VX_CHECK(check_hash(season(season::summer), season(season::winter)));
     VX_CHECK(check_hash(shade(shade::dark), shade(shade::light)));
     VX_CHECK(check_hash(shade::dark, shade::light));
-    VX_CHECK(check_hash(file_flags(file_flags::read), file_flags(file_flags::both)));
-    VX_CHECK(check_hash(file_flags::read, file_flags::both));
+    VX_CHECK(check_hash(file_flags(file_flags::can_read), file_flags(file_flags::both)));
+    VX_CHECK(check_hash(file_flags::can_read, file_flags::both));
     VX_CHECK(check_hash(time::month::january, time::month::december));
     VX_CHECK(check_hash(time::weekday::sunday, time::weekday::monday));
     VX_CHECK(check_hash(err::out_of_memory, err::out_of_range));
@@ -531,13 +531,13 @@ VX_TEST_CASE(hash_time)
 
 VX_TEST_CASE(hash_enums_and_errors)
 {
-    VX_CHECK(hash_of(file_flags(file_flags::read)) == hash_of(1));
-    VX_CHECK(hash_of(file_flags(file_flags::read)) != hash_of(file_flags(file_flags::both)));
+    VX_CHECK(hash_of(file_flags(file_flags::can_read)) == hash_of(1));
+    VX_CHECK(hash_of(file_flags(file_flags::can_read)) != hash_of(file_flags(file_flags::both)));
     VX_CHECK(hash_of(shade(shade::dark)) != hash_of(shade(shade::light)));
 
     flat_map<file_flags, int> flags;
     flags[file_flags::both] = 3;
-    VX_CHECK(flags.at(file_flags::read | file_flags::write).value() == 3);
+    VX_CHECK(flags.at(file_flags::can_read | file_flags::can_write).value() == 3);
 
     node_map<error, int> errors;
     ++errors[err::out_of_memory];

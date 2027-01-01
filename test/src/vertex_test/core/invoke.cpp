@@ -7,6 +7,9 @@
 #include "vertex/core/functional/invoke.hpp"
 #include "vertex_test/test.hpp"
 
+// some of these are only used in decltype and noexcept
+VX_WARNING_DISABLE_CLANG("-Wunneeded-internal-declaration")
+
 namespace {
 
 //=============================================================================

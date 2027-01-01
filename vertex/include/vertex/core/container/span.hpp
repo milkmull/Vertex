@@ -134,6 +134,7 @@ public:
     }
 
     constexpr span(const span&) noexcept = default;
+    constexpr span& operator=(const span&) noexcept = default;
 
     template <typename U, VX_REQUIRES(traits::is_same<U, T>::value)>
     constexpr span(U* ptr, size_type count) noexcept

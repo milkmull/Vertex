@@ -199,7 +199,8 @@ struct NoIncRange // iterator has no operator++
 struct AdlRange
 {};
 VX_WARNING_PUSH()
-VX_WARNING_DISABLE_GCC("-Wunused-function")
+VX_WARNING_DISABLE_GCC_CLANG("-Wunused-function")
+VX_WARNING_DISABLE_CLANG("-Wunneeded-internal-declaration")
 int* begin(AdlRange&);
 int* end(AdlRange&);
 VX_WARNING_POP()
@@ -236,7 +237,8 @@ struct NoCmpRange
 struct Sentinel
 {};
 VX_WARNING_PUSH()
-VX_WARNING_DISABLE_GCC("-Wunused-function")
+VX_WARNING_DISABLE_GCC_CLANG("-Wunused-function")
+VX_WARNING_DISABLE_CLANG("-Wunneeded-internal-declaration")
 bool operator!=(int*, Sentinel);
 VX_WARNING_POP()
 struct SentinelRange // begin() and end() return different types

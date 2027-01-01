@@ -1,6 +1,11 @@
 // Checks WHICH path the algorithms take, not only what they return. Checks are
 // non-fatal so one run lists every wrong path.
 
+#include "vertex/config/warnings.hpp"
+
+// Signed and unsigned values are compared on purpose. The warnings are in the headers.
+VX_WARNING_DISABLE("-Wsign-compare", 4018 4389)
+
 #include "vertex_test/core/mem_call_counter.hpp"
 
 #include <algorithm>
@@ -412,8 +417,8 @@ VX_TEST_CASE(test_volatile_takes_loops)
 
 VX_TEST_CASE(test_container_iterators_take_mem_paths)
 {
-    vec<int> a(4);
-    vec<int> b(4);
+    vec<int> a(4, 1);
+    vec<int> b(4, 2);
     const vec<int>& ca = a;
     a[2] = 3;
 
@@ -430,8 +435,8 @@ VX_TEST_CASE(test_container_iterators_take_mem_paths)
     VX_CHECK_FAST(set, rng::fill_n(a.begin(), 4, 0));
 
     // const structs: the element type of a const_iterator is itself const
-    vec<pod> p(2);
-    vec<pod> q(2);
+    vec<pod> p(2, pod{ 1, 2 });
+    vec<pod> q(2, pod{ 3, 4 });
     const vec<pod>& cp = p;
     VX_CHECK_FAST(move, rng::copy(q.begin(), cp.begin(), cp.end()));
 

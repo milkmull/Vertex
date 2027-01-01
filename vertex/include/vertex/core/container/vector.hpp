@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vertex/config/warnings.hpp"
 #include "vertex/core/algorithm/compare.hpp"
 #include "vertex/core/algorithm/copy.hpp"
 #include "vertex/core/algorithm/fill.hpp"
@@ -1288,6 +1289,10 @@ public:
 
 private:
 
+    // GCC takes the memory after the last element, of which 0 bytes are moved, for uninitialized
+    VX_WARNING_PUSH()
+    VX_WARNING_DISABLE_GCC("-Wmaybe-uninitialized")
+
     pointer erase_n(pointer pos, size_type count)
     {
         auto& ptr = m_data().ptr;
@@ -1309,6 +1314,8 @@ private:
         size = new_size;
         return pos;
     }
+
+    VX_WARNING_POP()
 
 public:
 
