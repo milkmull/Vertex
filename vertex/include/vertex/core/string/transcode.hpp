@@ -1,11 +1,7 @@
 #pragma once
 
-#include "vertex/config/endian.hpp"
-#include "vertex/core/bit.hpp"
 #include "vertex/core/error/assert.hpp"
 #include "vertex/core/iterator.hpp"
-#include "vertex/core/memory.hpp"
-#include "vertex/core/memory/to_address.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/string/character.hpp"
 #include "vertex/core/traits/is_character.hpp"
@@ -17,63 +13,6 @@
 
 namespace vx {
 namespace str {
-
-//==============================================================================
-// ascii blocks
-//==============================================================================
-// Text is full of ascii runs, and ascii is the same in every encoding. These
-// test and convert as many characters as fit into 8 bytes at once.
-//==============================================================================
-
-namespace detail {
-
-template <typename C>
-struct ascii_block
-{
-    using utype = typename utf::utf_traits<C>::utype;
-
-    static constexpr size_t size = sizeof(uint64_t) / sizeof(C);
-
-    // every bit that no ascii character has, for each character in the block
-    static constexpr uint64_t mask =
-        (static_cast<uint64_t>(-1) / static_cast<utype>(-1)) * static_cast<utype>(static_cast<utype>(-1) - 0x7F);
-
-    static constexpr bool is_ascii(const C c) noexcept
-    {
-        return static_cast<utype>(c) < 0x80;
-    }
-
-    // Number of ascii characters before the first other one
-    static size_t count(const C* src) noexcept
-    {
-        uint64_t block;
-        mem::copy(&block, src, sizeof(block));
-        block &= mask;
-
-        if (block == 0)
-        {
-            return size;
-        }
-
-#if VX_ENDIAN_ORDER_NATIVE == VX_ENDIAN_ORDER_BIG
-        return static_cast<size_t>(bit::countl_zero(block)) / (8 * sizeof(C));
-#else
-        return static_cast<size_t>(bit::countr_zero(block)) / (8 * sizeof(C));
-#endif
-    }
-
-    // Converts the whole block. Only the ascii characters in it are meaningful.
-    template <typename to_char_t>
-    static void convert(const C* src, to_char_t* dst) noexcept
-    {
-        for (size_t i = 0; i < size; ++i)
-        {
-            dst[i] = static_cast<to_char_t>(static_cast<utype>(src[i]));
-        }
-    }
-};
-
-} // namespace detail
 
 //==============================================================================
 // transcode_size
@@ -180,8 +119,7 @@ to_char_t* transcode_char(const from_char_t*& first, to_char_t* out) noexcept
 // transcode (core #1): bounded, contiguous
 //==============================================================================
 // Every higher-level form reduces to this (ptr + size in, ptr + capacity out).
-// Never writes past dst_size and never writes a partial code point. What is
-// between dst_end and dst_size afterwards is unspecified. Does not write a
+// Never writes past dst_end, and never a partial code point. Does not write a
 // terminator; the caller owns that (size with transcode_size, allocate +1).
 //==============================================================================
 
@@ -209,7 +147,6 @@ transcode_result<from_char_t, to_char_t> transcode(
 {
     using encoder = utf::utf_traits<to_char_t>;
     using decoder = utf::utf_traits<from_char_t>;
-    using block = detail::ascii_block<from_char_t>;
 
     const from_char_t* first = src;
     const from_char_t* const last = src + src_size;
@@ -217,18 +154,15 @@ transcode_result<from_char_t, to_char_t> transcode(
     to_char_t* const out_end = dst + dst_size;
     size_t replaced = 0;
 
-    while (first != last)
+    // every character needs room for at least one unit
+    while (first != last && out != out_end)
     {
-        const size_t remaining = static_cast<size_t>(out_end - out);
-
-        if (block::is_ascii(*first) && static_cast<size_t>(last - first) >= block::size && remaining >= block::size)
+        // most text is ascii, which is the same in every encoding
+        const auto unit = static_cast<typename decoder::utype>(*first);
+        if (unit < 0x80)
         {
-            // Converts all of it, and then keeps only what is ascii. This is a lot
-            // faster for short runs than to copy exactly that many.
-            block::convert(first, out);
-            const size_t n = block::count(first);
-            first += n;
-            out += n;
+            *out++ = static_cast<to_char_t>(unit);
+            ++first;
             continue;
         }
 
@@ -236,8 +170,8 @@ transcode_result<from_char_t, to_char_t> transcode(
         const from_char_t* const next = decoder::decode(first, last, c);
         const bool valid = c != utf::invalid_code_point;
 
-        // close to the end: never write a partial code point
-        if (remaining < encoder::max_width() && remaining < (valid ? encoder::width(c) : 1))
+        // never write a partial code point
+        if (valid && static_cast<size_t>(out_end - out) < encoder::width(c))
         {
             break;
         }
@@ -295,52 +229,18 @@ IT2 transcode(IT1 first, IT1 last, IT2 out, to_char_t replacement = to_char_t('?
     using encoder = utf::utf_traits<to_char_t>;
     using decoder = utf::utf_traits<from_char_t>;
 
-    if constexpr (traits::is_contiguous_iterator_of<IT1, from_char_t>::value && traits::is_contiguous_iterator_of<IT2, to_char_t>::value)
+    auto it = vx::unwrap(first);
+    const auto end = vx::unwrap(last);
+    auto dst = vx::unwrap(out);
+
+    while (it != end)
     {
-        using block = detail::ascii_block<from_char_t>;
-
-        const from_char_t* p = mem::to_address(first);
-        const from_char_t* const end = p + vx::distance(first, last);
-        const from_char_t* next_block = p; // no block before this is all ascii
-
-        to_char_t* const begin = mem::to_address(out);
-        to_char_t* dst = begin;
-
-        while (p != end)
-        {
-            if (p >= next_block && static_cast<size_t>(end - p) >= block::size)
-            {
-                // The room behind out is unknown, so only write a block that is all ascii
-                const size_t n = block::count(p);
-                if (n == block::size)
-                {
-                    block::convert(p, dst);
-                    p += n;
-                    dst += n;
-                    continue;
-                }
-
-                next_block = p + n + 1;
-            }
-
-            utf::code_point c{};
-            p = decoder::decode(p, end, c);
-            dst = encoder::encode(c, dst, replacement);
-        }
-
-        return out + static_cast<traits::iter_difference_t<IT2>>(dst - begin);
+        utf::code_point c{};
+        it = decoder::decode(it, end, c);
+        dst = encoder::encode(c, dst, replacement);
     }
-    else
-    {
-        while (first != last)
-        {
-            utf::code_point c{};
-            first = decoder::decode(first, last, c);
-            out = encoder::encode(c, out, replacement);
-        }
 
-        return out;
-    }
+    return vx::rewrap(out, dst);
 }
 
 } // namespace str

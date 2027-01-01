@@ -45,6 +45,28 @@ size_type string_cast_size(const from_char_t* src) noexcept
 // is always a well-formed terminated string (truncated if it didn't fit).
 //==============================================================================
 
+namespace detail {
+
+template <typename to_char_t, typename from_char_t>
+transcode_result<from_char_t, to_char_t> string_cast_to_buffer(
+    const from_char_t* src,
+    size_type size,
+    to_char_t* dst,
+    size_type dst_size,
+    to_char_t replacement) noexcept
+{
+    if (dst_size == 0)
+    {
+        return { src, dst, false, 0 };
+    }
+
+    const transcode_result<from_char_t, to_char_t> r = transcode(src, size, dst, dst_size - 1, replacement);
+    *r.dst_end = to_char_t(0);
+    return r;
+}
+
+} // namespace detail
+
 template <typename to_char_t, typename from_char_t, VX_REQUIRES(traits::is_char<to_char_t>::value&& traits::is_char<from_char_t>::value)>
 transcode_result<from_char_t, to_char_t> string_cast(
     const from_char_t* src,
@@ -52,16 +74,7 @@ transcode_result<from_char_t, to_char_t> string_cast(
     size_type dst_size,
     to_char_t replacement = to_char_t('?')) noexcept
 {
-    if (dst_size == 0)
-    {
-        return { src, dst, false, 0 };
-    }
-
-    const transcode_result<from_char_t, to_char_t> r =
-        transcode(src, length(src), dst, dst_size - 1, replacement);
-
-    *r.dst_end = to_char_t(0);
-    return r;
+    return detail::string_cast_to_buffer(src, length(src), dst, dst_size, replacement);
 }
 
 namespace ascii {
@@ -103,16 +116,7 @@ transcode_result<typename S::value_type, to_char_t> string_cast(
     size_type dst_size,
     to_char_t replacement = to_char_t('?')) noexcept
 {
-    if (dst_size == 0)
-    {
-        return { src.data(), dst, false, 0 };
-    }
-
-    const transcode_result<typename S::value_type, to_char_t> r =
-        transcode(src.data(), src.size(), dst, dst_size - 1, replacement);
-
-    *r.dst_end = to_char_t(0);
-    return r;
+    return detail::string_cast_to_buffer(src.data(), src.size(), dst, dst_size, replacement);
 }
 
 namespace detail {
