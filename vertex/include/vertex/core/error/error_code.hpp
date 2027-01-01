@@ -51,18 +51,16 @@ enum code : error_type
     _count
 };
 
-/**
- * @brief Converts an error code to its human-readable string representation.
- *
- * Provides a static string description of the error code. Intended for debugging,
- * logging, or displaying user-friendly error messages.
- *
- * @param err The error code to describe.
- * @return A constant C-string describing the error.
- */
-constexpr const char* code_to_string(code c) noexcept
+namespace detail {
+
+// Not a local of code_to_string: a local constexpr array has no static storage, so GCC
+// writes all of it to the stack on every call. A template, so that there is one copy of it
+// without C++17 inline variables.
+template <typename = void>
+struct code_strings
 {
-    constexpr const char* strings[] = {
+    // in the order of code
+    static constexpr const char* const table[] = {
         "",       // none
         "failed", // failed
 
@@ -89,9 +87,28 @@ constexpr const char* code_to_string(code c) noexcept
         "system error" // system_error
     };
 
+    static_assert(sizeof(table) / sizeof(table[0]) == _count, "every code needs a string");
+};
+
+template <typename T>
+constexpr const char* const code_strings<T>::table[];
+
+} // namespace detail
+
+/**
+ * @brief Converts an error code to its human-readable string representation.
+ *
+ * Provides a static string description of the error code. Intended for debugging,
+ * logging, or displaying user-friendly error messages.
+ *
+ * @param err The error code to describe.
+ * @return A constant C-string describing the error.
+ */
+constexpr const char* code_to_string(code c) noexcept
+{
     constexpr size_t count = code::_count;
     const size_t index = static_cast<size_t>(c);
-    return (index < count) ? strings[index] : strings[0];
+    return detail::code_strings<>::table[(index < count) ? index : 0];
 }
 
 //=============================================================================
@@ -110,13 +127,13 @@ public:
 
     constexpr error_code_base() noexcept : m_code(err::none)
     {}
-    constexpr explicit error_code_base(error_type c) noexcept : m_code(c)
+    constexpr explicit error_code_base(error_type c) noexcept : m_code(static_cast<code>(c))
     {}
-    constexpr error_code_base(code c) noexcept : m_code(static_cast<error_type>(c))
+    constexpr error_code_base(code c) noexcept : m_code(c)
     {}
 
     constexpr error_code_base(const Other& other) noexcept
-        : m_code(other.value())
+        : m_code(static_cast<code>(other.value()))
     {}
 
     constexpr error_code_base(const error_code_base&) noexcept = default;
@@ -132,12 +149,12 @@ public:
 
     constexpr const char* message() const noexcept
     {
-        return code_to_string(static_cast<code>(m_code));
+        return code_to_string(m_code);
     }
 
     constexpr explicit operator Other() const noexcept
     {
-        return Other(m_code);
+        return Other(value());
     }
 
     constexpr friend bool operator==(const Derived& lhs, const Derived& rhs) noexcept
@@ -162,7 +179,7 @@ public:
 
 private:
 
-    error_type m_code;
+    code m_code; // the enum and not error_type, so that a debugger shows its name
 };
 
 } // namespace detail
