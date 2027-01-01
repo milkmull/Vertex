@@ -20,6 +20,7 @@
 #define VX_STRING_CONVERT_SNAN_SUPPORT
 
 #include "vertex/core/float/float_bits.hpp"
+#include "vertex/core/string/static_string.hpp"
 #include "vertex/core/string_convert/from_string.hpp"
 #include "vertex/core/string_convert/to_string.hpp"
 #include "vertex_test/core/string/test_common.hpp"
@@ -1742,6 +1743,23 @@ VX_TEST_CASE(to_string_into_strings)
         EXPECT(strconv::to_hex_string("abc", 3, out).err == strconv::to_string_error::allocation_failed, "hex");
         EXPECT(out.size() == 0, "string untouched");
     }
+}
+
+// A float has to fit whenever the string is large enough for the result.
+VX_TEST_CASE(to_string_static_string)
+{
+    const report_scope scope;
+
+    str::basic_static_string<char, 8> exact;
+    EXPECT(strconv::to_string(1.5, exact).err == tse_none, "8 characters into 8");
+    EXPECT(exact == "1.500000", "8 characters into 8");
+
+    str::basic_static_string<char, 7> small;
+    EXPECT(strconv::to_string(1.5, small).err == strconv::to_string_error::allocation_failed, "8 characters into 7");
+
+    str::basic_static_string<wchar_t, 64> wide;
+    EXPECT(strconv::to_string(-2.5f, wide).count == 9, "larger than needed");
+    EXPECT(wide == L"-2.500000", "larger than needed");
 }
 
 // Detects whether from_string(ptr, size_variable, int_out) resolves to one overload

@@ -1065,7 +1065,7 @@ to_string_result to_string(I value, S& out, const integer_to_string_format_optio
     const uint64_t magnitude = detail::split_sign(value, fmt.force_sign, sign);
     const size_t count = static_cast<size_t>(sign != 0) + detail::integer_digit_count(magnitude, static_cast<uint32_t>(fmt.base));
 
-    if (str::try_resize(out, count) != err::none)
+    if (str::try_resize_for_overwrite(out, count) != err::none)
     {
         return { 0, to_string_error::allocation_failed };
     }
@@ -1081,15 +1081,33 @@ constexpr to_string_result to_string(F value, C* buf, size_t buf_size, const flo
     return write_float(value, buf, buf_size, fmt);
 }
 
+namespace detail {
+
+// First size to try for a float. 24 fits most results.
+template <typename S>
+struct float_first_size
+{
+    static constexpr size_t value = 24;
+};
+
+// A fixed size costs nothing to use in full, and may be less than 24.
+template <typename T, size_t N>
+struct float_first_size<str::basic_static_string<T, N>>
+{
+    static constexpr size_t value = N;
+};
+
+} // namespace detail
+
 template <typename F, typename S, VX_REQUIRES(traits::is_floating_point<F>::value&& traits::is_mutable_string_like<S>::value)>
 to_string_result to_string(F value, S& out, const float_to_string_format_options<typename S::value_type>& fmt = {}) noexcept
 {
     using C = typename S::value_type;
 
-    // 24 fits most results. Precision can make them arbitrarily long, so keep
-    // doubling until it fits, then trim.
-    size_t buf_size = 24;
-    if (str::try_resize(out, buf_size) != err::none)
+    // Precision can make results arbitrarily long, so keep doubling until it
+    // fits, then trim.
+    size_t buf_size = detail::float_first_size<S>::value;
+    if (str::try_resize_for_overwrite(out, buf_size) != err::none)
     {
         return { 0, to_string_error::allocation_failed };
     }
@@ -1103,14 +1121,14 @@ to_string_result to_string(F value, S& out, const float_to_string_format_options
     while (res.err == to_string_error::buffer_too_small)
     {
         buf_size *= 2;
-        if (str::try_resize(out, buf_size) != err::none)
+        if (str::try_resize_for_overwrite(out, buf_size) != err::none)
         {
             return { 0, to_string_error::allocation_failed };
         }
         res = to_string<F, C>(value, str::mutable_data(out), buf_size, fmt);
     }
 
-    if (str::try_resize(out, res.count) != err::none)
+    if (str::try_resize_for_overwrite(out, res.count) != err::none)
     {
         return { 0, to_string_error::allocation_failed };
     }
