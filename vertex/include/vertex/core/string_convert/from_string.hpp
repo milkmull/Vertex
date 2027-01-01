@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cfloat> // FLT_EVAL_METHOD
+
 #include "vertex/config/attributes.hpp"
 #include "vertex/core/float/float_traits.hpp"
 #include "vertex/core/hex.hpp"
@@ -925,13 +927,20 @@ constexpr float_parse_result parse_decimal_float(
     // rounded divide gives the answer. The limits keep them exact: w fits in the
     // mantissa, and 10^10 = 2^10 * 5^10 is exact even as a float. This assumes
     // the default rounding mode, round to nearest.
+    //
+    // It also needs the division to be done at the type's own precision. x87
+    // math (32 bit x86 without SSE2) divides at higher precision and rounds a
+    // second time on the way out, which gets some doubles wrong.
+#if !defined(FLT_EVAL_METHOD) || FLT_EVAL_METHOD == 0
     if (q <= 0 && q >= -10 && !inexact && w <= layout.implicit_bit() * 2)
     {
         bits = layout.mantissa_bits == 23
             ? bit::bit_cast<uint32_t>(static_cast<float>(static_cast<int64_t>(w)) / static_cast<float>(static_cast<int64_t>(pow10_table[-q])))
             : bit::bit_cast<uint64_t>(static_cast<double>(static_cast<int64_t>(w)) / static_cast<double>(static_cast<int64_t>(pow10_table[-q])));
     }
-    else if (q > 308) // w >= 1, so this is past the largest double
+    else
+#endif
+    if (q > 308) // w >= 1, so this is past the largest double
     {
         bits = layout.infinity();
     }
