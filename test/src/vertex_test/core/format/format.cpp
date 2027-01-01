@@ -1403,6 +1403,33 @@ VX_TEST_CASE(format_regression_spec_context)
     format_cases<char>{}.ok("{0}{0:}{0:abc}", "003", spec_size{});
 }
 
+// The new size of a string wrapped around for huge requests. It was then made
+// smaller, and written to as if it had the space.
+struct huge_reserve
+{};
+
+template <typename C>
+struct vx::fmt::formatter<huge_reserve, C> : basic_format_spec<C>
+{
+    constexpr bool parse(const basic_parse_context<C>&) noexcept
+    {
+        return true;
+    }
+
+    format_error format(basic_format_context<C>& ctx, const huge_reserve&) const noexcept
+    {
+        constexpr size_t max = static_cast<size_t>(-1);
+        const bool any = ctx.reserve(max) || ctx.reserve(max - 1) || ctx.reserve(max / 2);
+        ctx.push(any ? C('y') : C('n'));
+        return format_error::none;
+    }
+};
+
+VX_TEST_CASE(format_regression_huge_reserve)
+{
+    EXPECT(fmt::format("abc{}", huge_reserve{}) == "abcn");
+}
+
 int main(int argc, char** argv)
 {
     return VX_RUN_TESTS(argc, argv);

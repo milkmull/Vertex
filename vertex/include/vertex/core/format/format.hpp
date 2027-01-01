@@ -402,6 +402,13 @@ struct format_access
     {
         S& s = *static_cast<S*>(ctx.m_target);
         const size_t used = static_cast<size_t>(ctx.m_ptr - ctx.m_begin);
+
+        // keeps the sizes below from wrapping around
+        if (n > static_cast<size_t>(-1) / 2 - used)
+        {
+            return false;
+        }
+
         const size_t needed = used + n;
         const size_t wanted = 2 * needed > 64 ? 2 * needed : 64;
 
@@ -1116,7 +1123,7 @@ VX_NO_INLINE format_result format_to_string(S& out, const C* fmt, size_t fmt_siz
     const format_result res = format_access::finish(ctx, err);
 
     // only ever gets smaller
-    return str::try_resize(out, res.count) == err::none ? res : format_result{ 0, format_error::allocation_failed };
+    return str::try_resize_for_overwrite(out, res.count) == err::none ? res : format_result{ 0, format_error::allocation_failed };
 }
 
 template <typename C>

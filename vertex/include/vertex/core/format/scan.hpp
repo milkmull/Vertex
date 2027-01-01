@@ -453,7 +453,8 @@ VX_NO_INLINE constexpr scan_error scan_integer_spec(
         return scan_error::invalid_format;
     }
 
-    return scan_access::in_field(ctx, spec, character ? alignment::left : alignment::right, !character, [&]() {
+    return scan_access::in_field(ctx, spec, character ? alignment::left : alignment::right, !character, [&]()
+        {
         if (character)
         {
             if (ctx.empty())
@@ -472,8 +473,7 @@ VX_NO_INLINE constexpr scan_error scan_integer_spec(
         const strconv::from_string_result res = base == 10
             ? strconv::detail::parse_base10_core(ctx.in(), ctx.remaining(), max, is_signed, true, result)
             : strconv::detail::parse_integer_core(ctx.in(), ctx.remaining(), max, is_signed, true, true, base, result);
-        return finish_number(ctx, res.count, res.err);
-    });
+        return finish_number(ctx, res.count, res.err); });
 }
 
 // One copy for float and double. The result is the bits of the value.
@@ -490,13 +490,13 @@ constexpr scan_error scan_float_spec(
         return scan_error::invalid_format;
     }
 
-    return scan_access::in_field(ctx, spec, alignment::right, true, [&]() {
+    return scan_access::in_field(ctx, spec, alignment::right, true, [&]()
+        {
         // 0x is only a prefix for hex, otherwise it is a 0 with something after it
         const strconv::detail::float_parse_result res = strconv::detail::parse_float_core(
             ctx.in(), ctx.remaining(), C('.'), format, layout, format == strconv::float_format::hex);
         result = res.bits;
-        return finish_number(ctx, res.count, res.err);
-    });
+        return finish_number(ctx, res.count, res.err); });
 }
 
 template <typename C>
@@ -507,7 +507,8 @@ VX_NO_INLINE constexpr scan_error scan_bool_spec(basic_scan_context<C>& ctx, con
         const C* const start = ctx.in();
         bool result = false;
 
-        const scan_error err = scan_access::in_field(ctx, spec, alignment::left, true, [&]() {
+        const scan_error err = scan_access::in_field(ctx, spec, alignment::left, true, [&]()
+            {
             using text = boolean_text<C>;
 
             // the first letter tells which one it can be
@@ -521,8 +522,7 @@ VX_NO_INLINE constexpr scan_error scan_bool_spec(basic_scan_context<C>& ctx, con
                     return scan_error::invalid_scanned_field;
                 }
             }
-            return scan_error::none;
-        });
+            return scan_error::none; });
 
         if (err == scan_error::none)
         {
@@ -593,7 +593,8 @@ constexpr scan_error scan_character_spec(basic_scan_context<C>& ctx, basic_scan_
 #if defined(VX_FORMAT_ESCAPED_SUPPORT)
     if (spec.type == C('?'))
     {
-        return scan_access::in_field(ctx, spec, alignment::left, false, [&]() {
+        return scan_access::in_field(ctx, spec, alignment::left, false, [&]()
+            {
             C c{};
 
             if (!ctx.consume_character(C('\'')) || ctx.empty())
@@ -620,8 +621,7 @@ constexpr scan_error scan_character_spec(basic_scan_context<C>& ctx, basic_scan_
             }
 
             result = code_unit(c);
-            return result <= max ? scan_error::none : scan_error::result_out_of_range;
-        });
+            return result <= max ? scan_error::none : scan_error::result_out_of_range; });
     }
 #endif // VX_FORMAT_ESCAPED_SUPPORT
 
@@ -661,7 +661,8 @@ VX_NO_INLINE constexpr scan_error scan_text_spec(basic_scan_context<C>& ctx, con
     const C* first = nullptr;
     size_t count = 0;
 
-    const scan_error err = scan_access::in_field(ctx, spec, alignment::left, !raw, [&]() {
+    const scan_error err = scan_access::in_field(ctx, spec, alignment::left, !raw, [&]()
+        {
 #if defined(VX_FORMAT_ESCAPED_SUPPORT)
         if (spec.type == C('?'))
         {
@@ -677,8 +678,7 @@ VX_NO_INLINE constexpr scan_error scan_text_spec(basic_scan_context<C>& ctx, con
         }
 
         ctx.consume(count);
-        return count != 0 && !(raw && ctx.short_field()) ? scan_error::none : scan_error::invalid_scanned_field;
-    });
+        return count != 0 && !(raw && ctx.short_field()) ? scan_error::none : scan_error::invalid_scanned_field; });
 
     if (err == scan_error::none)
     {
@@ -695,7 +695,8 @@ scan_error scan_pointer_spec(basic_scan_context<C>& ctx, const basic_scan_spec<C
         return scan_error::invalid_format;
     }
 
-    return scan_access::in_field(ctx, spec, alignment::right, true, [&]() {
+    return scan_access::in_field(ctx, spec, alignment::right, true, [&]()
+        {
         const C* const s = ctx.in();
         const size_t size = ctx.remaining();
 
@@ -706,8 +707,7 @@ scan_error scan_pointer_spec(basic_scan_context<C>& ctx, const basic_scan_spec<C
 
         const strconv::from_string_result res = strconv::detail::parse_integer_core(
             s + 2, size - 2, static_cast<uintptr_t>(-1), false, false, false, 16, address);
-        return finish_number(ctx, res.count ? res.count + 2 : 0, res.err);
-    });
+        return finish_number(ctx, res.count ? res.count + 2 : 0, res.err); });
 }
 
 //==============================================================================
