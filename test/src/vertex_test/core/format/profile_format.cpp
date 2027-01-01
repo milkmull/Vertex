@@ -1,4 +1,4 @@
-// Profiles vx::fmt::format against snprintf and vx::fmt::scan against sscanf.
+// Profiles vx::fmt::format against snprintf. See profile_scan.cpp for scan.
 // Build in release. Writes profile_format.csv and prints a summary.
 //
 // To compare with a commit: python test/speed.py <this file> <commit>
@@ -9,7 +9,6 @@
 #include <vector>
 
 #include "vertex/core/format/format.hpp"
-#include "vertex/core/format/scan.hpp"
 #include "vertex_test/profiler.hpp"
 
 using namespace vx;
@@ -108,63 +107,6 @@ void profile_format(vx::test::profiler& prof, const inputs& in)
     prof.run("format to string, long", 1000, [&](size_t i) { return fmt::format("{} {}", long_word, in.small[i]).size(); });
 }
 
-void profile_scan(vx::test::profiler& prof, const inputs& in)
-{
-    std::vector<std::string> ints;
-    std::vector<std::string> hex;
-    std::vector<std::string> triples;
-    std::vector<std::string> pairs;
-    std::vector<std::string> flags;
-
-    for (size_t i = 0; i < value_count; ++i)
-    {
-        ints.push_back(std::to_string(in.ints[i]));
-        std::snprintf(g_output, output_size, "%x", in.bits[i]);
-        hex.emplace_back(g_output);
-        std::snprintf(g_output, output_size, "%.2f, %.2f, %.2f", in.prices[i], in.prices[value_count - 1 - i], in.prices[i / 2]);
-        triples.emplace_back(g_output);
-        pairs.push_back(in.words[i] + " = " + std::to_string(in.small[i]));
-        flags.emplace_back(i % 3 ? "true" : "false");
-    }
-
-    prof.compare("scan int", value_count,
-        "std", [&](size_t i) { int v = 0; std::sscanf(ints[i].c_str(), "%d", &v); return v; },
-        "vx", [&](size_t i) { int v = 0; fmt::scan_string(ints[i], "{}", v); return v; });
-
-    prof.compare("scan hex", value_count,
-        "std", [&](size_t i) { unsigned v = 0; std::sscanf(hex[i].c_str(), "%x", &v); return v; },
-        "vx", [&](size_t i) { unsigned v = 0; fmt::scan_string(hex[i], "{:x}", v); return v; });
-
-    prof.compare("scan 3 doubles", value_count,
-        "std", [&](size_t i) {
-            double x = 0, y = 0, z = 0;
-            std::sscanf(triples[i].c_str(), "%lf, %lf, %lf", &x, &y, &z);
-            return x + y + z;
-        },
-        "vx", [&](size_t i) {
-            double x = 0, y = 0, z = 0;
-            fmt::scan_string(triples[i], "{}, {}, {}", x, y, z);
-            return x + y + z;
-        });
-
-    // sscanf has to copy the word, scan returns a view
-    prof.compare("scan key = value", value_count,
-        "std", [&](size_t i) {
-            char word[32];
-            int v = 0;
-            std::sscanf(pairs[i].c_str(), "%31s = %d", word, &v);
-            return v + word[0];
-        },
-        "vx", [&](size_t i) {
-            string_view word;
-            int v = 0;
-            fmt::scan_string(pairs[i], "{} = {}", word, v);
-            return v + word[0];
-        });
-
-    prof.run("scan bool", value_count, [&](size_t i) { bool v = false; fmt::scan_string(flags[i], "{}", v); return v; });
-}
-
 } // namespace
 
 int main()
@@ -178,7 +120,6 @@ int main()
 
     const inputs in;
     profile_format(prof, in);
-    profile_scan(prof, in);
 
     prof.summary();
     return 0;
