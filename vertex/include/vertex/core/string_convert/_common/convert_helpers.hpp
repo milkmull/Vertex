@@ -1,10 +1,32 @@
 #pragma once
 
 #include "vertex/config/attributes.hpp"
+#include "vertex/core/hex.hpp"
 #include "vertex/core/bit.hpp"
 #include "vertex/core/types.hpp"
 
 // Internals shared by to_string.hpp and from_string.hpp.
+//
+// THE PROBLEM
+//
+// A float stores m * 2^e with integers m and e. Converting to or from decimal
+// means multiplying by a power of 10, and 10^q = 5^q * 2^q. The 2^q part is only
+// a shift or an exponent adjustment, so the real work is multiplying by 5^q.
+//
+// 5^q doesn't fit in a machine word, so both directions work in two tiers:
+//
+//   1. Multiply by a 128 bit approximation of 5^q (pow5_128). The error is tiny
+//      and has a known bound, so the result is right unless it lands within that
+//      bound of a rounding boundary. This is the common case and it is fast.
+//   2. Otherwise redo the work exactly with arbitrary precision integers
+//      (big_int). This is slow, rare and written for size.
+//
+// The first tier can never give a wrong answer: when it can't be sure, it says
+// so and the second tier runs. If you change an error margin, that is the rule
+// to preserve.
+//
+// TESTING NOTE: a broken tier 2 is hard to hit with random input. Use the tie
+// and near-tie cases in the tests after changing anything here.
 
 namespace vx {
 namespace strconv {
@@ -19,28 +41,45 @@ enum class float_format : char
 
 namespace detail {
 
-// `lower` is a lowercase letter
+// Applies the uppercase option to a letter in "inf", "nan", "0x", 'e', 'p'.
+// `lower` must be a lowercase letter.
 template <typename C>
 constexpr C cased(char lower, bool uppercase) noexcept
 {
     return static_cast<C>(uppercase ? lower - ('a' - 'A') : lower);
 }
 
-// digit for a value below 36. A table, so that it takes no branches.
+// Digit for a value below the largest supported base. The tables avoid a branch
+// on the digit, which is unpredictable.
 template <typename C>
 constexpr C digit_char(uint32_t d, bool uppercase) noexcept
 {
+#if defined(VX_STRING_CONVERT_BASE_36_SUPPORT)
     const char c = "0123456789abcdefghijklmnopqrstuvwxyz"[d];
+#else
+    const char c = hex::digit<char>(d);
+#endif
     return static_cast<C>(c - static_cast<char>((uppercase && d >= 10) ? 'a' - 'A' : 0));
 }
 
-// bits needed for a non-zero value
+// Bits needed for a non-zero value, i.e. 1 + floor(log2(v)).
+// NOTE: the _nz bit operations are used throughout because they map to a single
+// instruction. The versions that accept 0 fall back to a loop on some compilers,
+// which was a large part of the conversion time. Never pass them 0.
 constexpr int width_nz(uint64_t v) noexcept
 {
     return 64 - bit::countl_zero_nz(v);
 }
 
-// IEEE 754 layout, as a value so one routine can serve float and double
+// IEEE 754 binary layout: [sign][exponent field][mantissa field].
+//
+//   exponent field 1 .. max-1:  (1.mantissa) * 2^(field - bias)
+//   exponent field 0:           (0.mantissa) * 2^(1 - bias)      (subnormal)
+//   exponent field all ones:    infinity (mantissa 0) or nan
+//
+// It is passed around as a value, not a template parameter, so that one copy of
+// each routine serves both float and double. That keeps the binary small.
+// https://en.wikipedia.org/wiki/IEEE_754
 struct float_layout
 {
     int mantissa_bits; // stored bits
@@ -77,6 +116,8 @@ struct float_layout_of<double>
 // currently takes the portable path below; it has _umul128 (x64) and __umulh
 // (x64, ARM64), which aren't usable in constant evaluation.
 
+// A 128 bit value as two halves: hi * 2^64 + lo.
+
 struct uint128_parts
 {
     uint64_t hi;
@@ -93,6 +134,7 @@ constexpr uint128_parts multiply_128(uint64_t a, uint64_t b) noexcept
 
 #else
 
+    // schoolbook multiplication of 32 bit halves, carrying through mid1 and mid2
     const uint64_t a_lo = static_cast<uint32_t>(a);
     const uint64_t a_hi = a >> 32;
     const uint64_t b_lo = static_cast<uint32_t>(b);
@@ -111,7 +153,27 @@ constexpr uint128_parts multiply_128(uint64_t a, uint64_t b) noexcept
 // powers of 5
 //==============================================================================
 
-// 5^(27 * i) for i in [-13, 13], as the top 128 bits rounded down
+// A full table of 128 bit powers of 5 for the range of a double is about 10 KB.
+// Instead, 5^q is split as 5^(27 * i) * 5^b with b in [0, 26]:
+//
+//   - 5^(27 * i) comes from pow5_coarse below (27 entries, 432 bytes)
+//   - 5^b fits in 64 bits and is computed by pow5_64
+//
+// and one 128 x 64 bit multiply joins them (see pow5_128). The step of 27 keeps
+// every remainder (up to 5^26) within 64 bits.
+//
+// Entry i + 13 is 5^(27 * i), i in [-13, 13], scaled by a power of 2 so that
+// bit 127 is set, and rounded DOWN. Rounding down matters: everything built on
+// this table relies on the approximation never being larger than the truth.
+// The power of 2 is not stored, it is computed from q in pow5_128.
+//
+// To regenerate the table (Python):
+//
+//   for i in range(-13, 14):
+//       n = 5 ** abs(27 * i)
+//       if i >= 0: v = (n << 128) >> n.bit_length()         # top 128 bits of n
+//       else:      v = (1 << (n.bit_length() + 127)) // n   # same for 1 / n
+//       print('{ 0x%016xu, 0x%016xu },' % (v % 2**64, v >> 64))
 inline constexpr uint64_t pow5_coarse[27][2] = { // { low, high }
     { 0x205b896d777d6278u, 0x8049a4ac0c5811aeu },
     { 0x52064cac828675b9u, 0xcf42894a5dce35eau },
@@ -142,14 +204,24 @@ inline constexpr uint64_t pow5_coarse[27][2] = { // { low, high }
     { 0x9798278aea58efffu, 0xff6d0b3492801150u },
 };
 
-inline constexpr uint64_t pow5_fine[27] = {
-    1u, 5u, 25u, 125u, 625u,
-    3125u, 15625u, 78125u, 390625u, 1953125u,
-    9765625u, 48828125u, 244140625u, 1220703125u, 6103515625u,
-    30517578125u, 152587890625u, 762939453125u, 3814697265625u, 19073486328125u,
-    95367431640625u, 476837158203125u, 2384185791015625u, 11920928955078125u, 59604644775390625u,
-    298023223876953125u, 1490116119384765625u
+// Every power of 10 that fits in 64 bits. Used to count decimal digits, to scale
+// short numbers, and (shifted) as the powers of 5 below.
+inline constexpr uint64_t pow10_table[20] = {
+    1u, 10u, 100u, 1000u, 10000u,
+    100000u, 1000000u, 10000000u, 100000000u, 1000000000u,
+    10000000000u, 100000000000u, 1000000000000u, 10000000000000u, 100000000000000u,
+    1000000000000000u, 10000000000000000u, 100000000000000000u, 1000000000000000000u, 10000000000000000000u
 };
+
+// 5^n for n in [0, 26]. 10^n is 5^n * 2^n, so 5^n == pow10_table[n] >> n for
+// n < 20, and the rest are a product of two of those. For n <= 19 tail is 0 and
+// the second factor is 1.
+constexpr uint64_t pow5_64(int n) noexcept
+{
+    const int head = n < 19 ? n : 19;
+    const int tail = n - head;
+    return (pow10_table[head] >> head) * (pow10_table[tail] >> tail);
+}
 
 // 5^q is approximately (hi:lo) * 2^(exponent - 127), with the top bit of hi set.
 // The true value is at least (hi:lo) and less than (hi:lo) + 4.
@@ -160,31 +232,42 @@ struct pow5_approx
     int exponent;
 };
 
-// q in [-351, 377]
+// q in [-351, 377], which covers every q used when parsing ([-342, 308]) or
+// printing (about [-292, 341]) a double.
+//
+// The error bound of 4 comes from: the coarse entry being rounded down (< 1),
+// the lowest 64 bits of the 192 bit product being dropped (< 1), and the
+// possible 1 bit normalizing shift doubling both.
 constexpr pow5_approx pow5_128(int q) noexcept
 {
     const int a = (q + 351) / 27;
     const int b = (q + 351) % 27;
 
-    const int shift = bit::countl_zero_nz(pow5_fine[b]);
-    const uint64_t fine = pow5_fine[b] << shift;
+    const uint64_t power = pow5_64(b);
+    const int shift = bit::countl_zero_nz(power);
+    const uint64_t fine = power << shift;
 
+    // 128 x 64 bit product, keeping the top 128 of its 192 bits
     const uint128_parts low = multiply_128(pow5_coarse[a][0], fine);
     const uint128_parts high = multiply_128(pow5_coarse[a][1], fine);
 
     uint64_t lo = high.lo + low.hi;
     uint64_t hi = high.hi + (lo < low.hi);
 
+    // both factors had their top bit set, so at most one shift is needed
     if (!(hi >> 63))
     {
         hi = (hi << 1) | (lo >> 63);
         lo = (lo << 1) | (low.lo >> 63);
     }
 
-    return { hi, lo, (q * 1217359) >> 19 }; // floor(q * log2(5))
+    // 1217359 / 2^19 approximates log2(5) closely enough that this is exactly
+    // floor(q * log2(5)), the exponent of 5^q, for every q in range
+    return { hi, lo, (q * 1217359) >> 19 };
 }
 
-// top 128 bits of m * p
+// Top 128 bits of the 192 bit product m * (p.hi:p.lo). The exponent of p is
+// left to the caller.
 constexpr uint128_parts multiply_high(uint64_t m, const pow5_approx& p) noexcept
 {
     const uint128_parts low = multiply_128(m, p.lo);
@@ -198,14 +281,9 @@ constexpr uint128_parts multiply_high(uint64_t m, const pow5_approx& p) noexcept
 // decimal digits
 //==============================================================================
 
-inline constexpr uint64_t pow10_table[20] = {
-    1u, 10u, 100u, 1000u, 10000u,
-    100000u, 1000000u, 10000000u, 100000000u, 1000000000u,
-    10000000000u, 100000000000u, 1000000000000u, 10000000000000u, 100000000000000u,
-    1000000000000000u, 10000000000000000u, 100000000000000000u, 1000000000000000000u, 10000000000000000000u
-};
-
-// number of decimal digits, 1 for zero
+// Number of decimal digits, 1 for zero. 1233 / 4096 approximates log10(2), so t
+// is the digit count or one less, and one comparison settles which.
+// https://graphics.stanford.edu/~seander/bithacks.html#IntegerLog10
 constexpr size_t digit_count10(uint64_t v) noexcept
 {
     v |= 1;
@@ -213,7 +291,9 @@ constexpr size_t digit_count10(uint64_t v) noexcept
     return t + (v >= pow10_table[t]);
 }
 
-// writes the digits of v so that they end at p, returns the first one
+// Writes the digits of v so that they end at p, returns the first one. Backward
+// because digits come out of division least significant first. Two per step
+// halves the number of 64 bit divisions, which are the expensive part.
 template <typename C>
 constexpr C* write_decimal_backward(C* p, uint64_t v) noexcept
 {
@@ -243,8 +323,13 @@ constexpr C* write_decimal_backward(C* p, uint64_t v) noexcept
 // big integer
 //==============================================================================
 
+// An unsigned integer of up to 4096 bits, stored as 32 bit limbs, least
+// significant first. 32 bit limbs let every step use ordinary 64 bit math.
+//
 // Only used when 128 bits are not enough to decide the result, so it is written
-// for size. Large enough for any float or double conversion.
+// for size. The largest value needed (comparing 768 input digits in
+// round_exactly) is under 2700 bits, so the capacity checks never trigger for
+// float or double.
 struct big_int
 {
     static constexpr uint32_t capacity = 128;
@@ -252,6 +337,7 @@ struct big_int
     uint32_t used = 0;
     uint32_t limbs[capacity] = {};
 
+    // keeps the invariant that the top limb in use is not zero
     constexpr void trim() noexcept
     {
         while (used && !limbs[used - 1])
@@ -277,15 +363,17 @@ struct big_int
         }
     }
 
+    // 5^13 is the largest power of 5 that fits in a 32 bit multiplier
     constexpr void multiply_pow5(int n) noexcept
     {
         for (; n >= 13; n -= 13)
         {
             multiply_add(1220703125u, 0);
         }
-        multiply_add(static_cast<uint32_t>(pow5_fine[n]), 0);
+        multiply_add(static_cast<uint32_t>(pow5_64(n)), 0);
     }
 
+    // multiplies by 2^bits
     constexpr void shift_left(int bits) noexcept
     {
         if (!used)
@@ -297,6 +385,8 @@ struct big_int
         const uint32_t rest = static_cast<uint32_t>(bits) % 32;
         const uint32_t top = used + words;
 
+        // From the top down, so that limbs are read before they are overwritten.
+        // Each result limb is cut from a pair of neighbouring source limbs.
         for (uint32_t i = top + 1; i-- > words;)
         {
             const uint32_t src = i - words;
@@ -332,7 +422,9 @@ struct big_int
         return static_cast<uint32_t>(r);
     }
 
-    // removes and returns everything from bit `position` up, which must fit in 32 bits
+    // Removes and returns everything from bit `position` up, which must fit in
+    // 32 bits. With the number read as a fixed point fraction with `position`
+    // fraction bits, this takes out the integer part.
     constexpr uint32_t take_above(uint32_t position) noexcept
     {
         const uint32_t word = position / 32;
@@ -349,6 +441,7 @@ struct big_int
         return result;
     }
 
+    // -1, 0 or 1. Relies on both being trimmed.
     constexpr int compare(const big_int& other) const noexcept
     {
         if (used != other.used)

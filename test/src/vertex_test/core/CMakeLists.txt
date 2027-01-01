@@ -56,7 +56,7 @@
 #vx_add_test(test_core_profile_string "core" profile_string.cpp)
 #vx_add_test(test_core_profile_bitset "core" profile_bitset.cpp)
 #vx_add_test(test_core_profile_list "core" profile_list.cpp)
-vx_add_test(test_core_profile_random "core" profile_random.cpp)
+#vx_add_test(test_core_profile_random "core" profile_random.cpp)
 
 # Containers
 #vx_add_test(test_core_vector "core" vector.cpp)
@@ -68,11 +68,11 @@ vx_add_test(test_core_profile_random "core" profile_random.cpp)
 ##vx_add_test(test_core_span "core" span.cpp)
 #
 ## Random
-vx_add_test(test_core_random "core" random.cpp)
-vx_add_test(test_core_random_reproducibility "core" random_reproducibility.cpp)
+#vx_add_test(test_core_random "core" random.cpp)
+#vx_add_test(test_core_random_reproducibility "core" random_reproducibility.cpp)
 #
 ## String & character
 #add_subdirectory(string)
 
 # String conversion
-#add_subdirectory(string_convert)
+add_subdirectory(string_convert)

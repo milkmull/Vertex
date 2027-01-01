@@ -18,6 +18,20 @@
 namespace vx {
 namespace strconv {
 
+// Text to number, with no allocation and no exceptions.
+//
+// Parsing reads the longest prefix that forms a number and returns how many
+// characters that was, so trailing text is not an error. Integers are only
+// written on success. Floats are also written on out_of_range, as infinity or
+// zero. Characters are compared at their full width, so wide characters that
+// merely share a low byte with a digit are not digits. (from_hex_string is
+// different: it decodes bytes, and any bad character is an error.)
+//
+// Integers: see parse_base10_core and parse_integer_core.
+// Floats: see "float parsing" below.
+//
+// The shared math and tables are in _common/convert_helpers.hpp.
+
 //==============================================================================
 // result types
 //==============================================================================
@@ -91,8 +105,10 @@ constexpr unsigned char invalid_digit = 255;
 
 namespace detail {
 
-// value of c as a digit in some base. Works on the whole character, so a wide
-// character can't alias a digit.
+// Value of c as a digit in some base (0-9, then letters as 10-35), or
+// invalid_digit. Works on the whole character, so a wide character can't alias a
+// digit. The unsigned subtractions turn "in range" into a single comparison, and
+// | 0x20 folds uppercase letters to lowercase.
 template <typename C>
 constexpr uint32_t digit_value(C c) noexcept
 {
@@ -132,8 +148,10 @@ VX_FORCE_INLINE constexpr bool read_sign(const C* s, size_t size, size_t& i, boo
     return is_signed || !negative;
 }
 
-// stores the result, unless there were no digits or it doesn't fit. max is the
-// largest positive value of the type.
+// Stores the result, unless there were no digits or it doesn't fit. max is the
+// largest positive value of the type, and a signed type reaches one further on
+// the negative side, hence max + negative. The magnitude is negated as unsigned
+// to keep the most negative value well defined.
 VX_FORCE_INLINE constexpr from_string_result finish_integer(
     size_t i,
     bool any,
@@ -158,7 +176,9 @@ VX_FORCE_INLINE constexpr from_string_result finish_integer(
     return { i, from_string_error::none };
 }
 
-// one copy per character type serves every integer type
+// Base 10, by far the most common case, kept separate from the general routine
+// so that it is smaller and faster. One copy per character type serves every
+// integer type: the type only matters through max and is_signed.
 template <typename C>
 VX_NO_INLINE constexpr from_string_result parse_base10_core(
     const C* s,
@@ -180,7 +200,8 @@ VX_NO_INLINE constexpr from_string_result parse_base10_core(
     uint64_t result = 0;
     bool overflow = false;
 
-    // 19 digits always fit
+    // 19 digits always fit in 64 bits, so the first loop needs no overflow
+    // check. The second one only runs for very long input.
     const size_t safe = size - i < 19 ? size : i + 19;
 
     for (; i < safe; ++i)
@@ -249,7 +270,8 @@ VX_NO_INLINE constexpr from_string_result parse_integer_core(
     uint64_t result = 0;
     bool overflow = false;
 
-    // avoid the division for the common bases
+    // result * base overflows exactly when result > max_before. Use a shift for
+    // powers of 2, to avoid the division for the common bases.
     const uint64_t max_before = (base & (base - 1)) == 0 ? uint_max >> bit::countr_zero_nz(base) : uint_max / base;
 
     for (; i < size; ++i)
@@ -277,6 +299,7 @@ VX_FORCE_INLINE constexpr from_string_result parse_integer_as(
     bool allow_sign) noexcept
 {
     constexpr bool is_signed = traits::is_signed<I>::value;
+    // all ones in the width of I, less the sign bit for signed types
     constexpr uint64_t max = ~uint64_t{ 0 } >> (64 - sizeof(I) * CHAR_BIT + (is_signed ? 1 : 0));
 
     uint64_t result = 0;
@@ -323,13 +346,36 @@ struct float_from_string_format_options
 //==============================================================================
 // float parsing
 //
-// A number is reduced to its first 19 digits and a power of 10, which the 128
-// bit powers of 5 round correctly in all but a few cases. Those (near ties, and
-// long inputs) compare the whole input against the half way point exactly.
+// The result is always the float nearest to the decimal input (ties to even),
+// however many digits there are.
+//
+// The text is read as w * 10^q, where w holds the first 19 significant digits
+// (all that fit in 64 bits). Then, cheapest first:
+//
+//   1. Short inputs: w and 10^-q are both exact floats, so a single hardware
+//      division rounds correctly. (Clinger, "How to Read Floating Point Numbers
+//      Accurately", https://scholarsbank.uoregon.edu/xmlui/handle/1794/28887)
+//
+//   2. Otherwise multiply w by a 128 bit approximation of 5^q and round the top
+//      bits (decimal_to_float). This is the Eisel-Lemire method, except that
+//      5^q is assembled from two small tables instead of one large one, so the
+//      error margin is our own.
+//      https://nigeltao.github.io/blog/2020/eisel-lemire.html
+//      https://arxiv.org/abs/2101.11408
+//
+//   3. If the product is too close to half way between two floats to call, or
+//      digits past the 19th could change it, compare the entire input with that
+//      half way point using big integers (round_exactly).
+//
+//   parse_float_core -> parse_infinity, parse_nan
+//                    -> parse_hex_float ------------------> round_to_float
+//                    -> parse_decimal_float -> decimal_to_float -> round_to_float
+//                                           -> round_exactly
 //==============================================================================
 
 namespace detail {
 
+// like from_string_result, plus the IEEE bits of the value
 struct float_parse_result
 {
     size_t count;
@@ -337,6 +383,7 @@ struct float_parse_result
     uint64_t bits;
 };
 
+// true if s1 begins with the first size2 characters of the lowercase word s2
 template <typename C>
 constexpr bool starts_with_case_insensitive(
     const C* s1,
@@ -362,6 +409,7 @@ constexpr bool starts_with_case_insensitive(
     return true;
 }
 
+// Accepts "inf" or "infinity". A partial "infin" reads as "inf".
 // str + i points at 'i' (case-insensitively)
 template <typename C>
 constexpr float_parse_result parse_infinity(const C* const str, size_t str_size, uint64_t bits, size_t i) noexcept
@@ -386,6 +434,7 @@ constexpr float_parse_result parse_infinity(const C* const str, size_t str_size,
     return { i, from_string_error::none, bits };
 }
 
+// a character allowed inside the parentheses of "nan(...)"
 template <typename C>
 constexpr bool is_nchar(C c) noexcept
 {
@@ -410,6 +459,8 @@ constexpr bool is_nchar(C c) noexcept
     return false;
 }
 
+// Accepts "nan". With IND or SNAN support compiled in, also "nan(chars)";
+// without either, or without the closing ')', only "nan" is read.
 // str + i points at 'n' (case-insensitively)
 template <typename C>
 constexpr float_parse_result parse_nan(const C* const str, size_t str_size, const float_layout& layout, bool is_negative, size_t i) noexcept
@@ -498,7 +549,14 @@ struct rounded_float
     bool near_half; // the inexact low bits could change the result
 };
 
-// rounds (hi:lo) * 2^(exponent - 127), where the top bit of hi is set
+// Rounds (hi:lo) * 2^(exponent - 127), where the top bit of hi is set, to the
+// nearest float. The input may be slightly BELOW the true value (never above).
+//
+// The top mantissa_bits + 1 bits of hi are the mantissa. The bits below them,
+// `rest`, are compared with `half` to round. near_half says that the shortfall
+// could carry the true value across (or onto) the half way point, in which case
+// the caller must not trust `bits`. For an exact input, lo is just a "there is
+// more below" flag and near_half can be ignored.
 constexpr rounded_float round_to_float(uint64_t hi, uint64_t lo, int exponent, const float_layout& layout) noexcept
 {
     const int min_exponent = 1 - layout.bias();
@@ -508,7 +566,8 @@ constexpr rounded_float round_to_float(uint64_t hi, uint64_t lo, int exponent, c
         return { layout.infinity(), layout.infinity(), false };
     }
 
-    // number of bits of hi to drop, more for subnormals
+    // number of bits of hi to drop, more for subnormals, which have a fixed
+    // exponent and so lose precision as they get smaller
     int drop = 63 - layout.mantissa_bits;
     if (exponent < min_exponent)
     {
@@ -528,7 +587,10 @@ constexpr rounded_float round_to_float(uint64_t hi, uint64_t lo, int exponent, c
     const uint64_t mantissa = drop < 64 ? hi >> drop : 0;
     const uint64_t rest = drop < 64 ? hi & ((half << 1) - 1) : hi;
 
-    // the implicit bit of the mantissa adds the last step of the exponent
+    // Assemble the bits by addition rather than or. The implicit bit of the
+    // mantissa adds the last step of the exponent field, and when rounding up
+    // overflows the mantissa the carry moves into the exponent, all the way to
+    // infinity, with no special cases.
     const int base = (exponent > min_exponent ? exponent : min_exponent) + layout.bias() - 1;
     const uint64_t down = (static_cast<uint64_t>(base) << layout.mantissa_bits) + mantissa;
 
@@ -538,7 +600,13 @@ constexpr rounded_float round_to_float(uint64_t hi, uint64_t lo, int exponent, c
     return { down, down + up, near_half };
 }
 
-// w * 10^q for w != 0 and q in [-342, 308]
+// w * 10^q for w != 0 and q in [-342, 308], approximately, then rounded.
+//
+// w * 10^q = w * 5^q * 2^q. w is shifted up so its top bit is set, multiplied by
+// the 128 bit 5^q, and the powers of 2 from all three are added up. h comes out
+// low by less than 10 units of its last bit (4 from pow5_128, doubled by the
+// normalizing shift, plus the dropped bits), which round_to_float's margin of
+// 31 covers.
 constexpr rounded_float decimal_to_float(uint64_t w, int q, const float_layout& layout) noexcept
 {
     const int lz = bit::countl_zero_nz(w);
@@ -558,7 +626,14 @@ constexpr rounded_float decimal_to_float(uint64_t w, int q, const float_layout& 
 
 // Decides between down and the next value up by comparing every digit of the
 // input with the point half way between them. e10 is the place of the first
-// non-zero digit.
+// non-zero digit. [first, last) holds only digits and the decimal point.
+//
+// Both sides are made into integers and compared:
+//
+//     input * 10^q    against    half_way * 2^(k - 1)
+//
+// Negative powers are moved to the other side as positive ones, the 5s by
+// multiplying and the 2s by shifting, so nothing is ever divided.
 template <typename C>
 VX_NO_INLINE constexpr uint64_t round_exactly(
     const C* first,
@@ -567,7 +642,10 @@ VX_NO_INLINE constexpr uint64_t round_exactly(
     uint64_t down,
     const float_layout& layout) noexcept
 {
-    // later digits can only matter by being non-zero
+    // A half way point between two doubles has at most 768 significant digits,
+    // so later digits can only matter by being non-zero. That is recorded by
+    // appending a single 1.
+    // https://www.exploringbinary.com/maximum-number-of-decimal-digits-in-binary-floating-point-numbers/
     constexpr int max_digits = 768;
 
     big_int input{};
@@ -576,6 +654,7 @@ VX_NO_INLINE constexpr uint64_t round_exactly(
     int count = 0;
     bool more = false;
 
+    // gather 9 digits at a time, to do one big multiply for each group
     for (; first != last; ++first)
     {
         const uint32_t digit = static_cast<uint32_t>(*first) - '0';
@@ -650,8 +729,8 @@ VX_NO_INLINE constexpr uint64_t round_exactly(
     return down + (order > 0 || (order == 0 && (down & 1)));
 }
 
-// Reads "e+12" and adds it to exponent. Leaves i alone unless a digit follows,
-// so "1.5e+" stops before the marker.
+// Reads "e+12" (or "p+12" for hex) and adds it to exponent. Leaves i alone
+// unless a digit follows, so "1.5e+" stops before the marker.
 template <typename C>
 constexpr bool parse_exponent(const C* s, size_t size, size_t& i, char marker, int64_t& exponent) noexcept
 {
@@ -697,6 +776,10 @@ constexpr bool parse_exponent(const C* s, size_t size, size_t& i, char marker, i
     return true;
 }
 
+// Hex digits are bits, so no decimal math is needed and the result is exact:
+// gather up to 64 bits in w, remember whether anything non-zero was left over
+// (more), and round once. exponent is the power of 2 that goes with w.
+// s + i points past the sign and any "0x".
 template <typename C>
 constexpr float_parse_result parse_hex_float(
     const C* s,
@@ -728,7 +811,7 @@ constexpr float_parse_result parse_hex_float(
 
         any = true;
 
-        if (!(w >> 60))
+        if (!(w >> 60)) // room for 4 more bits
         {
             w = w * 16 + digit;
             exponent -= fraction ? 4 : 0;
@@ -753,6 +836,8 @@ constexpr float_parse_result parse_hex_float(
     }
 
     const int lz = bit::countl_zero_nz(w);
+    // move to the top bit, as round_to_float expects, then clamp so the exponent
+    // fits in an int: anything past the limit is infinity or zero regardless
     exponent += 63 - lz;
     exponent = exponent > 100000 ? 100000 : (exponent < -100000 ? -100000 : exponent);
 
@@ -762,6 +847,8 @@ constexpr float_parse_result parse_hex_float(
     return { i, out_of_range ? from_string_error::out_of_range : from_string_error::none, sign | bits };
 }
 
+// Decimal digits with optional point and exponent. s + i points past the sign.
+// See "float parsing" above for the stages.
 template <typename C>
 constexpr float_parse_result parse_decimal_float(
     const C* s,
@@ -781,6 +868,8 @@ constexpr float_parse_result parse_decimal_float(
 
     const size_t start = i;
 
+    // q goes down for each kept digit after the point, and up for each dropped
+    // digit before it. Leading zeros don't use up any of the 19.
     for (; i < size; ++i)
     {
         const uint32_t digit = static_cast<uint32_t>(s[i]) - '0';
@@ -833,14 +922,16 @@ constexpr float_parse_result parse_decimal_float(
     uint64_t bits = 0;
 
     // Short numbers like 12.34: both sides of the division are exact, so one
-    // rounded divide gives the answer.
+    // rounded divide gives the answer. The limits keep them exact: w fits in the
+    // mantissa, and 10^10 = 2^10 * 5^10 is exact even as a float. This assumes
+    // the default rounding mode, round to nearest.
     if (q <= 0 && q >= -10 && !inexact && w <= layout.implicit_bit() * 2)
     {
         bits = layout.mantissa_bits == 23
             ? bit::bit_cast<uint32_t>(static_cast<float>(static_cast<int64_t>(w)) / static_cast<float>(static_cast<int64_t>(pow10_table[-q])))
             : bit::bit_cast<uint64_t>(static_cast<double>(static_cast<int64_t>(w)) / static_cast<double>(static_cast<int64_t>(pow10_table[-q])));
     }
-    else if (q > 308)
+    else if (q > 308) // w >= 1, so this is past the largest double
     {
         bits = layout.infinity();
     }
@@ -849,7 +940,8 @@ constexpr float_parse_result parse_decimal_float(
         const int e = static_cast<int>(q);
         const rounded_float r = decimal_to_float(w, e, layout);
 
-        // the dropped digits don't matter if the next w rounds the same
+        // With dropped digits the true value lies between w and w + 1 (times
+        // 10^q), so they don't matter if the next w rounds the same.
         const bool exact = r.near_half || (inexact && decimal_to_float(w + 1, e, layout).bits != r.bits);
 
         bits = exact ? round_exactly(s + start, s + end, e + w_digits - 1, r.down, layout) : r.bits;
@@ -859,7 +951,9 @@ constexpr float_parse_result parse_decimal_float(
     return { i, out_of_range ? from_string_error::out_of_range : from_string_error::none, sign | bits };
 }
 
-// one copy per character type serves float and double
+// Handles the sign, prefix, "inf" and "nan", then picks hex or decimal. Returns
+// the bits of the value described by layout, so that one copy per character type
+// serves float and double.
 template <typename C>
 VX_NO_INLINE constexpr float_parse_result parse_float_core(
     const C* s,
@@ -916,6 +1010,7 @@ constexpr from_string_result parse_float(const C* str, size_t str_size, F& value
     const detail::float_parse_result res = detail::parse_float_core<C>(
         str, str_size, fmt.decimal_point, fmt.format, detail::float_layout_of<F>::value, Prefix);
 
+    // out_of_range still stores the value, which is infinity or zero
     if (res.err != from_string_error::invalid_argument)
     {
         value = bit::bit_cast<F>(static_cast<typename float_traits<F>::uint_type>(res.bits));

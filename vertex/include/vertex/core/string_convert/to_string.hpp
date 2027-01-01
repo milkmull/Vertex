@@ -16,6 +16,19 @@
 namespace vx {
 namespace strconv {
 
+// Number to text, with no allocation for the buffer overloads and no exceptions.
+//
+// Integers: count the digits, check the buffer once, then write from the back.
+//
+// Floats: see "float writing" below.
+//
+// Nothing is null terminated, and nothing is written past buf_size. The shared
+// math and tables are in _common/convert_helpers.hpp.
+//
+// Most of the work is in VX_NO_INLINE "core" functions that take type
+// information as arguments. The public templates are thin wrappers, so using
+// many types does not multiply the code size.
+
 namespace detail {
 
 enum : uint32_t
@@ -111,7 +124,9 @@ struct integer_buffer_traits
 
 namespace detail {
 
-// splits an integer into its magnitude and the sign character to write (or 0)
+// Splits an integer into its magnitude and the sign character to write (or 0).
+// The magnitude is negated as unsigned (~x + 1), because negating the most
+// negative signed value overflows.
 template <typename I>
 VX_FORCE_INLINE constexpr uint64_t split_sign(I value, bool force_sign, char& sign) noexcept
 {
@@ -130,7 +145,9 @@ VX_FORCE_INLINE constexpr uint64_t split_sign(I value, bool force_sign, char& si
     return magnitude;
 }
 
-// one copy per character type serves every integer type
+// Base 10 with no prefix, by far the most common case, kept separate from the
+// general routine so that it is smaller and faster.
+// One copy per character type serves every integer type.
 template <typename C>
 VX_NO_INLINE constexpr to_string_result write_base10_core(uint64_t magnitude, char sign, C* buf, const size_t buf_size) noexcept
 {
@@ -148,6 +165,28 @@ VX_NO_INLINE constexpr to_string_result write_base10_core(uint64_t magnitude, ch
     }
 
     return { needed, to_string_error::none };
+}
+
+// number of digits of v in the given base, at least 1
+constexpr size_t integer_digit_count(uint64_t v, uint32_t base) noexcept
+{
+    if (base == 10)
+    {
+        return digit_count10(v);
+    }
+
+    if ((base & (base - 1)) == 0) // a power of two
+    {
+        const int shift = bit::countr_zero_nz(base);
+        return static_cast<size_t>((width_nz(v | 1) + shift - 1) / shift);
+    }
+
+    size_t count = 1;
+    for (; v >= base; v /= base)
+    {
+        ++count;
+    }
+    return count;
 }
 
 // any base, and the prefix
@@ -168,21 +207,9 @@ VX_NO_INLINE constexpr to_string_result write_integer_core(
     VX_ASSERT(base <= 16);
 #endif
 
-    size_t digits = 1;
-    int shift = 0; // non-zero for a power of two base, which needs no division
-
-    if ((base & (base - 1)) == 0)
-    {
-        shift = bit::countr_zero_nz(base);
-        digits = static_cast<size_t>((width_nz(magnitude | 1) + shift - 1) / shift);
-    }
-    else
-    {
-        for (uint64_t v = magnitude; v >= base; v /= base)
-        {
-            ++digits;
-        }
-    }
+    // count the digits first, so the buffer is checked before writing anything
+    size_t digits = integer_digit_count(magnitude, base);
+    const int shift = (base & (base - 1)) == 0 ? bit::countr_zero_nz(base) : 0; // non-zero needs no division
 
     const size_t prefix_size = !prefix ? 0 : (base == 16 || base == 2) ? 2 : (base == 8 ? 1 : 0);
     const size_t needed = static_cast<size_t>(sign != 0) + prefix_size + digits;
@@ -235,7 +262,7 @@ constexpr to_string_result write_integer(I value, C* buf, const size_t buf_size,
     char sign = 0;
     const uint64_t magnitude = detail::split_sign(value, fmt.force_sign, sign);
 
-    // usually known at compile time, so only the routine needed gets linked
+    // base is usually known at compile time, so only the routine needed gets linked
     if (fmt.base == 10 && !Prefix)
     {
         return detail::write_base10_core<C>(magnitude, sign, buf, buf_size);
@@ -295,14 +322,36 @@ struct float_buffer_traits
 //==============================================================================
 // float writing
 //
-// A value is m * 2^e2. Up to 17 digits are produced directly from the 128 bit
-// powers of 5; anything longer, or too close to a tie to call, generates the
-// exact digits with a big integer. Both feed the same text writer.
+// A finite value is m * 2^e2, with integers m and e2. Printing it with P places
+// means finding the integer
+//
+//     round(m * 2^e2 * 10^k)
+//
+// where k is the number of places wanted, then writing that integer and putting
+// the decimal point k digits from the end. The output is always the correctly
+// rounded value (ties to even), the same as printf, or truncated when the round
+// option is off.
+//
+// Two ways to get the digits:
+//
+//   try_scale     multiplies by a 128 bit power of 5. Up to about 17 digits,
+//                 and only when the result is not too close to a tie.
+//   exact_digits  big integer arithmetic. Any precision, and exact ties.
+//
+// Both produce a digit string plus the decimal place of its first digit, which
+// write_digits_as_decimal lays out as fixed or scientific text.
+//
+//   write_float_core -> write_float_hex        (no decimal math needed)
+//                    -> write_nonfinite
+//                    -> write_float_decimal -> try_scale
+//                                           -> write_float_exact -> exact_digits
 //==============================================================================
 
 namespace detail {
 
-// text of an infinity or nan
+// Text of an infinity or nan, without the sign. Returns the length, or 0 if it
+// doesn't fit. A nan with the top mantissa bit clear is a signaling nan, and
+// "ind" is the negative quiet nan with no payload that MSVC produces for 0 / 0.
 template <typename C>
 constexpr size_t write_nonfinite(
     bool negative,
@@ -356,6 +405,11 @@ constexpr size_t write_nonfinite(
     return n;
 }
 
+// Hex float, "1.8p+1". Each hex digit is 4 mantissa bits, so this is exact with
+// no decimal math: line the mantissa up on a digit boundary (a float has 23
+// bits and needs 1 bit of padding, a double's 52 bits already fit), round off
+// any digits the precision doesn't keep, and print.
+// Returns the length, or 0 if it doesn't fit.
 template <typename C>
 constexpr size_t write_float_hex(
     uint64_t mantissa,
@@ -379,7 +433,8 @@ constexpr size_t write_float_hex(
         return 0;
     }
 
-    // the leading digit and the fraction as one integer
+    // the leading digit (1, or 0 for subnormals and zero) and the fraction as one
+    // integer, so that rounding can carry into the leading digit
     uint64_t value = (static_cast<uint64_t>(e_field != 0) << (hex_digits * 4)) | (mantissa << (hex_digits * 4 - layout.mantissa_bits));
     int kept = hex_digits;
 
@@ -390,6 +445,7 @@ constexpr size_t write_float_hex(
         const uint64_t rest = value & ((uint64_t{ 1 } << dropped) - 1);
         const uint64_t half = uint64_t{ 1 } << (dropped - 1);
 
+        // round half to even
         value >>= dropped;
         value += fmt.round && (rest > half || (rest == half && (value & 1)));
     }
@@ -419,12 +475,22 @@ constexpr size_t write_float_hex(
         *p = static_cast<C>(exponent_sign);
     }
 
+    // the exponent digits go at the very end, just after the sign written above
     write_decimal_backward(buf + needed, abs_exponent);
     return needed;
 }
 
 // out = m * 2^e2 * 10^k, rounded to nearest (or down). Needs m != 0 and a result
 // below 10^18. Returns false when the approximation can't decide it.
+//
+// m * 2^e2 * 10^k  =  m * 5^k * 2^(e2 + k)
+//
+// h below is the top 128 bits of (m << lz) * 5^k, and the power of 2 left over
+// says where the binary point falls in h. Above the point is the integer result,
+// below it is the fraction that decides rounding. The approximation of 5^k can
+// be slightly low, so a fraction within `margin` of the boundary (a half when
+// rounding, a whole number when truncating) could be on either side, and we
+// give up. Exact ties always land there, so ties are handled in one place only.
 constexpr bool try_scale(uint64_t m, int e2, int k, bool round, uint64_t& out) noexcept
 {
     const int lz = bit::countl_zero_nz(m);
@@ -436,6 +502,8 @@ constexpr bool try_scale(uint64_t m, int e2, int k, bool round, uint64_t& out) n
 
     uint64_t integer = 0;
     uint64_t fraction = 0; // in units of 2^-64
+
+    // shift >= 192 means the value is far below a half: both stay 0
 
     if (shift < 128)
     {
@@ -451,6 +519,8 @@ constexpr bool try_scale(uint64_t m, int e2, int k, bool round, uint64_t& out) n
     constexpr uint64_t margin = 64;
     constexpr uint64_t half = uint64_t{ 1 } << 63;
 
+    // The range tests rely on unsigned wrap around: x - low <= width is true
+    // only for x in [low, low + width].
     if (round)
     {
         if (fraction - (half - margin) <= 2 * margin)
@@ -476,6 +546,13 @@ constexpr bool try_scale(uint64_t m, int e2, int k, bool round, uint64_t& out) n
 // Writes the exact digits of m * 2^e2 (m != 0), starting at the first non-zero
 // one, until there are max_count of them or the place 10^last has been passed.
 // e10 is the place of digits[0], and more is set if anything non-zero follows.
+//
+// The value is split at the binary point. The integer part (up to 1024 bits) is
+// turned into digits by dividing by 10^9 repeatedly, which gives 9 digits per
+// pass, last group first. The fraction part (up to 1074 bits) goes the other
+// way: multiply by 10^9 and whatever crosses the binary point is the next 9
+// digits. Every binary fraction terminates in decimal, so this ends with the
+// exact value.
 constexpr int exact_digits(uint64_t m, int e2, int max_count, int64_t last, char* digits, int& e10, bool& more) noexcept
 {
     int count = 0;
@@ -494,7 +571,7 @@ constexpr int exact_digits(uint64_t m, int e2, int max_count, int64_t last, char
         number.shift_left(e2);
     }
 
-    uint32_t chunks[36] = {};
+    uint32_t chunks[36] = {}; // a double has at most 309 integer digits
     int chunk_count = 0;
 
     while (number.used)
@@ -502,6 +579,8 @@ constexpr int exact_digits(uint64_t m, int e2, int max_count, int64_t last, char
         chunks[chunk_count++] = number.divide(1000000000u);
     }
 
+    // most significant group first. Only it can be shorter than 9 digits, the
+    // others keep their leading zeros.
     for (int i = chunk_count; i-- > 0;)
     {
         const int width = i == chunk_count - 1 ? static_cast<int>(digit_count10(chunks[i])) : 9;
@@ -538,6 +617,7 @@ constexpr int exact_digits(uint64_t m, int e2, int max_count, int64_t last, char
             chunk /= 10;
         }
 
+        // skip zeros until the first significant digit, which fixes e10
         for (int j = 0; j < 9; ++j, --place)
         {
             if (count || text[j] != '0')
@@ -560,7 +640,10 @@ constexpr int exact_digits(uint64_t m, int e2, int max_count, int64_t last, char
     return count;
 }
 
-// digits[0, count) with digits[0] in place 10^e10, everything else zero
+// Writes the fixed or scientific text for the number whose digits[0, count)
+// start in place 10^e10, every other place being zero. precision is the number
+// of places after the decimal point. No rounding happens here, the digits must
+// already be rounded. Returns the length, or 0 if it doesn't fit.
 template <typename C>
 constexpr size_t write_digits_as_decimal(
     const char* digits,
@@ -619,8 +702,14 @@ constexpr size_t write_digits_as_decimal(
     return needed;
 }
 
-// any number of digits, through the big integer. Slower, so it is only used when
-// the 128 bit path can't be.
+// Any number of digits, through the big integer. Slower, so it is only used when
+// the 128 bit path can't be: long precision, huge values in fixed notation, and
+// ties or near ties.
+//
+// 800 digits is enough for any double: none has more than 767 significant
+// digits, and padding the last group of 9 adds at most 8. Digits past the end of
+// the value are zeros, which write_digits_as_decimal supplies.
+// https://www.exploringbinary.com/maximum-number-of-decimal-digits-in-binary-floating-point-numbers/
 template <typename C>
 VX_NO_INLINE constexpr size_t write_float_exact(
     uint64_t m,
@@ -633,6 +722,7 @@ VX_NO_INLINE constexpr size_t write_float_exact(
 {
     char digits[800] = {};
 
+    // how far to generate: one digit past the last one printed, for rounding
     const int64_t last = scientific ? -2000 : -static_cast<int64_t>(precision) - 1;
     const int max_count = scientific && precision < 798 ? static_cast<int>(precision) + 2 : 800;
 
@@ -643,6 +733,9 @@ VX_NO_INLINE constexpr size_t write_float_exact(
     // number of leading digits that survive
     const int64_t keep = static_cast<int64_t>(precision) + 1 + (scientific ? 0 : e10);
 
+    // Round to keep digits. Round up if what follows is above a half, or exactly
+    // a half and the last kept digit is odd (the low bit of '0'..'9' has the
+    // digit's parity).
     if (keep < count)
     {
         bool up = false;
@@ -691,7 +784,8 @@ VX_NO_INLINE constexpr size_t write_float_exact(
     return write_digits_as_decimal(digits, count, e10, scientific, precision, buf, buf_size, fmt);
 }
 
-// fixed or scientific
+// Fixed or scientific. Picks the 128 bit path when it can, and lays out the
+// result. Returns the length, or 0 if it doesn't fit.
 template <typename C>
 constexpr size_t write_float_decimal(
     uint64_t m,
@@ -725,7 +819,9 @@ constexpr size_t write_float_decimal(
 
     if (!scientific)
     {
-        // the integer part must fit in 64 bits
+        // The integer part is printed as it is, and only the fraction is scaled,
+        // so values up to 2^64 work with up to 17 places. The integer part must
+        // fit in 64 bits: m < 2^53, so m << 11 still does.
         if (precision > 17 || e2 > 11)
         {
             return write_float_exact(m, e2, scientific, precision, buf, buf_size, fmt);
@@ -737,12 +833,15 @@ constexpr size_t write_float_decimal(
 
         if (fraction != 0)
         {
-            // ties go to even, which for no fraction digits depends on the integer
+            // Gives up on exact ties. Those go to write_float_exact, which sees
+            // the whole number and so knows which neighbour is even (with no
+            // places, that depends on the integer part).
             if (!try_scale(fraction, e2, static_cast<int>(precision), fmt.round, scaled))
             {
                 return write_float_exact(m, e2, scientific, precision, buf, buf_size, fmt);
             }
 
+            // the fraction rounded up to a whole 1, as in 0.999 -> 1.00
             if (scaled == (precision ? pow10_table[precision] : 1))
             {
                 ++integer;
@@ -750,6 +849,7 @@ constexpr size_t write_float_decimal(
             }
         }
 
+        // join the two parts into one digit string, zero padding the fraction
         char* p = write_decimal_backward(end, scaled);
 
         if (integer != 0)
@@ -774,7 +874,10 @@ constexpr size_t write_float_decimal(
             return write_float_exact(m, e2, scientific, precision, buf, buf_size, fmt);
         }
 
-        // floor(log10(value)) is estimate or estimate + 1
+        // We want precision + 1 significant digits, so we need the decimal
+        // exponent of the value. From its binary exponent, floor(log10(value))
+        // is estimate or estimate + 1 (315653 / 2^20 approximates log10(2)).
+        // If the result has a digit too many, it was + 1, so scale again.
         const int estimate = ((e2 + width_nz(m) - 1) * 315653) >> 20;
         int k = static_cast<int>(precision) - estimate;
         uint64_t scaled = 0;
@@ -799,7 +902,9 @@ constexpr size_t write_float_decimal(
     return write_digits_as_decimal(first, count, e10, scientific, precision, buf, buf_size, fmt);
 }
 
-// one copy per character type serves float and double
+// Takes the raw bits: splits off sign, exponent and mantissa, writes the sign
+// and prefix, then hands over to the writer for the format.
+// One copy per character type serves float and double.
 template <typename C>
 VX_NO_INLINE constexpr to_string_result write_float_core(
     uint64_t bits,
@@ -844,7 +949,9 @@ VX_NO_INLINE constexpr to_string_result write_float_core(
     {
         if (format == float_format::general)
         {
-            // scientific for values of about 10^6 and up, or below about 10^-5
+            // Scientific for values of about 10^6 and up, or below about 10^-5
+            // (2^20 and 2^-17). This is decided from the binary exponent alone,
+            // so it is not the same rule as printf's %g.
             const int e2 = e_field - layout.bias();
             const bool large_or_small = e_field ? (e2 >= 20 || e2 <= -17) : mantissa != 0;
             format = large_or_small ? float_format::scientific : float_format::fixed;
@@ -856,6 +963,7 @@ VX_NO_INLINE constexpr to_string_result write_float_core(
         }
         else
         {
+            // as integers: value = m * 2^e2, with the implicit bit restored
             const uint64_t m = e_field ? mantissa | layout.implicit_bit() : mantissa;
             const int e2 = (e_field ? e_field : 1) - layout.bias() - layout.mantissa_bits;
 
@@ -931,25 +1039,38 @@ constexpr to_string_result to_string(I value, C* buf, size_t buf_size, const int
     return write_integer(value, buf, buf_size, fmt);
 }
 
-template <typename I, typename S, VX_REQUIRES(traits::is_integral<I>::value&& traits::is_mutable_string_like<S>::value)>
-to_string_result to_string(I value, S& out, const integer_to_string_format_options& fmt = {}) noexcept
-{
-    using C = typename S::value_type;
+// The string overloads size the string first, then write straight into it.
 
-    C buf[65] = {}; // 64 binary digits and a sign
-    const size_t count = write_integer(value, buf, 65, fmt).count;
+// Plain base 10 has its own overload so that it never links the code for other
+// bases.
+template <typename I, typename S, VX_REQUIRES(traits::is_integral<I>::value&& traits::is_mutable_string_like<S>::value)>
+to_string_result to_string(I value, S& out) noexcept
+{
+    char sign = 0;
+    const uint64_t magnitude = detail::split_sign(value, false, sign);
+    const size_t count = static_cast<size_t>(sign != 0) + detail::digit_count10(magnitude);
 
     if (str::try_resize(out, count) != err::none)
     {
         return { 0, to_string_error::allocation_failed };
     }
 
-    for (size_t i = 0; i < count; ++i)
+    return write_integer_base10(value, str::mutable_data(out), count);
+}
+
+template <typename I, typename S, VX_REQUIRES(traits::is_integral<I>::value&& traits::is_mutable_string_like<S>::value)>
+to_string_result to_string(I value, S& out, const integer_to_string_format_options& fmt) noexcept
+{
+    char sign = 0;
+    const uint64_t magnitude = detail::split_sign(value, fmt.force_sign, sign);
+    const size_t count = static_cast<size_t>(sign != 0) + detail::integer_digit_count(magnitude, static_cast<uint32_t>(fmt.base));
+
+    if (str::try_resize(out, count) != err::none)
     {
-        out[i] = buf[i];
+        return { 0, to_string_error::allocation_failed };
     }
 
-    return { count, to_string_error::none };
+    return write_integer(value, str::mutable_data(out), count, fmt);
 }
 
 //==============================================================================
@@ -965,6 +1086,8 @@ to_string_result to_string(F value, S& out, const float_to_string_format_options
 {
     using C = typename S::value_type;
 
+    // 24 fits most results. Precision can make them arbitrarily long, so keep
+    // doubling until it fits, then trim.
     size_t buf_size = 24;
     if (str::try_resize(out, buf_size) != err::none)
     {
