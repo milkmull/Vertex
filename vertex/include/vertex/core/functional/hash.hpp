@@ -36,9 +36,9 @@ struct mixer<4>
     static uint32_t mix(uint32_t v) noexcept
     {
         v ^= v >> 16;
-        v *= 0x85ebca6bu;
+        v *= 0x85EBCA6Bu;
         v ^= v >> 13;
-        v *= 0xc2b2ae35u;
+        v *= 0xC2B2AE35u;
         v ^= v >> 16;
         return v;
     }
@@ -50,9 +50,9 @@ struct mixer<8>
     static uint64_t mix(uint64_t v) noexcept
     {
         v ^= v >> 33;
-        v *= 0xff51afd7ed558ccdull;
+        v *= 0xFF51AFD7ED558CCDull;
         v ^= v >> 33;
-        v *= 0xc4ceb9fe1a85ec53ull;
+        v *= 0xC4CEB9FE1A85EC53ull;
         v ^= v >> 33;
         return v;
     }
@@ -111,7 +111,7 @@ struct is_avalanching<H, traits::void_t<typename H::is_avalanching>> : traits::t
 // Cheaper than mix_bits: the multiply moves entropy up, the shift brings it back down
 inline hash_t finalize(hash_t h) noexcept
 {
-    h *= static_cast<hash_t>(0x9e3779b97f4a7c15ull);
+    h *= static_cast<hash_t>(0x9E3779B97F4A7C15ull);
     return h ^ (h >> (sizeof(hash_t) * 4));
 }
 
@@ -137,7 +137,7 @@ uint64_t load_bytes(const unsigned char* p) noexcept
 // inlined: everything that has a length shares it.
 VX_NO_INLINE inline hash_t hash_bytes(const void* data, size_t size) noexcept
 {
-    constexpr uint64_t factor = 0xc6a4a7935bd1e995ull;
+    constexpr uint64_t factor = 0xC6A4A7935BD1E995ull;
 
     const unsigned char* p = static_cast<const unsigned char*>(data);
     uint64_t h = size * factor;
@@ -174,7 +174,7 @@ VX_NO_INLINE inline hash_t hash_bytes(const void* data, size_t size) noexcept
 // Adds the hash of another value to `seed`. The order matters.
 inline hash_t combine(hash_t seed, hash_t h) noexcept
 {
-    return mix_bits(seed * static_cast<hash_t>(0x9e3779b97f4a7c15ull) + h);
+    return mix_bits(seed * static_cast<hash_t>(0x9E3779B97F4A7C15ull) + h);
 }
 
 //=========================================================================
@@ -347,7 +347,7 @@ struct seeded_hash
     hash_t operator()(const K& k) const noexcept(noexcept(traits::declval<const Inner&>()(k)))
     {
         // the odd constant spreads small seeds over the whole word
-        return hashing::mix_bits(static_cast<hash_t>(inner(k)) + seed * static_cast<hash_t>(0x9e3779b97f4a7c15ull));
+        return hashing::mix_bits(static_cast<hash_t>(inner(k)) + seed * static_cast<hash_t>(0x9E3779B97F4A7C15ull));
     }
 };
 

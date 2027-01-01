@@ -108,6 +108,7 @@ IncludeBlocks: Preserve
 # Numeric literals
 NumericLiteralCase:
     Prefix: Lower
+    HexDigit: Upper
     Suffix: Lower
 
 # Penalties
