@@ -1,6 +1,8 @@
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <set>
+#include <type_traits>
 
 #include "vertex/core/functional/hash.hpp"
 #include "vertex_test/test.hpp"
@@ -111,6 +113,107 @@ VX_TEST_CASE(hashing_public_functions)
 
     const std::uint64_t u = 0x0123456789abcdefull;
     VX_CHECK(fold(u) == folder<sizeof(hash_t)>::fold(u));
+}
+
+//=========================================================================
+// hash
+//=========================================================================
+
+namespace {
+
+enum class color : std::uint8_t
+{
+    red = 1,
+    blue = 2
+};
+
+struct unhashable
+{};
+
+struct point
+{
+    int x;
+    int y;
+};
+
+template <typename K, typename = void>
+struct can_hash : std::false_type
+{};
+
+template <typename K>
+struct can_hash<K, std::void_t<decltype(vx::hash<K>()(std::declval<const K&>()))>> : std::true_type
+{};
+
+} // namespace
+
+template <>
+struct vx::hash<point>
+{
+    hash_t operator()(const point& p) const noexcept
+    {
+        return static_cast<hash_t>(p.x * 31 + p.y);
+    }
+};
+
+static_assert(can_hash<int>::value);
+static_assert(can_hash<bool>::value);
+static_assert(can_hash<char16_t>::value);
+static_assert(can_hash<color>::value);
+static_assert(can_hash<float>::value);
+static_assert(can_hash<double>::value);
+static_assert(can_hash<const int*>::value);
+static_assert(can_hash<std::nullptr_t>::value);
+static_assert(can_hash<const int>::value);
+static_assert(can_hash<int* const>::value);
+static_assert(can_hash<point>::value);
+static_assert(!can_hash<unhashable>::value);
+static_assert(!can_hash<long double>::value);
+
+static_assert(is_avalanching<vx::hash<int>>::value);
+static_assert(is_avalanching<vx::seeded_hash<point>>::value);
+static_assert(!is_avalanching<vx::hash<point>>::value);
+
+VX_TEST_CASE(hash_integers)
+{
+    VX_CHECK(vx::hash<int>()(1) == mix_bits(1));
+    VX_CHECK(vx::hash<color>()(color::red) == mix_bits(1));
+    VX_CHECK(vx::hash<const int>()(1) == mix_bits(1));
+    VX_CHECK(vx::hash<std::uint64_t>()(0x0123456789abcdefull) == mix_bits(fold(0x0123456789abcdefull)));
+
+    // small negative and positive numbers stay apart, also if hash_t has 32 bits
+    std::set<hash_t> seen;
+    for (int i = -500; i < 500; ++i)
+    {
+        seen.insert(vx::hash<int>()(i));
+    }
+    VX_CHECK(seen.size() == 1000);
+}
+
+VX_TEST_CASE(hash_floats)
+{
+    VX_CHECK(vx::hash<float>()(0.0f) == vx::hash<float>()(-0.0f));
+    VX_CHECK(vx::hash<double>()(0.0) == vx::hash<double>()(-0.0));
+    VX_CHECK(vx::hash<double>()(1.0) != vx::hash<double>()(-1.0));
+    VX_CHECK(vx::hash<float>()(1.0f) == mix_bits(0x3f800000u));
+    VX_CHECK(vx::hash<double>()(1.0) == mix_bits(fold(0x3ff0000000000000ull)));
+    VX_CHECK(vx::hash<float>()(std::numeric_limits<float>::denorm_min()) != vx::hash<float>()(0.0f));
+}
+
+VX_TEST_CASE(hash_pointers)
+{
+    int values[2] = {};
+    VX_CHECK(vx::hash<int*>()(values) != vx::hash<int*>()(values + 1));
+    VX_CHECK(vx::hash<int*>()(values) == vx::hash<const int*>()(values));
+    VX_CHECK(vx::hash<int*>()(nullptr) == vx::hash<std::nullptr_t>()(nullptr));
+}
+
+VX_TEST_CASE(hash_seeded)
+{
+    const vx::seeded_hash<int> a(1);
+    const vx::seeded_hash<int> b(2);
+    VX_CHECK(a(5) == vx::seeded_hash<int>(1)(5));
+    VX_CHECK(a(5) != b(5));
+    VX_CHECK(vx::seeded_hash<point>(1)({ 1, 2 }) != vx::seeded_hash<point>(1)({ 2, 1 }));
 }
 
 int main(int argc, char** argv)
