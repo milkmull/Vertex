@@ -3,6 +3,7 @@
 #--------------------------------------------------------------------
 
 target_sources(Vertex PRIVATE
+    _common/copy_if_scalar.hpp
     _common/heap_pop_to.hpp
     _common/heap_sift_down.hpp
     _common/heap_sift_up.hpp

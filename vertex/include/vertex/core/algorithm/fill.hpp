@@ -1,19 +1,20 @@
 #pragma once
 
 #include "vertex/config/cxx_features.hpp"
+#include "vertex/core/algorithm/_common/copy_if_scalar.hpp"
 #include "vertex/core/algorithm/_common/memset_fill.hpp"
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/memory.hpp"
 #include "vertex/core/memory/object_lifetime.hpp"
-#include "vertex/core/requires.hpp"
 #include "vertex/core/memory/to_address.hpp"
+#include "vertex/core/requires.hpp"
 #include "vertex/core/traits/bool_constant.hpp"
 #include "vertex/core/traits/integral_constant.hpp"
 #include "vertex/core/traits/is_enum.hpp"
-#include "vertex/core/traits/is_integral.hpp"
-#include "vertex/core/traits/is_pointer.hpp"
 #include "vertex/core/traits/is_floating_point.hpp"
+#include "vertex/core/traits/is_integral.hpp"
 #include "vertex/core/traits/is_member_pointer.hpp"
+#include "vertex/core/traits/is_pointer.hpp"
 #include "vertex/core/traits/is_same.hpp"
 #include "vertex/core/traits/is_scalar.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
@@ -98,12 +99,15 @@ constexpr T* fill(T* ptr, size_t count, const U& value)
         }
     }
 
-    for (; 0 < count; --count, ++ptr)
+    const detail::copy_if_scalar<U> copy = value;
+    T* const last = ptr + count;
+
+    for (; ptr != last; ++ptr)
     {
-        *ptr = value;
+        *ptr = copy;
     }
 
-    return ptr;
+    return last;
 }
 
 template <typename IT, typename U, VX_REQUIRES(traits::is_iterator<IT>::value)>

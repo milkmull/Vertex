@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vertex/core/algorithm/_common/copy_if_scalar.hpp"
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
@@ -8,42 +9,31 @@
 namespace vx {
 namespace range {
 
-template <typename T, typename U, typename V>
-constexpr void replace(T* ptr, size_t num, const U& old_value, const V& new_value)
-{
-    for (size_t i = 0; i < num; ++i)
-    {
-        if (ptr[i] == old_value)
-        {
-            ptr[i] = new_value;
-        }
-    }
-}
-
 template <typename IT, typename U, typename V, VX_REQUIRES(traits::is_iterator<IT>::value)>
 constexpr void replace(IT first, IT last, const U& old_value, const V& new_value)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
 
-    for (; first != last; ++first)
+    auto it = vx::unwrap(first);
+    const auto end = vx::unwrap(last);
+
+    // copies if they are cheap: they could be elements of the range
+    const detail::copy_if_scalar<U> old_copy = old_value;
+    const detail::copy_if_scalar<V> new_copy = new_value;
+
+    for (; it != end; ++it)
     {
-        if (*first == old_value)
+        if (*it == old_copy)
         {
-            *first = new_value;
+            *it = new_copy;
         }
     }
 }
 
-template <typename T, typename Pred, typename V>
-constexpr void replace_if(T* ptr, size_t num, Pred pred, const V& new_value)
+template <typename T, typename U, typename V>
+constexpr void replace(T* ptr, size_t num, const U& old_value, const V& new_value)
 {
-    for (size_t i = 0; i < num; ++i)
-    {
-        if (pred(ptr[i]))
-        {
-            ptr[i] = new_value;
-        }
-    }
+    range::replace(ptr, ptr + num, old_value, new_value);
 }
 
 template <typename IT, typename Pred, typename V, VX_REQUIRES(traits::is_iterator<IT>::value)>
@@ -51,13 +41,23 @@ constexpr void replace_if(IT first, IT last, Pred pred, const V& new_value)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
 
-    for (; first != last; ++first)
+    auto it = vx::unwrap(first);
+    const auto end = vx::unwrap(last);
+    const detail::copy_if_scalar<V> new_copy = new_value;
+
+    for (; it != end; ++it)
     {
-        if (pred(*first))
+        if (pred(*it))
         {
-            *first = new_value;
+            *it = new_copy;
         }
     }
+}
+
+template <typename T, typename Pred, typename V>
+constexpr void replace_if(T* ptr, size_t num, Pred pred, const V& new_value)
+{
+    range::replace_if(ptr, ptr + num, pred, new_value);
 }
 
 // Calls fn on every element. Returns fn so stateful functors can be read back.
@@ -77,9 +77,12 @@ constexpr Fn for_each(IT first, IT last, Fn fn)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
 
-    for (; first != last; ++first)
+    auto it = vx::unwrap(first);
+    const auto end = vx::unwrap(last);
+
+    for (; it != end; ++it)
     {
-        fn(*first);
+        fn(*it);
     }
 
     return fn;
@@ -128,12 +131,16 @@ constexpr IT1 transform(IT1 dst, IT2 first, IT2 last, Fn fn)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
 
-    for (; first != last; ++first, ++dst)
+    auto it = vx::unwrap(first);
+    const auto end = vx::unwrap(last);
+    auto out = vx::unwrap(dst);
+
+    for (; it != end; ++it, ++out)
     {
-        *dst = fn(*first);
+        *out = fn(*it);
     }
 
-    return dst;
+    return vx::rewrap(dst, out);
 }
 
 template <typename IT1, typename IT2, typename IT3, typename Fn, VX_REQUIRES((traits::is_iterator<IT1>::value && traits::is_iterator<IT2>::value && traits::is_iterator<IT3>::value))>
@@ -141,12 +148,17 @@ constexpr IT1 transform(IT1 dst, IT2 first1, IT2 last1, IT3 first2, Fn fn)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first1, last1);
 
-    for (; first1 != last1; ++first1, ++first2, ++dst)
+    auto it1 = vx::unwrap(first1);
+    const auto end1 = vx::unwrap(last1);
+    auto it2 = vx::unwrap(first2);
+    auto out = vx::unwrap(dst);
+
+    for (; it1 != end1; ++it1, ++it2, ++out)
     {
-        *dst = fn(*first1, *first2);
+        *out = fn(*it1, *it2);
     }
 
-    return dst;
+    return vx::rewrap(dst, out);
 }
 
 } // namespace range

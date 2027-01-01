@@ -21,25 +21,31 @@ constexpr OUT merge(OUT dst, IT1 first1, IT1 last1, IT2 first2, IT2 last2, Compa
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first1, last1);
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first2, last2);
 
-    while (first1 != last1 && first2 != last2)
+    auto it1 = vx::unwrap(first1);
+    auto it2 = vx::unwrap(first2);
+    const auto end1 = vx::unwrap(last1);
+    const auto end2 = vx::unwrap(last2);
+    auto out = vx::unwrap(dst);
+
+    while (it1 != end1 && it2 != end2)
     {
-        if (comp(*first2, *first1))
+        if (comp(*it2, *it1))
         {
-            *dst = *first2;
-            ++first2;
+            *out = *it2;
+            ++it2;
         }
         else
         {
-            *dst = *first1;
-            ++first1;
+            *out = *it1;
+            ++it1;
         }
 
-        ++dst;
+        ++out;
     }
 
     // whichever tail is left goes through copy (memmove for trivial types)
-    dst = range::copy(dst, first1, last1);
-    return range::copy(dst, first2, last2);
+    out = range::copy(out, it1, end1);
+    return vx::rewrap(dst, range::copy(out, it2, end2));
 }
 
 template <typename OUT, typename IT1, typename IT2, VX_REQUIRES((traits::is_iterator<IT1>::value && traits::is_iterator<IT2>::value))>
@@ -98,30 +104,36 @@ constexpr OUT set_union(OUT dst, IT1 first1, IT1 last1, IT2 first2, IT2 last2, C
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first1, last1);
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first2, last2);
 
-    while (first1 != last1 && first2 != last2)
+    auto it1 = vx::unwrap(first1);
+    auto it2 = vx::unwrap(first2);
+    const auto end1 = vx::unwrap(last1);
+    const auto end2 = vx::unwrap(last2);
+    auto out = vx::unwrap(dst);
+
+    while (it1 != end1 && it2 != end2)
     {
-        if (comp(*first1, *first2))
+        if (comp(*it1, *it2))
         {
-            *dst = *first1;
-            ++first1;
+            *out = *it1;
+            ++it1;
         }
-        else if (comp(*first2, *first1))
+        else if (comp(*it2, *it1))
         {
-            *dst = *first2;
-            ++first2;
+            *out = *it2;
+            ++it2;
         }
         else // equivalent: emit one, drop the other
         {
-            *dst = *first1;
-            ++first1;
-            ++first2;
+            *out = *it1;
+            ++it1;
+            ++it2;
         }
 
-        ++dst;
+        ++out;
     }
 
-    dst = range::copy(dst, first1, last1);
-    return range::copy(dst, first2, last2);
+    out = range::copy(out, it1, end1);
+    return vx::rewrap(dst, range::copy(out, it2, end2));
 }
 
 template <typename OUT, typename IT1, typename IT2, VX_REQUIRES((traits::is_iterator<IT1>::value && traits::is_iterator<IT2>::value))>
@@ -136,26 +148,32 @@ constexpr OUT set_intersection(OUT dst, IT1 first1, IT1 last1, IT2 first2, IT2 l
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first1, last1);
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first2, last2);
 
-    while (first1 != last1 && first2 != last2)
+    auto it1 = vx::unwrap(first1);
+    auto it2 = vx::unwrap(first2);
+    const auto end1 = vx::unwrap(last1);
+    const auto end2 = vx::unwrap(last2);
+    auto out = vx::unwrap(dst);
+
+    while (it1 != end1 && it2 != end2)
     {
-        if (comp(*first1, *first2))
+        if (comp(*it1, *it2))
         {
-            ++first1;
+            ++it1;
         }
-        else if (comp(*first2, *first1))
+        else if (comp(*it2, *it1))
         {
-            ++first2;
+            ++it2;
         }
         else
         {
-            *dst = *first1;
-            ++dst;
-            ++first1;
-            ++first2;
+            *out = *it1;
+            ++out;
+            ++it1;
+            ++it2;
         }
     }
 
-    return dst;
+    return vx::rewrap(dst, out);
 }
 
 template <typename OUT, typename IT1, typename IT2, VX_REQUIRES((traits::is_iterator<IT1>::value && traits::is_iterator<IT2>::value))>
@@ -171,26 +189,32 @@ constexpr OUT set_difference(OUT dst, IT1 first1, IT1 last1, IT2 first2, IT2 las
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first1, last1);
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first2, last2);
 
-    while (first1 != last1 && first2 != last2)
+    auto it1 = vx::unwrap(first1);
+    auto it2 = vx::unwrap(first2);
+    const auto end1 = vx::unwrap(last1);
+    const auto end2 = vx::unwrap(last2);
+    auto out = vx::unwrap(dst);
+
+    while (it1 != end1 && it2 != end2)
     {
-        if (comp(*first1, *first2))
+        if (comp(*it1, *it2))
         {
-            *dst = *first1;
-            ++dst;
-            ++first1;
+            *out = *it1;
+            ++out;
+            ++it1;
         }
-        else if (comp(*first2, *first1))
+        else if (comp(*it2, *it1))
         {
-            ++first2;
+            ++it2;
         }
         else
         {
-            ++first1;
-            ++first2;
+            ++it1;
+            ++it2;
         }
     }
 
-    return range::copy(dst, first1, last1);
+    return vx::rewrap(dst, range::copy(out, it1, end1));
 }
 
 template <typename OUT, typename IT1, typename IT2, VX_REQUIRES((traits::is_iterator<IT1>::value && traits::is_iterator<IT2>::value))>

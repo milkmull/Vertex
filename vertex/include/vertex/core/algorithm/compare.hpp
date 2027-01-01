@@ -7,8 +7,8 @@
 #include "vertex/core/functional/functional.hpp"
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/memory.hpp"
-#include "vertex/core/requires.hpp"
 #include "vertex/core/memory/to_address.hpp"
+#include "vertex/core/requires.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/traits/remove_cv.hpp"
 #include "vertex/core/types.hpp"
@@ -149,12 +149,6 @@ constexpr int compare(IT1 first1, IT1 last1, IT2 first2, IT2 last2)
     return range::compare(first1, last1, first2, last2, vx::less<>{});
 }
 
-template <typename IT1, typename IT2, VX_REQUIRES((traits::is_iterator<IT1>::value && traits::is_iterator<IT2>::value))>
-constexpr bool lexicographical_compare(IT1 first1, IT1 last1, IT2 first2, IT2 last2)
-{
-    return range::compare(first1, last1, first2, last2) < 0;
-}
-
 template <typename IT1, typename IT2, typename Compare, VX_REQUIRES((traits::is_iterator<IT1>::value && traits::is_iterator<IT2>::value))>
 constexpr bool lexicographical_compare(IT1 first1, IT1 last1, IT2 first2, IT2 last2, Compare comp)
 {
@@ -185,6 +179,12 @@ constexpr bool lexicographical_compare(IT1 first1, IT1 last1, IT2 first2, IT2 la
     }
 
     return first2 != last2;
+}
+
+template <typename IT1, typename IT2, VX_REQUIRES((traits::is_iterator<IT1>::value && traits::is_iterator<IT2>::value))>
+constexpr bool lexicographical_compare(IT1 first1, IT1 last1, IT2 first2, IT2 last2)
+{
+    return range::lexicographical_compare(first1, last1, first2, last2, vx::less<>{});
 }
 
 // Both ranges have `count` elements.

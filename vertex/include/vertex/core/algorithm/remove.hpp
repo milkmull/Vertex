@@ -42,6 +42,11 @@ constexpr IT remove(IT first, IT last, const U& value)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
 
+    if constexpr (traits::is_contiguous_iterator<IT>::value)
+    {
+        return vx::rewrap(first, range::remove(vx::unwrap(first), static_cast<size_t>(vx::distance(first, last)), value));
+    }
+
     first = range::find(first, last, value);
 
     for (IT src = first; src != last; ++src)
@@ -86,6 +91,11 @@ template <typename IT, typename Pred, VX_REQUIRES(traits::is_iterator<IT>::value
 constexpr IT remove_if(IT first, IT last, Pred pred)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
+
+    if constexpr (traits::is_contiguous_iterator<IT>::value)
+    {
+        return vx::rewrap(first, range::remove_if(vx::unwrap(first), static_cast<size_t>(vx::distance(first, last)), pred));
+    }
 
     first = range::find_if(first, last, pred);
 
@@ -160,6 +170,11 @@ constexpr IT unique(IT first, IT last)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
 
+    if constexpr (traits::is_contiguous_iterator<IT>::value)
+    {
+        return vx::rewrap(first, range::unique(vx::unwrap(first), static_cast<size_t>(vx::distance(first, last))));
+    }
+
     IT result = range::adjacent_find(first, last);
 
     if (result == last) // needed: ++first below must not pass last
@@ -184,6 +199,11 @@ template <typename IT, typename Pred, VX_REQUIRES(traits::is_iterator<IT>::value
 constexpr IT unique(IT first, IT last, Pred pred)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
+
+    if constexpr (traits::is_contiguous_iterator<IT>::value)
+    {
+        return vx::rewrap(first, range::unique(vx::unwrap(first), static_cast<size_t>(vx::distance(first, last)), pred));
+    }
 
     IT result = range::adjacent_find(first, last, pred);
 

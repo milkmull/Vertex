@@ -482,6 +482,8 @@ using std::prev;
 // Contiguous iterators -> raw pointer, others unchanged. For code that does the
 // same with both, but should see a pointer when there is one. Asks the trait and
 // does not look for .ptr(): reverse iterators have one too, but walk the other way.
+// (mem::to_address is for the address of one element. It takes any iterator, also one
+// of a list, where the pointer can not be used to get to the next element.)
 //==============================================================================
 
 template <typename IT, VX_REQUIRES(traits::is_contiguous_iterator<IT>::value)>
@@ -494,6 +496,25 @@ template <typename IT, VX_REQUIRES(!traits::is_contiguous_iterator<IT>::value)>
 constexpr IT unwrap(IT it) noexcept
 {
     return it;
+}
+
+//==============================================================================
+// rewrap
+//==============================================================================
+// The way back: the iterator like `it` at the position `p`, where p comes from
+// unwrap(it) or from an iterator of the same range.
+//==============================================================================
+
+template <typename IT, typename P, VX_REQUIRES(traits::is_contiguous_iterator<IT>::value)>
+constexpr IT rewrap(IT it, P p)
+{
+    return it + static_cast<traits::iter_difference_t<IT>>(p - mem::to_address(it));
+}
+
+template <typename IT, VX_REQUIRES(!traits::is_contiguous_iterator<IT>::value)>
+constexpr IT rewrap(IT, IT p)
+{
+    return p;
 }
 
 //==============================================================================

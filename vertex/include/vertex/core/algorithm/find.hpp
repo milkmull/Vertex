@@ -7,7 +7,6 @@
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/memory.hpp"
 #include "vertex/core/requires.hpp"
-#include "vertex/core/memory/to_address.hpp"
 #include "vertex/core/traits/bool_constant.hpp"
 #include "vertex/core/traits/is_integral.hpp"
 #include "vertex/core/traits/is_same.hpp"
@@ -34,16 +33,8 @@ struct can_find_memchr
     static constexpr bool value =
         sizeof(T) == 1 && !traits::is_volatile<T>::value &&
         ((traits::is_integral<V>::value && traits::is_integral<U>::value) ||
-         (traits::is_same<V, traits::remove_cv_t<U>>::value && traits::is_plain_equality_enum<V>::value));
+            (traits::is_same<V, traits::remove_cv_t<U>>::value && traits::is_plain_equality_enum<V>::value));
 };
-
-template <typename IT, typename U, bool = traits::is_contiguous_iterator<IT>::value>
-struct can_iter_find_memchr : can_find_memchr<typename traits::remove_reference<traits::iter_reference_t<IT>>::type, U>
-{};
-
-template <typename IT, typename U>
-struct can_iter_find_memchr<IT, U, false> : traits::false_type
-{};
 
 // True if Pred gives the same result as == and both are bit comparisons
 template <typename IT1, typename IT2, typename Pred>
@@ -96,10 +87,9 @@ constexpr IT find(IT first, IT last, const U& value)
 
     if (!VX_IS_CONSTANT_EVALUATED())
     {
-        if constexpr ((detail::can_iter_find_memchr<IT, U>::value))
+        if constexpr (traits::is_contiguous_iterator<IT>::value)
         {
-            auto* ptr = mem::to_address(first);
-            return first + (range::find(ptr, static_cast<size_t>(vx::distance(first, last)), value) - ptr);
+            return vx::rewrap(first, range::find(vx::unwrap(first), static_cast<size_t>(vx::distance(first, last)), value));
         }
     }
 
@@ -135,6 +125,11 @@ constexpr IT find_if(IT first, IT last, Pred pred)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
 
+    if constexpr (traits::is_contiguous_iterator<IT>::value)
+    {
+        return vx::rewrap(first, range::find_if(vx::unwrap(first), static_cast<size_t>(vx::distance(first, last)), pred));
+    }
+
     for (; first != last; ++first)
     {
         if (pred(*first))
@@ -166,6 +161,11 @@ template <typename IT, typename Pred, VX_REQUIRES(traits::is_iterator<IT>::value
 constexpr IT find_if_not(IT first, IT last, Pred pred)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
+
+    if constexpr (traits::is_contiguous_iterator<IT>::value)
+    {
+        return vx::rewrap(first, range::find_if_not(vx::unwrap(first), static_cast<size_t>(vx::distance(first, last)), pred));
+    }
 
     for (; first != last; ++first)
     {
@@ -202,7 +202,7 @@ constexpr size_t count(IT first, IT last, const U& value)
     {
         if constexpr (traits::is_contiguous_iterator<IT>::value)
         {
-            return range::count(mem::to_address(first), static_cast<size_t>(vx::distance(first, last)), value);
+            return range::count(vx::unwrap(first), static_cast<size_t>(vx::distance(first, last)), value);
         }
     }
 
@@ -234,6 +234,11 @@ template <typename IT, typename Pred, VX_REQUIRES(traits::is_iterator<IT>::value
 constexpr size_t count_if(IT first, IT last, Pred pred)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
+
+    if constexpr (traits::is_contiguous_iterator<IT>::value)
+    {
+        return range::count_if(vx::unwrap(first), static_cast<size_t>(vx::distance(first, last)), pred);
+    }
 
     size_t result = 0;
 
@@ -288,35 +293,54 @@ constexpr bool none_of(IT first, IT last, Pred pred)
 template <typename T>
 constexpr T* adjacent_find(T* ptr, size_t num)
 {
-    for (size_t i = 1; i < num; ++i)
+    T* const last = ptr + num;
+
+    if (ptr == last) // needed: ++next below must not pass last
     {
-        if (ptr[i - 1] == ptr[i])
+        return last;
+    }
+
+    for (T* next = ptr; ++next != last; ++ptr)
+    {
+        if (*ptr == *next)
         {
-            return ptr + (i - 1);
+            return ptr;
         }
     }
 
-    return ptr + num;
+    return last;
 }
 
 template <typename T, typename Pred>
 constexpr T* adjacent_find(T* ptr, size_t num, Pred pred)
 {
-    for (size_t i = 1; i < num; ++i)
+    T* const last = ptr + num;
+
+    if (ptr == last) // needed: ++next below must not pass last
     {
-        if (pred(ptr[i - 1], ptr[i]))
+        return last;
+    }
+
+    for (T* next = ptr; ++next != last; ++ptr)
+    {
+        if (pred(*ptr, *next))
         {
-            return ptr + (i - 1);
+            return ptr;
         }
     }
 
-    return ptr + num;
+    return last;
 }
 
 template <typename IT, VX_REQUIRES(traits::is_iterator<IT>::value)>
 constexpr IT adjacent_find(IT first, IT last)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
+
+    if constexpr (traits::is_contiguous_iterator<IT>::value)
+    {
+        return vx::rewrap(first, range::adjacent_find(vx::unwrap(first), static_cast<size_t>(vx::distance(first, last))));
+    }
 
     if (first == last) // needed: ++next below must not pass last
     {
@@ -338,6 +362,11 @@ template <typename IT, typename Pred, VX_REQUIRES(traits::is_iterator<IT>::value
 constexpr IT adjacent_find(IT first, IT last, Pred pred)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
+
+    if constexpr (traits::is_contiguous_iterator<IT>::value)
+    {
+        return vx::rewrap(first, range::adjacent_find(vx::unwrap(first), static_cast<size_t>(vx::distance(first, last)), pred));
+    }
 
     if (first == last) // needed: ++next below must not pass last
     {
@@ -428,30 +457,30 @@ constexpr IT1 search(IT1 first1, IT1 last1, IT2 first2, IT2 last2)
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first1, last1);
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first2, last2);
 
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if constexpr (traits::memcmp_equal_is_safe<IT1, IT2>::value)
     {
-        if constexpr ((traits::memcmp_equal_is_safe<IT1, IT2>::value))
-        {
-            auto* p = mem::to_address(first1);
-
-            return first1 + (range::search(p, static_cast<size_t>(vx::distance(first1, last1)), mem::to_address(first2), static_cast<size_t>(vx::distance(first2, last2))) - p);
-        }
+        return vx::rewrap(first1, range::search(vx::unwrap(first1), static_cast<size_t>(vx::distance(first1, last1)), vx::unwrap(first2), static_cast<size_t>(vx::distance(first2, last2))));
     }
 
+    auto start = vx::unwrap(first1);
+    const auto end = vx::unwrap(last1);
+    const auto needle = vx::unwrap(first2);
+    const auto needle_end = vx::unwrap(last2);
+
     // an empty needle returns first1 on the first pass; an empty haystack returns last1
-    for (;; ++first1)
+    for (;; ++start)
     {
-        IT1 it1 = first1;
-        IT2 it2 = first2;
+        auto it1 = start;
+        auto it2 = needle;
 
         for (;;)
         {
-            if (it2 == last2)
+            if (it2 == needle_end)
             {
-                return first1;
+                return vx::rewrap(first1, start);
             }
 
-            if (it1 == last1)
+            if (it1 == end)
             {
                 return last1;
             }
@@ -479,19 +508,24 @@ constexpr IT1 search(IT1 first1, IT1 last1, IT2 first2, IT2 last2, Pred pred)
         return range::search(first1, last1, first2, last2);
     }
 
-    for (;; ++first1)
+    auto start = vx::unwrap(first1);
+    const auto end = vx::unwrap(last1);
+    const auto needle = vx::unwrap(first2);
+    const auto needle_end = vx::unwrap(last2);
+
+    for (;; ++start)
     {
-        IT1 it1 = first1;
-        IT2 it2 = first2;
+        auto it1 = start;
+        auto it2 = needle;
 
         for (;;)
         {
-            if (it2 == last2)
+            if (it2 == needle_end)
             {
-                return first1;
+                return vx::rewrap(first1, start);
             }
 
-            if (it1 == last1)
+            if (it1 == end)
             {
                 return last1;
             }
@@ -568,14 +602,9 @@ constexpr IT1 find_end(IT1 first1, IT1 last1, IT2 first2, IT2 last2)
         return last1;
     }
 
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if constexpr (traits::memcmp_equal_is_safe<IT1, IT2>::value)
     {
-        if constexpr ((traits::memcmp_equal_is_safe<IT1, IT2>::value))
-        {
-            auto* p = mem::to_address(first1);
-
-            return first1 + (range::find_end(p, static_cast<size_t>(vx::distance(first1, last1)), mem::to_address(first2), static_cast<size_t>(vx::distance(first2, last2))) - p);
-        }
+        return vx::rewrap(first1, range::find_end(vx::unwrap(first1), static_cast<size_t>(vx::distance(first1, last1)), vx::unwrap(first2), static_cast<size_t>(vx::distance(first2, last2))));
     }
 
     // forward iterators: keep searching past each hit
@@ -636,25 +665,32 @@ constexpr IT1 find_end(IT1 first1, IT1 last1, IT2 first2, IT2 last2, Pred pred)
 template <typename T, typename U>
 constexpr T* find_first_of(T* a, size_t na, const U* b, size_t nb)
 {
-    if (nb == 1) // single candidate: plain find (gets the memchr path)
+    // single candidate: memchr
+    if constexpr (detail::can_find_memchr<T, U>::value)
     {
-        return range::find(a, na, b[0]);
+        if (nb == 1)
+        {
+            return range::find(a, na, b[0]);
+        }
     }
 
     // TODO: for 1-byte types, build a 256-entry lookup table from b when
     // nb is large; a SIMD any-of-set compare is the next step after that.
-    for (size_t i = 0; i < na; ++i)
+    T* const last = a + na;
+    const U* const last_b = b + nb;
+
+    for (; a != last; ++a)
     {
-        for (size_t j = 0; j < nb; ++j)
+        for (const U* p = b; p != last_b; ++p)
         {
-            if (a[i] == b[j])
+            if (*a == *p)
             {
-                return a + i;
+                return a;
             }
         }
     }
 
-    return a + na;
+    return last;
 }
 
 template <typename T, typename U, typename Pred>
@@ -679,6 +715,11 @@ constexpr IT1 find_first_of(IT1 first1, IT1 last1, IT2 first2, IT2 last2)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first1, last1);
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first2, last2);
+
+    if constexpr (traits::iterators_are_contiguous<IT1, IT2>::value)
+    {
+        return vx::rewrap(first1, range::find_first_of(vx::unwrap(first1), static_cast<size_t>(vx::distance(first1, last1)), vx::unwrap(first2), static_cast<size_t>(vx::distance(first2, last2))));
+    }
 
     for (; first1 != last1; ++first1)
     {

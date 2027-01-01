@@ -7,6 +7,7 @@
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/traits/is_integral.hpp"
+#include "vertex/core/traits/is_same.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/traits/remove_cv.hpp"
 #include "vertex/core/traits/value_type.hpp"
@@ -68,8 +69,9 @@ constexpr bool is_permutation(IT1 first1, IT1 last1, IT2 first2)
 
     if (!VX_IS_CONSTANT_EVALUATED())
     {
-        // byte-sized integers: O(n) with a 256-entry histogram
-        if constexpr ((sizeof(T1) == 1 && sizeof(T2) == 1 && traits::is_integral<T1>::value && traits::is_integral<T2>::value))
+        // byte-sized integers: O(n) with a 256-entry histogram. Only for the same type,
+        // because (signed char)-1 and (unsigned char)255 are not equal.
+        if constexpr ((sizeof(T1) == 1 && traits::is_same<T1, T2>::value && traits::is_integral<T1>::value))
         {
             size_t counts[256] = {};
 

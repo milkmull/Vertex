@@ -1,14 +1,18 @@
 #include <algorithm>
 #include <forward_list>
 #include <iterator>
+#include <limits>
 #include <list>
 #include <map>
+#include <numeric>
 #include <random>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include "vertex/core/algorithm.hpp"
+#include "vertex/core/container/vector.hpp"
+#include "vertex/core/memory/default_allocator.hpp"
 #include "vertex_test/test.hpp"
 
 namespace rng = vx::range;
@@ -1431,6 +1435,197 @@ VX_TEST_CASE(test_transform_overloads)
     VX_CHECK(l.front() == 0 && l.back() == 0);
     VX_CHECK(rng::transform(out, l.begin(), l.end(), l.begin(), vx::plus<>{}) == out + 3);
     VX_CHECK(ints(out, out + 3) == ints({ 0, 4, 0 }));
+}
+
+//=============================================================================
+// random input, compared with std
+//=============================================================================
+
+// Many sizes, because tails and short ranges take different paths.
+template <typename T>
+void check_against_std(std::mt19937& gen)
+{
+    const auto value = [&](unsigned range)
+    { return static_cast<T>(static_cast<int>(gen() % range) - static_cast<int>(range / 2)); };
+
+    for (size_t round = 0; round < 1500; ++round)
+    {
+        const size_t n = round % 5 == 0 ? gen() % 1500 : gen() % 150;
+        const unsigned range = round % 3 == 0 ? 3 : (round % 3 == 1 ? 20 : 250);
+        const size_t k = n == 0 ? 0 : gen() % n;
+
+        std::vector<T> a(n + 1); // one more: data() is never null
+        for (T& x : a)
+        {
+            x = value(range);
+        }
+
+        const T v = value(range);
+        const T* const f = a.data();
+        const T* const l = f + n;
+        const std::list<T> list(f, l);
+        const auto at = [&](typename std::list<T>::const_iterator it)
+        { return f + std::distance(list.begin(), it); };
+
+        const auto greater_than_v = [&](const T& x)
+        { return v < x; };
+
+        // find
+        VX_CHECK(rng::find(f, l, v) == std::find(f, l, v));
+        VX_CHECK(rng::find(f, n, v) == std::find(f, l, v));
+        VX_CHECK(at(rng::find(list.begin(), list.end(), v)) == std::find(f, l, v));
+        VX_CHECK(rng::adjacent_find(f, l) == std::adjacent_find(f, l));
+        VX_CHECK(rng::adjacent_find(f, l, vx::less<>{}) == std::adjacent_find(f, l, std::less<>{}));
+        VX_CHECK(rng::adjacent_find(f, l, vx::greater<>{}) == std::adjacent_find(f, l, std::greater<>{}));
+        VX_CHECK(at(rng::adjacent_find(list.begin(), list.end())) == std::adjacent_find(f, l));
+
+        // ranges in ranges: a piece of the range itself, so that there are matches
+        const size_t length = (gen() % 40) < n - k ? gen() % 40 % (n - k + 1) : n - k;
+        const T* const f2 = f + k;
+        const T* const l2 = f2 + length;
+        VX_CHECK(rng::search(f, l, f2, l2) == std::search(f, l, f2, l2));
+        VX_CHECK(rng::find_end(f, l, f2, l2) == std::find_end(f, l, f2, l2));
+        VX_CHECK(rng::find_first_of(f, l, f2, l2) == std::find_first_of(f, l, f2, l2));
+        VX_CHECK(at(rng::find_end(list.begin(), list.end(), f2, l2)) == std::find_end(f, l, f2, l2));
+        VX_CHECK(rng::lexicographical_compare(f, l, f2, l2) == std::lexicographical_compare(f, l, f2, l2));
+        VX_CHECK(rng::lexicographical_compare(f2, l2, f, l) == std::lexicographical_compare(f2, l2, f, l));
+
+        // smallest and largest: the first one of equal elements
+        VX_CHECK(rng::min(f, l) == std::min_element(f, l));
+        VX_CHECK(rng::max(f, l) == std::max_element(f, l));
+        VX_CHECK(rng::min(f, l, vx::greater<>{}) == std::min_element(f, l, std::greater<>{}));
+        VX_CHECK(at(rng::max(list.begin(), list.end())) == std::max_element(f, l));
+
+        const auto mm = rng::minmax(f, l);
+        const auto std_mm = std::minmax_element(f, l); // the last one for the largest
+        VX_CHECK(mm.min == std_mm.first && mm.max == std_mm.second);
+
+        // from and to the elements of containers, which are iterators and not pointers
+        {
+            const vx::basic_vector<T, vx::mem::default_allocator<T>> from(f, l);
+            vx::basic_vector<T, vx::mem::default_allocator<T>> to(n + 1, T{});
+            std::vector<T> expected(n + 1);
+            const auto half = [](const T& e)
+            { return static_cast<T>(e / 2); };
+            const auto larger = [](const T& x1, const T& x2)
+            { return x1 < x2 ? x2 : x1; };
+            const auto keep = [&](auto end, auto std_end)
+            { return end - to.begin() == std_end - expected.begin() && std::equal(to.begin(), to.end(), expected.begin()); };
+
+            VX_CHECK(keep(rng::transform(to.begin(), from.begin(), from.end(), half), std::transform(f, l, expected.begin(), half)));
+            VX_CHECK(keep(rng::reverse_copy(to.begin(), from.begin(), from.end()), std::reverse_copy(f, l, expected.begin())));
+            VX_CHECK(keep(rng::partial_sum(from.begin(), from.end(), to.begin(), larger), std::partial_sum(f, l, expected.begin(), larger)));
+            VX_CHECK(rng::min(from.begin(), from.end()) - from.begin() == std::min_element(f, l) - f);
+            VX_CHECK(rng::max(from.begin(), from.end()) - from.begin() == std::max_element(f, l) - f);
+        }
+
+        // order, with one element out of place half of the time
+        std::vector<T> s(f, l);
+        std::sort(s.begin(), s.end());
+        if (n > 0 && round % 2 == 0)
+        {
+            s[k] = v;
+        }
+        s.push_back(T{});
+        VX_CHECK(rng::is_sorted(s.data(), s.data() + n) == std::is_sorted(s.data(), s.data() + n));
+        VX_CHECK(rng::is_sorted(s.data(), n) == std::is_sorted(s.data(), s.data() + n));
+        VX_CHECK(rng::is_sorted(s.data(), s.data() + n, vx::greater<>{}) == std::is_sorted(s.data(), s.data() + n, std::greater<>{}));
+        VX_CHECK(rng::is_permutation(s.data(), s.data() + n, f) == std::is_permutation(s.data(), s.data() + n, f));
+
+        // two sorted ranges into a third
+        {
+            std::vector<T> s1(f, f + k);
+            std::vector<T> s2(f + k, l);
+            std::sort(s1.begin(), s1.end());
+            std::sort(s2.begin(), s2.end());
+            const vx::basic_vector<T, vx::mem::default_allocator<T>> v1(s1.begin(), s1.end());
+            const vx::basic_vector<T, vx::mem::default_allocator<T>> v2(s2.begin(), s2.end());
+            vx::basic_vector<T, vx::mem::default_allocator<T>> to(n + 1, T{});
+            std::vector<T> expected(n + 1);
+            const auto same = [&](auto end, auto std_end)
+            { return end - to.begin() == std_end - expected.begin() && std::equal(to.begin(), to.end(), expected.begin()); };
+
+            VX_CHECK(same(rng::merge(to.begin(), v1.begin(), v1.end(), v2.begin(), v2.end()), std::merge(s1.begin(), s1.end(), s2.begin(), s2.end(), expected.begin())));
+            VX_CHECK(same(rng::set_union(to.begin(), v1.begin(), v1.end(), v2.begin(), v2.end()), std::set_union(s1.begin(), s1.end(), s2.begin(), s2.end(), expected.begin())));
+            VX_CHECK(same(rng::set_intersection(to.begin(), v1.begin(), v1.end(), v2.begin(), v2.end()), std::set_intersection(s1.begin(), s1.end(), s2.begin(), s2.end(), expected.begin())));
+            VX_CHECK(same(rng::set_difference(to.begin(), v1.begin(), v1.end(), v2.begin(), v2.end()), std::set_difference(s1.begin(), s1.end(), s2.begin(), s2.end(), expected.begin())));
+
+            std::vector<T> h(f, l);
+            rng::make_heap(h.data(), h.data() + n);
+            VX_CHECK(std::is_heap(h.begin(), h.end()));
+            rng::sort_heap(h.data(), h.data() + n);
+            VX_CHECK(std::is_sorted(h.begin(), h.end()) && std::is_permutation(h.begin(), h.end(), f));
+        }
+
+        // in place. The element past the end must not change.
+        std::vector<T> x;
+        std::vector<T> y;
+        const auto same_end = [&](const T* p, const T* q)
+        {
+            const std::ptrdiff_t size = p - x.data();
+            return size == q - y.data() && std::equal(x.data(), x.data() + size, y.data()) && x[n] == a[n];
+        };
+        const auto reset = [&]
+        { x = a; y = a; };
+
+        reset();
+        VX_CHECK(same_end(rng::remove(x.data(), x.data() + n, v), std::remove(y.data(), y.data() + n, v)));
+        reset();
+        VX_CHECK(same_end(rng::remove_if(x.data(), x.data() + n, greater_than_v), std::remove_if(y.data(), y.data() + n, greater_than_v)));
+        reset();
+        VX_CHECK(same_end(rng::unique(x.data(), x.data() + n), std::unique(y.data(), y.data() + n)));
+        reset();
+        rng::reverse(x.data(), x.data() + n);
+        std::reverse(y.data(), y.data() + n);
+        VX_CHECK(x == y);
+        reset();
+        VX_CHECK(rng::rotate(x.data(), x.data() + k, x.data() + n) - x.data() == std::rotate(y.data(), y.data() + k, y.data() + n) - y.data());
+        VX_CHECK(x == y);
+        reset();
+        rng::swap(x.data(), x.data() + n / 2, n / 2);
+        std::swap_ranges(y.data(), y.data() + n / 2, y.data() + n / 2);
+        VX_CHECK(x == y);
+        reset();
+        VX_CHECK(rng::fill(x.data(), n, x[k]) == x.data() + n); // a value from the range
+        std::fill(y.data(), y.data() + n, a[k]);
+        VX_CHECK(x == y);
+    }
+}
+
+VX_TEST_CASE(test_against_std)
+{
+    std::mt19937 gen(12345);
+
+    check_against_std<signed char>(gen);
+    check_against_std<unsigned char>(gen);
+    check_against_std<short>(gen);
+    check_against_std<int>(gen);
+    check_against_std<unsigned>(gen);
+    check_against_std<long long>(gen);
+    check_against_std<float>(gen);
+    check_against_std<double>(gen);
+}
+
+VX_TEST_CASE(test_nan)
+{
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    std::vector<double> a(200, nan);
+
+    VX_CHECK(rng::find(a.data(), a.size(), nan) == a.data() + a.size());
+    VX_CHECK(rng::adjacent_find(a.data(), a.data() + a.size()) == a.data() + a.size());
+    VX_CHECK(rng::is_sorted(a.data(), a.size()));
+    a[150] = 1.0;
+    a[151] = 0.0;
+    VX_CHECK(!rng::is_sorted(a.data(), a.size()));
+    VX_CHECK(rng::find(a.data(), a.size(), -0.0) == a.data() + 151);
+}
+
+VX_TEST_CASE(test_is_permutation_different_signs)
+{
+    const signed char a[] = { -1, 2 };
+    const unsigned char b[] = { 2, 255 };
+    VX_CHECK(!rng::is_permutation(a, a + 2, b)); // -1 is not 255
+    VX_CHECK(!std::is_permutation(a, a + 2, b));
 }
 
 int main(int argc, char** argv)

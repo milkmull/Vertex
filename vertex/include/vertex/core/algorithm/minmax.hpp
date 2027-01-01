@@ -1,9 +1,11 @@
 #pragma once
 
+#include "vertex/core/algorithm/min_max.hpp"
 #include "vertex/core/functional/functional.hpp"
 #include "vertex/core/iterator.hpp"
-#include "vertex/core/algorithm/min_max.hpp"
 #include "vertex/core/requires.hpp"
+#include "vertex/core/traits/is_arithmetic.hpp"
+#include "vertex/core/traits/is_scalar.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/types.hpp"
 
@@ -29,23 +31,49 @@ constexpr const T& min_by(const T& a, const T& b, Compare comp) noexcept(noexcep
 namespace range {
 
 // Returns the first smallest element, or last if the range is empty.
-// (Starts at `first`, so the first iteration compares an element with itself:
-// one extra comparison, but no empty-range branch and no deref of `last`.)
 template <typename IT, typename Compare, VX_REQUIRES(traits::is_iterator<IT>::value)>
 constexpr IT min(IT first, IT last, Compare comp)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
-    IT result = first;
 
-    for (; first != last; ++first)
+    auto it = vx::unwrap(first);
+    const auto end = vx::unwrap(last);
+    auto result = it;
+
+    if constexpr (traits::is_scalar<traits::iter_value_t<IT>>::value)
     {
-        if (comp(*first, *result))
+        if (it == end) // needed: *it is read
         {
-            result = first;
+            return last;
+        }
+
+        // the value is kept too: reading it through `result` is slow without branches
+        auto best = *it;
+
+        while (++it != end)
+        {
+            const auto x = *it;
+            if (comp(x, best))
+            {
+                best = x;
+                result = it;
+            }
+        }
+    }
+    else
+    {
+        // the first round compares an element with itself: one extra comparison, but no
+        // branch for an empty range
+        for (; it != end; ++it)
+        {
+            if (comp(*it, *result))
+            {
+                result = it;
+            }
         }
     }
 
-    return result;
+    return vx::rewrap(first, result);
 }
 
 template <typename IT, VX_REQUIRES(traits::is_iterator<IT>::value)>
@@ -82,17 +110,45 @@ template <typename IT, typename Compare, VX_REQUIRES(traits::is_iterator<IT>::va
 constexpr IT max(IT first, IT last, Compare comp)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
-    IT result = first;
 
-    for (; first != last; ++first)
+    auto it = vx::unwrap(first);
+    const auto end = vx::unwrap(last);
+    auto result = it;
+
+    if constexpr (traits::is_scalar<traits::iter_value_t<IT>>::value)
     {
-        if (comp(*result, *first))
+        if (it == end) // needed: *it is read
         {
-            result = first;
+            return last;
+        }
+
+        // the value is kept too: reading it through `result` is slow without branches
+        auto best = *it;
+
+        while (++it != end)
+        {
+            const auto x = *it;
+            if (comp(best, x))
+            {
+                best = x;
+                result = it;
+            }
+        }
+    }
+    else
+    {
+        // the first round compares an element with itself: one extra comparison, but no
+        // branch for an empty range
+        for (; it != end; ++it)
+        {
+            if (comp(*result, *it))
+            {
+                result = it;
+            }
         }
     }
 
-    return result;
+    return vx::rewrap(first, result);
 }
 
 template <typename IT, VX_REQUIRES(traits::is_iterator<IT>::value)>
@@ -131,7 +187,7 @@ namespace range {
 
 // First smallest, LAST largest (same as std::minmax_element).
 // Returns {last, last} if the range is empty.
-// Processes elements in pairs: ~1.5 comparisons per element.
+// Processes elements in pairs: ~1.5 comparisons per element (except numbers).
 template <typename IT, typename Compare, VX_REQUIRES(traits::is_iterator<IT>::value)>
 constexpr minmax_result<IT> minmax(IT first, IT last, Compare comp)
 {
@@ -142,76 +198,110 @@ constexpr minmax_result<IT> minmax(IT first, IT last, Compare comp)
         return { last, last };
     }
 
-    IT min_it = first;
-    IT max_it = first;
-
-    ++first;
-    if (first == last)
+    // Comparing numbers is cheap, and keeping both values at hand saves more than every
+    // fourth comparison does.
+    if constexpr (traits::is_arithmetic<traits::iter_value_t<IT>>::value)
     {
-        return { min_it, max_it };
-    }
+        auto it = vx::unwrap(first);
+        const auto end = vx::unwrap(last);
 
-    // Seed with the second element so the loop below only sees full pairs.
-    // On a tie it becomes the max (later element wins for max).
-    if (comp(*first, *min_it))
-    {
-        min_it = first;
+        auto min_it = it;
+        auto max_it = it;
+        auto smallest = *it;
+        auto largest = *it;
+
+        while (++it != end)
+        {
+            const auto x = *it;
+
+            if (comp(x, smallest))
+            {
+                smallest = x;
+                min_it = it;
+            }
+
+            if (!comp(x, largest))
+            {
+                largest = x;
+                max_it = it;
+            }
+        }
+
+        return { vx::rewrap(first, min_it), vx::rewrap(first, max_it) };
     }
     else
     {
-        max_it = first;
-    }
+        IT min_it = first;
+        IT max_it = first;
 
-    ++first;
-
-    while (first != last)
-    {
-        IT a = first;
         ++first;
-
         if (first == last)
         {
-            // odd element out: compare against both
-            if (comp(*a, *min_it))
-            {
-                min_it = a;
-            }
-            else if (!comp(*a, *max_it))
-            {
-                max_it = a;
-            }
-            break;
+            return { min_it, max_it };
         }
 
-        // `a` is the earlier element of the pair, `first` the later one.
-        // On a tie the later element counts as the larger.
-        if (comp(*first, *a))
+        // Seed with the second element so the loop below only sees full pairs.
+        // On a tie it becomes the max (later element wins for max).
+        if (comp(*first, *min_it))
         {
-            if (comp(*first, *min_it))
-            {
-                min_it = first;
-            }
-            if (!comp(*a, *max_it))
-            {
-                max_it = a;
-            }
+            min_it = first;
         }
         else
         {
-            if (comp(*a, *min_it))
-            {
-                min_it = a;
-            }
-            if (!comp(*first, *max_it))
-            {
-                max_it = first;
-            }
+            max_it = first;
         }
 
         ++first;
-    }
 
-    return { min_it, max_it };
+        while (first != last)
+        {
+            IT a = first;
+            ++first;
+
+            if (first == last)
+            {
+                // odd element out: compare against both
+                if (comp(*a, *min_it))
+                {
+                    min_it = a;
+                }
+                else if (!comp(*a, *max_it))
+                {
+                    max_it = a;
+                }
+                break;
+            }
+
+            // `a` is the earlier element of the pair, `first` the later one.
+            // On a tie the later element counts as the larger.
+            if (comp(*first, *a))
+            {
+                if (comp(*first, *min_it))
+                {
+                    min_it = first;
+                }
+                if (!comp(*a, *max_it))
+                {
+                    max_it = a;
+                }
+            }
+            else
+            {
+                if (comp(*a, *min_it))
+                {
+                    min_it = a;
+                }
+                if (!comp(*first, *max_it))
+                {
+                    max_it = first;
+                }
+            }
+
+            ++first;
+        }
+
+        return { min_it, max_it };
+    }
 }
 
 template <typename IT, VX_REQUIRES(traits::is_iterator<IT>::value)>

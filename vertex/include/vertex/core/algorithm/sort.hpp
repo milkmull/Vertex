@@ -6,6 +6,7 @@
 #include "vertex/core/algorithm/_common/sort_heap_impl.hpp"
 #include "vertex/core/algorithm/_common/temp_buffer.hpp"
 #include "vertex/core/algorithm/copy.hpp"
+#include "vertex/core/bit.hpp"
 #include "vertex/core/functional/functional.hpp"
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/requires.hpp"
@@ -18,15 +19,11 @@ namespace vx {
 namespace range {
 namespace detail {
 
-// floor(log2(n)), or 0 when n is 0. Used for the introsort depth limit.
-constexpr size_t floor_log2(size_t n) noexcept
+// How many times introsort may split before it changes to heap sort: 2 * floor(log2(n)),
+// or 0 when n is 0 (n | 1 does not change the result for any other n).
+constexpr size_t sort_depth_limit(size_t n) noexcept
 {
-    size_t result = 0;
-    while (n >>= 1)
-    {
-        ++result;
-    }
-    return result;
+    return 2 * static_cast<size_t>(bit::log2_floor(n | 1));
 }
 
 // Puts the (middle - first) smallest elements of [first, last) in a heap at
@@ -140,7 +137,6 @@ void stable_sort_impl(IT first, IT last, Compare comp)
     detail::temp_buffer<T> buf(len / 2); // the smaller half of any merge is <= len / 2
     detail::stable_sort_rec(first, last, buf.ptr, buf.cap, comp);
 }
-
 
 
 } // namespace detail
@@ -296,7 +292,7 @@ constexpr void introsort_loop(IT first, IT last, size_t depth, Compare comp)
 template <typename IT, typename Compare>
 constexpr void sort_impl(IT first, IT last, Compare comp)
 {
-    detail::introsort_loop(first, last, 2 * detail::floor_log2(static_cast<size_t>(last - first)), comp);
+    detail::introsort_loop(first, last, detail::sort_depth_limit(static_cast<size_t>(last - first)), comp);
     detail::final_insertion_sort(first, last, comp);
 }
 
@@ -308,7 +304,7 @@ constexpr void nth_element_impl(IT first, IT nth, IT last, Compare comp)
         return;
     }
 
-    size_t depth = 2 * detail::floor_log2(static_cast<size_t>(last - first));
+    size_t depth = detail::sort_depth_limit(static_cast<size_t>(last - first));
 
     while (static_cast<size_t>(last - first) > 3)
     {
@@ -401,10 +397,35 @@ constexpr void nth_element(IT first, IT nth, IT last)
     range::nth_element(first, nth, last, vx::less<>{});
 }
 
+template <typename T, typename Compare>
+constexpr bool is_sorted(const T* ptr, size_t n, Compare comp)
+{
+    if (n == 0) // needed: ++next below must not pass last
+    {
+        return true;
+    }
+
+    const T* const last = ptr + n;
+    for (const T* next = ptr; ++next != last; ++ptr)
+    {
+        if (comp(*next, *ptr))
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+
 template <typename IT, typename Compare, VX_REQUIRES(traits::is_iterator<IT>::value)>
 constexpr bool is_sorted(IT first, IT last, Compare comp)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
+
+    if constexpr (traits::is_contiguous_iterator<IT>::value)
+    {
+        return range::is_sorted(vx::unwrap(first), static_cast<size_t>(vx::distance(first, last)), comp);
+    }
 
     if (first == last) // needed: ++next below must not pass last
     {
@@ -426,20 +447,6 @@ template <typename IT, VX_REQUIRES(traits::is_iterator<IT>::value)>
 constexpr bool is_sorted(IT first, IT last)
 {
     return range::is_sorted(first, last, vx::less<>{});
-}
-
-template <typename T, typename Compare>
-constexpr bool is_sorted(const T* ptr, size_t n, Compare comp)
-{
-    for (size_t i = 1; i < n; ++i)
-    {
-        if (comp(ptr[i], ptr[i - 1]))
-        {
-            return false;
-        }
-    }
-
-    return true;
 }
 
 template <typename T>

@@ -3,11 +3,12 @@
 #include "vertex/config/cxx_features.hpp"
 #include "vertex/core/algorithm/_common/trivial_copy.hpp"
 #include "vertex/core/algorithm/copy.hpp"
+#include "vertex/core/bit.hpp"
 #include "vertex/core/error/assert.hpp"
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/memory.hpp"
-#include "vertex/core/requires.hpp"
 #include "vertex/core/memory/to_address.hpp"
+#include "vertex/core/requires.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/types.hpp"
 #include "vertex/core/utility.hpp"
@@ -18,66 +19,118 @@ namespace detail {
 
 //=========================================================================
 
-// Swaps two NON-overlapping byte ranges in fixed-size chunks.
-// Does not require T to be default constructible.
+// Swaps two NON-overlapping byte ranges. Does not require T to be default
+// constructible. The sizes are constants, so the copies become plain loads and stores.
+template <size_t Chunk>
+inline size_t swap_chunks(unsigned char* a, unsigned char* b, size_t bytes) noexcept
+{
+    size_t i = 0;
+
+    for (; bytes - i >= Chunk; i += Chunk)
+    {
+        unsigned char temp_a[Chunk];
+        unsigned char temp_b[Chunk];
+        mem::copy(temp_a, a + i, Chunk);
+        mem::copy(temp_b, b + i, Chunk);
+        mem::copy(a + i, temp_b, Chunk);
+        mem::copy(b + i, temp_a, Chunk);
+    }
+
+    return i;
+}
+
+// 16 bytes at a time, which fit a register, and then the rest in pieces of Unit bytes.
+// Unit must divide `bytes`.
+template <size_t Unit = 1>
 inline void swap_bytes(void* a, void* b, size_t bytes) noexcept
 {
-    constexpr size_t chunk_size = 64;
-    unsigned char temp[chunk_size];
-
     unsigned char* pa = static_cast<unsigned char*>(a);
     unsigned char* pb = static_cast<unsigned char*>(b);
 
-    while (bytes > 0)
-    {
-        const size_t n = bytes < chunk_size ? bytes : chunk_size;
+    const size_t i = detail::swap_chunks<16>(pa, pb, bytes);
 
-        mem::copy(temp, pa, n);
-        mem::copy(pa, pb, n);
-        mem::copy(pb, temp, n);
-
-        pa += n;
-        pb += n;
-        bytes -= n;
-    }
+    // not bytes - i, so that compilers know that there are only a few left
+    detail::swap_chunks<Unit>(pa + i, pb + i, bytes % 16);
 }
+
+// The largest Unit for elements of Size bytes: 1, 2, 4 or 8
+template <size_t Size>
+constexpr size_t swap_unit = (Size % 8 == 0) ? 8 : (Size % 4 == 0) ? 4
+    : (Size % 2 == 0)                                              ? 2
+                                                                   : 1;
 
 //=========================================================================
 
-// Rotates [p, p + left + right) bytes so the right part comes first, parking
-// the shorter side in a small stack buffer. Returns false (touching nothing)
-// when the shorter side doesn't fit. Kept out of rotate() because constexpr
-// functions can't declare uninitialized locals before C++20.
-inline bool rotate_bytes(void* p, size_t left, size_t right) noexcept
+// Rotates [p, p + left + right) bytes so the right part comes first. Parks the
+// shorter side in a small stack buffer and moves the longer one over. As long as it
+// does not fit, swaps the shorter side with the far end of the longer one, which puts
+// that many bytes where they belong.
+inline void rotate_bytes(void* p, size_t left, size_t right) noexcept
 {
     constexpr size_t buffer_bytes = 512;
     unsigned char buffer[buffer_bytes];
     unsigned char* b = static_cast<unsigned char*>(p);
 
+    while (left > buffer_bytes && right > buffer_bytes)
+    {
+        const bool left_is_shorter = left <= right;
+        const size_t shorter = left_is_shorter ? left : right;
+
+        // one call, because it can be inlined
+        detail::swap_bytes(b + left - shorter, b + left, shorter);
+
+        if (left_is_shorter)
+        {
+            b += left;
+            right -= left;
+        }
+        else
+        {
+            left -= right;
+        }
+    }
+
     if (left <= right)
     {
-        if (left > buffer_bytes)
-        {
-            return false;
-        }
-
         mem::copy(buffer, b, left);
         mem::move(b, b + left, right);
         mem::copy(b + right, buffer, left);
     }
     else
     {
-        if (right > buffer_bytes)
-        {
-            return false;
-        }
-
         mem::copy(buffer, b + left, right);
         mem::move(b + right, b, left);
         mem::copy(b, buffer, right);
     }
+}
 
-    return true;
+// Reverses bytes, 8 at a time from both ends
+inline void reverse_bytes(unsigned char* ptr, size_t num) noexcept
+{
+    unsigned char* last = ptr + num;
+
+    for (; last - ptr >= 16; ptr += 8)
+    {
+        last -= 8;
+
+        uint64_t a;
+        uint64_t b;
+        mem::copy(&a, ptr, 8);
+        mem::copy(&b, last, 8);
+        a = bit::byteswap(a);
+        b = bit::byteswap(b);
+        mem::copy(ptr, &b, 8);
+        mem::copy(last, &a, 8);
+    }
+
+    while (last - ptr >= 2)
+    {
+        --last;
+        const unsigned char a = *ptr;
+        *ptr = *last;
+        *last = a;
+        ++ptr;
+    }
 }
 
 } // namespace detail
@@ -93,7 +146,7 @@ constexpr T* swap(T* a, T* b, size_t count) noexcept
         if constexpr (traits::memmove_swap_is_safe<T*>::value)
         {
             // trivial to swap: exchange raw bytes through a small stack buffer
-            detail::swap_bytes(a, b, count * sizeof(T));
+            detail::swap_bytes<detail::swap_unit<sizeof(T)>>(a, b, count * sizeof(T));
             return a + count;
         }
     }
@@ -133,6 +186,15 @@ constexpr IT1 swap(IT1 first1, IT1 last1, IT2 first2)
 template <typename T>
 constexpr void reverse(T* ptr, size_t num)
 {
+    if (!VX_IS_CONSTANT_EVALUATED())
+    {
+        if constexpr (sizeof(T) == 1 && traits::memmove_swap_is_safe<T*>::value)
+        {
+            detail::reverse_bytes(reinterpret_cast<unsigned char*>(ptr), num);
+            return;
+        }
+    }
+
     // num / 2 swaps; the loop is empty for num < 2
     for (size_t i = 0, half = num / 2; i < half; ++i)
     {
@@ -140,12 +202,17 @@ constexpr void reverse(T* ptr, size_t num)
     }
 }
 
-// Bidirectional iterators are enough. Contiguous ranges forward to the
-// pointer form, so the SIMD dispatch lives in one place.
+// Bidirectional iterators are enough.
 template <typename IT, VX_REQUIRES(traits::is_iterator<IT>::value)>
 constexpr void reverse(IT first, IT last)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
+
+    if constexpr (traits::is_contiguous_iterator<IT>::value)
+    {
+        range::reverse(mem::to_address(first), static_cast<size_t>(vx::distance(first, last)));
+        return;
+    }
 
     // only !=, ++ and -- are required
     while (first != last)
@@ -188,13 +255,8 @@ constexpr T* rotate(T* ptr, size_t num, size_t mid)
     {
         if constexpr (traits::memmove_swap_is_safe<T*>::value)
         {
-            // Park the SHORTER side in a stack buffer, memmove the longer
-            // side over, then drop the buffer in: about n element moves
-            // instead of the ~1.5n swaps of three reverses.
-            if (detail::rotate_bytes(ptr, left * sizeof(T), right * sizeof(T)))
-            {
-                return ptr + right;
-            }
+            detail::rotate_bytes(ptr, left * sizeof(T), right * sizeof(T));
+            return ptr + right;
         }
     }
 
@@ -303,14 +365,18 @@ constexpr IT1 reverse_copy(IT1 dst, IT2 first, IT2 last)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
 
-    while (first != last)
+    const auto begin = vx::unwrap(first);
+    auto it = vx::unwrap(last);
+    auto out = vx::unwrap(dst);
+
+    while (begin != it)
     {
-        --last;
-        *dst = *last;
-        ++dst;
+        --it;
+        *out = *it;
+        ++out;
     }
 
-    return dst;
+    return vx::rewrap(dst, out);
 }
 
 // Writes the rotation of [src, src + num) to dst, so that src[mid] lands at

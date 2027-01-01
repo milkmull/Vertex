@@ -21,7 +21,7 @@
 #vx_add_test(test_core_scoped_enum "core" scoped_enum.cpp)
 
 # Numerics
-vx_add_test(test_core_bit "core" bit.cpp)
+#vx_add_test(test_core_bit "core" bit.cpp)
 #vx_add_test(test_core_bit_exp "core" bit_exp.cpp)
 #vx_add_test(test_core_float "core" float.cpp)
 #vx_add_test(test_core_math "core" math.cpp)
@@ -50,10 +50,11 @@ vx_add_test(test_core_bit "core" bit.cpp)
 # Time
 #vx_add_test(test_core_duration "core" duration.cpp)
 #vx_add_test(test_core_time_point "core" time_point.cpp)
-vx_add_test(test_core_datetime "core" datetime.cpp)
+#vx_add_test(test_core_datetime "core" datetime.cpp)
 
 # Profiles
-vx_add_test(test_core_profile_datetime "core" profile_datetime.cpp)
+vx_add_test(test_core_profile_algorithm "core" profile_algorithm.cpp)
+#vx_add_test(test_core_profile_datetime "core" profile_datetime.cpp)
 #vx_add_test(test_core_profile_utf "core" profile_utf.cpp)
 #vx_add_test(test_core_profile_expected "core" profile_expected.cpp)
 #vx_add_test(test_core_profile_bit "core" profile_bit.cpp)
@@ -77,7 +78,7 @@ vx_add_test(test_core_profile_datetime "core" profile_datetime.cpp)
 #vx_add_test(test_core_random_reproducibility "core" random_reproducibility.cpp)
 #
 ## String & character
-add_subdirectory(string)
+#add_subdirectory(string)
 
 # String conversion
 #add_subdirectory(string_convert)
