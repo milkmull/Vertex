@@ -209,6 +209,28 @@ static void test_capacity()
     VX_CHECK(is(s, ""));
     VX_CHECK(s.shrink_to_fit());
     VX_CHECK(s.capacity() == 0);
+
+    // new characters are unspecified, so write them before looking
+    VX_CHECK(s.resize_for_overwrite(0)); // on the shared empty buffer
+    VX_CHECK(is(s, "") && s.capacity() == 0);
+    VX_CHECK(s.resize_for_overwrite(2)); // from nothing
+    VX_CHECK(s.size() == 2 && s.capacity() == 2 && s.data()[2] == C(0));
+    s[0] = C('a');
+    s[1] = C('b');
+    VX_CHECK(is(s, "ab"));
+    VX_CHECK(s.resize_for_overwrite(200)); // keeps what was there
+    VX_CHECK(s.size() == 200 && s.data()[200] == C(0));
+    VX_CHECK(s[0] == C('a') && s[1] == C('b'));
+    VX_CHECK(s.resize_for_overwrite(1)); // smaller
+    VX_CHECK(is(s, "a") && s.capacity() == 200);
+    VX_CHECK(s.resize_for_overwrite(3)); // within the capacity
+    s[1] = C('x');
+    s[2] = C('y');
+    VX_CHECK(is(s, "axy") && s.capacity() == 200);
+    VX_CHECK(s.resize_for_overwrite(0));
+    VX_CHECK(is(s, ""));
+    VX_CHECK(!s.resize_for_overwrite(s.max_size() + 1));
+    VX_CHECK(is(s, ""));
 }
 
 VX_TEST_CASE(string_capacity)
@@ -553,6 +575,7 @@ VX_TEST_CASE(string_allocation_failure)
     VX_CHECK(!s.replace(size_t(1), size_t(1), long_text));
     VX_CHECK(!s.reserve(100));
     VX_CHECK(!s.resize(100));
+    VX_CHECK(!s.resize_for_overwrite(100));
     VX_CHECK(is(s, "hello"));
 }
 

@@ -3,6 +3,9 @@
 //     loop  decode and encode one character after the other, with no limit on the output
 //     vx    vx::str
 //
+// "result" is string_cast to a std string and to a vx string. The vx string doesn't fill
+// the new characters first. "cast" makes std strings.
+//
 // The texts have the mix of lengths that real text has. They are long because the branch
 // predictor learns short ones by heart. "short" is the opposite: many strings of 12
 // characters, where the cost of getting started matters.
@@ -14,6 +17,7 @@
 #include <vector>
 
 #include "vertex/config/attributes.hpp"
+#include "vertex/core/string/string.hpp"
 #include "vertex/core/string/string_cast.hpp"
 #include "vertex/core/string/transcode.hpp"
 #include "vertex_test/profiler.hpp"
@@ -146,6 +150,15 @@ VX_NO_INLINE std::basic_string<To> vx_cast(const std::basic_string<From>& s)
     return vx::str::string_cast<std::basic_string<To>>(s).value();
 }
 
+template <typename To>
+using vx_string = vx::str::basic_string<To, vx::mem::default_allocator<To>>;
+
+template <typename To, typename From>
+VX_NO_INLINE vx_string<To> vx_string_cast(const std::basic_string<From>& s)
+{
+    return vx::str::string_cast<vx_string<To>>(s).value();
+}
+
 //=============================================================================
 
 template <typename From, typename To>
@@ -158,7 +171,9 @@ bool profile(vx::test::profiler& prof, const std::string& pair, const text& t)
 
     for (const auto& s : in)
     {
-        if (loop_cast<To>(s) != vx_cast<To>(s) || loop_size<To>(s.data(), s.data() + s.size()) != vx_size<To>(s.data(), s.size()))
+        const std::basic_string<To> expected = loop_cast<To>(s);
+        const vx_string<To> result = vx_string_cast<To>(s);
+        if (expected != vx_cast<To>(s) || expected.compare(0, expected.npos, result.data(), result.size()) != 0 || loop_size<To>(s.data(), s.data() + s.size()) != vx_size<To>(s.data(), s.size()))
         {
             std::cerr << "loop and vx disagree on: " << name << '\n';
             return false;
@@ -201,6 +216,12 @@ bool profile(vx::test::profiler& prof, const std::string& pair, const text& t)
                     { return loop_cast<To>(s).size(); }),
         "vx", all([](const string& s)
                   { return vx_cast<To>(s).size(); }));
+
+    prof.compare(name + ", result", n,
+        "std", all([](const string& s)
+                   { return vx_cast<To>(s).size(); }),
+        "vx", all([](const string& s)
+                  { return vx_string_cast<To>(s).size(); }));
 
     return true;
 }

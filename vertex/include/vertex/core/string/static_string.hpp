@@ -589,6 +589,15 @@ public:
         return success{};
     }
 
+    // Like resize, but leaves new characters unspecified instead of filling them. For
+    // when all of them are written next.
+    success resize_for_overwrite(size_type new_size) noexcept
+    {
+        VX_RET_ERR_IF(new_size > N, err::size_error);
+        resize_assume_capacity(new_size);
+        return success{};
+    }
+
     // requires: new_size <= capacity(). Characters past the old size are
     // whatever is in the buffer, for the caller to fill in.
     void resize_assume_capacity(size_type new_size) noexcept

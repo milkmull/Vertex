@@ -95,7 +95,7 @@ error replace_into(const text_view<O> s, const text_view<O> from, const text_vie
     error e = checked_size(s.size() - (from.empty() ? 0 : matches * from.size()), matches, to.size(), total);
     if (e == err::none)
     {
-        e = try_resize(out, total);
+        e = try_resize_for_overwrite(out, total);
     }
     if (e != err::none)
     {

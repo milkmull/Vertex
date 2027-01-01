@@ -1981,6 +1981,42 @@ public:
         return append_n<ratio_growth_policy<1, 1>, construct_method::from_char_count>(count, c);
     }
 
+    // Like resize, but leaves new characters unspecified instead of filling them. For
+    // when all of them are written next.
+    success resize_for_overwrite(size_type new_size)
+    {
+        auto& d = m_data();
+
+        if (new_size == d.size) // also keeps the shared empty buffer from being written
+        {
+            return success{};
+        }
+
+        if (new_size > d.capacity)
+        {
+            VX_RET_ERR_IF(new_size > max_size(), err::size_error);
+
+            const auto ok = reallocate_buffer(new_size);
+            if (!ok)
+            {
+                return ok;
+            }
+        }
+
+        if (new_size > d.size)
+        {
+            range::construct(d.ptr + d.size + 1, new_size - d.size);
+        }
+        else
+        {
+            range::destroy(d.ptr + new_size + 1, d.size - new_size);
+        }
+
+        d.ptr[new_size] = T();
+        d.size = new_size;
+        return success{};
+    }
+
     //=========================================================================
     // push back
     //=========================================================================

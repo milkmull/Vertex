@@ -90,7 +90,7 @@ template <typename S, VX_REQUIRES(traits::is_mutable_string_like<S>::value)>
 to_string_result to_hex_string(const void* data, const size_t size, S& out) noexcept
 {
     using C = typename S::value_type;
-    if (str::try_resize(out, 2 * size) != err::none)
+    if (str::try_resize_for_overwrite(out, 2 * size) != err::none)
     {
         return { 0, to_string_error::allocation_failed };
     }
@@ -1050,7 +1050,7 @@ to_string_result to_string(I value, S& out) noexcept
     const uint64_t magnitude = detail::split_sign(value, false, sign);
     const size_t count = static_cast<size_t>(sign != 0) + detail::digit_count10(magnitude);
 
-    if (str::try_resize(out, count) != err::none)
+    if (str::try_resize_for_overwrite(out, count) != err::none)
     {
         return { 0, to_string_error::allocation_failed };
     }

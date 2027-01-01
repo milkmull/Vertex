@@ -128,7 +128,7 @@ expected<To, error> string_cast_to(const from_char_t* src, size_type size, typen
 
     To result{};
     const size_type needed = transcode_size<to_char_t>(src, size);
-    const error e = try_resize(result, needed);
+    const error e = try_resize_for_overwrite(result, needed);
     if (e != err::none)
     {
         return make_unexpected(error(e));

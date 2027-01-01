@@ -27,7 +27,7 @@ S1 operator+(const S1& lhs, const S2& rhs) noexcept
     VX_VERIFY(b <= npos - a);
 
     S1 result(lhs);
-    const error e = try_resize(result, a + b);
+    const error e = try_resize_for_overwrite(result, a + b);
     const bool resized = (e == err::none);
     VX_VERIFY(resized);
 
