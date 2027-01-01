@@ -1,12 +1,11 @@
 #pragma once
 
-#include "vertex/config/intrinsics.hpp"
 #include "vertex/config/type_sizes.hpp"
 #include "vertex/cpu/atomic/_config/platform.hpp"
 
 // Based on: https://github.com/boostorg/atomic/blob/develop/include/boost/atomic/detail/caps_gcc_atomic.hpp
 
-// char is always 1 byte (CHAR_BIT == 8 is enforced by type_size.hpp)
+// char is always 1 byte (CHAR_BIT == 8 is enforced by type_sizes.hpp)
 #define VX_DETAIL_CPU_ATOMIC_GCC_ATOMIC_LOCK_FREE_1 __GCC_ATOMIC_CHAR_LOCK_FREE
 
 #if VX_SIZEOF_SHORT == 2

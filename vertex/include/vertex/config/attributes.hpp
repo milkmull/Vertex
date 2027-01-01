@@ -32,10 +32,9 @@
 #if defined(__GNUC__) || defined(__clang__)
     #define VX_LIKELY(expr)   (__builtin_expect(!!(expr), 1))
     #define VX_UNLIKELY(expr) (__builtin_expect(!!(expr), 0))
-#elif VX_CPP_STANDARD >= 20
-    #define VX_LIKELY(expr)   (expr) [[likely]]
-    #define VX_UNLIKELY(expr) (expr) [[unlikely]]
 #else
+    // [[likely]] can't be used here: it applies to a statement, and these
+    // macros wrap the condition inside the parentheses of an if.
     #define VX_LIKELY(expr)   (expr)
     #define VX_UNLIKELY(expr) (expr)
 #endif
@@ -147,6 +146,16 @@
     #define VX_MAYBE_UNUSED
 #endif
 
+// Marks a parameter that the return value may refer to, so the compiler can
+// warn about dangling results. Goes after the parameter name.
+#if VX_HAS_CPP_ATTRIBUTE(clang::lifetimebound)
+    #define VX_LIFETIMEBOUND [[clang::lifetimebound]]
+#elif VX_HAS_CPP_ATTRIBUTE(msvc::lifetimebound)
+    #define VX_LIFETIMEBOUND [[msvc::lifetimebound]]
+#else
+    #define VX_LIFETIMEBOUND
+#endif
+
 //=========================================================================
 // Language Utilities
 //=========================================================================
@@ -188,6 +197,27 @@
     #define VX_MAY_ALIAS
 #endif
 
+// Lets an empty member share its address with another member. MSVC ignores the
+// standard attribute, so it needs its own.
+#if VX_HAS_CPP_ATTRIBUTE(msvc::no_unique_address)
+    #define VX_NO_UNIQUE_ADDRESS [[msvc::no_unique_address]]
+#elif defined(__clang__) && !defined(_MSC_VER) && VX_HAS_GNU_ATTRIBUTE(no_unique_address)
+    // The standard spelling warns before C++20
+    #define VX_NO_UNIQUE_ADDRESS __attribute__((no_unique_address))
+#elif !defined(_MSC_VER) && VX_HAS_CPP_ATTRIBUTE(no_unique_address)
+    #define VX_NO_UNIQUE_ADDRESS [[no_unique_address]]
+#else
+    #define VX_NO_UNIQUE_ADDRESS
+#endif
+
+// MSVC only applies the empty base optimization to the first empty base unless
+// the class is marked: class VX_EMPTY_BASES derived : a, b
+#if defined(_MSC_VER)
+    #define VX_EMPTY_BASES __declspec(empty_bases)
+#else
+    #define VX_EMPTY_BASES
+#endif
+
 //=========================================================================
 // Assume
 //=========================================================================
@@ -206,6 +236,24 @@
 #endif
 
 //=========================================================================
+// Debug Break
+//=========================================================================
+
+// Stops in the debugger. Without one, the process normally crashes. To end the
+// process on purpose, use vx::err::fail_fast.
+#if defined(_MSC_VER)
+    #define VX_DEBUG_BREAK() __debugbreak()
+#elif VX_HAS_BUILTIN(__builtin_debugtrap)
+    #define VX_DEBUG_BREAK() __builtin_debugtrap()
+#elif defined(__GNUC__) && (defined(__i386__) || defined(__x86_64__))
+    #define VX_DEBUG_BREAK() __asm__ volatile("int3")
+#elif defined(__GNUC__)
+    #define VX_DEBUG_BREAK() __builtin_trap()
+#else
+    #define VX_DEBUG_BREAK() (*static_cast<volatile int*>(nullptr) = 0)
+#endif
+
+//=========================================================================
 // Unreachable
 //=========================================================================
 
@@ -214,5 +262,5 @@
 #elif defined(_MSC_VER)
     #define VX_UNREACHABLE() __assume(0)
 #else
-    #define VX_UNREACHABLE() VX_GENERATE_TRAP()
+    #define VX_UNREACHABLE() static_cast<void>(0)
 #endif

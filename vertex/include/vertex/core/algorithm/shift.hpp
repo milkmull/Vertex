@@ -1,9 +1,9 @@
 #pragma once
 
-#include "vertex/config/cxx_features.hpp"
 #include "vertex/core/algorithm/_common/trivial_copy.hpp"
 #include "vertex/core/memory.hpp"
 #include "vertex/core/memory/object_lifetime.hpp"
+#include "vertex/core/traits/is_constant_evaluated.hpp"
 #include "vertex/core/types.hpp"
 #include "vertex/core/utility.hpp"
 
@@ -16,7 +16,7 @@ namespace range {
 template <typename T>
 constexpr T* shift_forward(T* first, T* last, size_t count) noexcept
 {
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         if constexpr (traits::memmove_move_assign_is_safe<T*>::value)
         {
@@ -70,7 +70,7 @@ T* shift_forward_uninitialized(T* first, T* last, size_t count) noexcept
 template <typename T>
 constexpr T* shift_backward(T* first, T* last, size_t count) noexcept
 {
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         if constexpr (traits::memmove_move_assign_is_safe<T*>::value)
         {

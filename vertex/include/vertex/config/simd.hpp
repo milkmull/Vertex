@@ -82,6 +82,17 @@
 #define VX_SIMD_X86_AMD_FMA4_VERSION  VX_VERSION_NUMBER(5, 1, 0)
 #define VX_SIMD_X86_AMD_XOP_VERSION   VX_VERSION_NUMBER(5, 1, 1)
 
+// VX_SIMD_X86_HAVE_FMA: 1 if FMA3 instructions can be used, else 0.
+//
+// Use this instead of comparing with VX_SIMD_X86_FMA_VERSION. AVX2 has a higher
+// version than FMA but doesn't imply it (-mavx2 without -mfma). MSVC has no FMA
+// macro, and its /arch:AVX2 includes FMA.
+#if defined(__FMA__) || (defined(_MSC_VER) && !defined(__clang__) && defined(__AVX2__) && !defined(_M_ARM64EC))
+    #define VX_SIMD_X86_HAVE_FMA 1
+#else
+    #define VX_SIMD_X86_HAVE_FMA 0
+#endif
+
 // WebAssembly (including Emscripten's SSE emulation) is not x86.
 #if !defined(__wasm__) && !defined(__wasm32__) && !defined(__wasm64__)
 

@@ -1,7 +1,6 @@
 #pragma once
 
 #include "vertex/config/warnings.hpp"
-#include "vertex/config/cxx_features.hpp"
 #include "vertex/core/bit.hpp"
 #include "vertex/core/error/assert.hpp"
 #include "vertex/core/error/error_code.hpp"
@@ -11,6 +10,7 @@
 #include "vertex/core/memory.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/traits/conditional.hpp"
+#include "vertex/core/traits/is_constant_evaluated.hpp"
 #include "vertex/core/traits/is_same.hpp"
 #include "vertex/core/traits/is_unsigned.hpp"
 
@@ -368,7 +368,7 @@ public:
 
     constexpr void set() noexcept
     {
-        if (VX_IS_CONSTANT_EVALUATED())
+        if (traits::is_constant_evaluated())
         {
             for (size_t i = 0; i <= uword_count; ++i)
             {
@@ -411,7 +411,7 @@ public:
 
     constexpr void reset() noexcept
     {
-        if (VX_IS_CONSTANT_EVALUATED())
+        if (traits::is_constant_evaluated())
         {
             for (size_t i = 0; i <= uword_count; ++i)
             {
@@ -577,7 +577,7 @@ public:
     constexpr bool operator==(const bitset& rhs) const noexcept
     {
         // memcmp is faster than the loop for more than one word on MSVC
-        if (uword_count != 0 && !VX_IS_CONSTANT_EVALUATED())
+        if (uword_count != 0 && !traits::is_constant_evaluated())
         {
             return mem::compare(m_array, rhs.m_array, sizeof(m_array)) == 0;
         }

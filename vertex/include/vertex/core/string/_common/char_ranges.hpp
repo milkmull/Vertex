@@ -2,6 +2,7 @@
 
 #include "vertex/core/memory.hpp"
 #include "vertex/core/string/cstring.hpp"
+#include "vertex/core/traits/is_constant_evaluated.hpp"
 
 // Ranged copy, move and fill used by the string types. Unlike the functions in
 // cstring.hpp these accept a count of zero with null pointers, treat nulls as
@@ -15,7 +16,7 @@ namespace detail {
 template <typename C>
 constexpr C* copy_chars(C* dst, const C* src, const size_type count) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         str::copy_n(dst, src, count);
     }
@@ -30,7 +31,7 @@ constexpr C* copy_chars(C* dst, const C* src, const size_type count) noexcept
 template <typename C>
 constexpr C* move_chars(C* dst, const C* src, const size_type count) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         bool backward = false;
         for (size_type i = 1; i < count; ++i)

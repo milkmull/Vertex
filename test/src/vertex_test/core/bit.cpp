@@ -4,7 +4,7 @@
 #include "vertex_test/test.hpp"
 
 //=============================================================================
-// Compile-time checks (generic ops via VX_IS_CONSTANT_EVALUATED)
+// Compile-time checks (generic ops via traits::is_constant_evaluated)
 //=============================================================================
 
 static_assert(vx::bit::byteswap(static_cast<uint8_t>(0x12)) == 0x12, "byteswap 8");

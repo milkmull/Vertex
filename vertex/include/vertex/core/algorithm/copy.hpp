@@ -1,12 +1,12 @@
 #pragma once
 
-#include "vertex/config/cxx_features.hpp"
 #include "vertex/core/algorithm/_common/trivial_copy.hpp"
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/memory.hpp"
 #include "vertex/core/memory/object_lifetime.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/memory/to_address.hpp"
+#include "vertex/core/traits/is_constant_evaluated.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/traits/value_type.hpp"
 #include "vertex/core/types.hpp"
@@ -21,7 +21,7 @@ namespace range {
 template <typename T, typename U>
 constexpr T* copy(T* dst, const U* src, size_t count)
 {
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         if constexpr ((traits::memmove_copy_assign_is_safe<const U*, T*>::value))
         {
@@ -43,7 +43,7 @@ constexpr IT1 copy(IT1 dst, IT2 first, IT2 last)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
 
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         using T = typename traits::value_type<IT1>::type;
 
@@ -67,7 +67,7 @@ constexpr IT1 copy(IT1 dst, IT2 first, IT2 last)
 template <typename IT1, typename IT2, VX_REQUIRES((traits::is_iterator<IT1>::value && traits::is_iterator<IT2>::value))>
 constexpr IT1 copy_n(IT1 dst, IT2 first, size_t count)
 {
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         if constexpr ((traits::memmove_copy_assign_is_safe<IT2, IT1>::value))
         {
@@ -150,7 +150,7 @@ IT1 copy_uninitialized_n(IT1 dst, IT2 first, size_t count)
 template <typename T, typename U>
 constexpr T* move(T* dst, U* src, size_t count)
 {
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         if constexpr ((traits::memmove_move_assign_is_safe<U*, T*>::value))
         {
@@ -172,7 +172,7 @@ constexpr IT1 move(IT1 dst, IT2 first, IT2 last)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
 
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         using T = typename traits::value_type<IT1>::type;
 
@@ -195,7 +195,7 @@ constexpr IT1 move(IT1 dst, IT2 first, IT2 last)
 template <typename IT1, typename IT2, VX_REQUIRES((traits::is_iterator<IT1>::value && traits::is_iterator<IT2>::value))>
 constexpr IT1 move_n(IT1 dst, IT2 first, size_t count)
 {
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         if constexpr ((traits::memmove_move_assign_is_safe<IT2, IT1>::value))
         {
@@ -283,7 +283,7 @@ IT1 copy_or_move_uninitialized(IT1 dst, IT2 first, IT2 last)
 template <typename T, typename U>
 constexpr T* copy_backward(T* dst_last, const U* src, size_t count)
 {
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         if constexpr ((traits::memmove_copy_assign_is_safe<const U*, T*>::value))
         {
@@ -308,7 +308,7 @@ constexpr IT1 copy_backward(IT1 dst_last, IT2 first, IT2 last)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
 
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         if constexpr ((traits::memmove_copy_assign_is_safe<IT2, IT1>::value))
         {
@@ -331,7 +331,7 @@ constexpr IT1 copy_backward(IT1 dst_last, IT2 first, IT2 last)
 template <typename T, typename U>
 constexpr T* move_backward(T* dst_last, U* src, size_t count)
 {
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         if constexpr ((traits::memmove_move_assign_is_safe<U*, T*>::value))
         {
@@ -356,7 +356,7 @@ constexpr IT1 move_backward(IT1 dst_last, IT2 first, IT2 last)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
 
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         if constexpr ((traits::memmove_move_assign_is_safe<IT2, IT1>::value))
         {

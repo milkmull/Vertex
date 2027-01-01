@@ -140,4 +140,14 @@
         #define VX_DETAIL_TRAITS_HAS_INTEGER_PACK
     #endif
 
+//=============================================================================
+// Constant evaluation
+//=============================================================================
+
+    #if VX_HAS_BUILTIN(__builtin_is_constant_evaluated) || \
+        (defined(VX_COMPILER_GNUC) && (__GNUC__ >= 9)) || \
+        (defined(VX_COMPILER_MSVC) && (_MSC_VER >= 1925))
+        #define VX_DETAIL_TRAITS_IS_CONSTANT_EVALUATED() __builtin_is_constant_evaluated()
+    #endif
+
 #endif // !defined(VX_TRAITS_DISABLE_INTRINSICS)

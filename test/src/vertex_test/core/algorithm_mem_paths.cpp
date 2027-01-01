@@ -11,6 +11,7 @@
 #include "vertex/core/algorithm.hpp"
 #include "vertex/core/container/vector.hpp"
 #include "vertex/core/memory/default_allocator.hpp"
+#include "vertex/core/traits/is_constant_evaluated.hpp"
 
 namespace rng = vx::range;
 

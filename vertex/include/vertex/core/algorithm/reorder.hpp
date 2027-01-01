@@ -1,6 +1,5 @@
 #pragma once
 
-#include "vertex/config/cxx_features.hpp"
 #include "vertex/core/algorithm/_common/trivial_copy.hpp"
 #include "vertex/core/algorithm/copy.hpp"
 #include "vertex/core/error/assert.hpp"
@@ -8,6 +7,7 @@
 #include "vertex/core/memory/reorder.hpp"
 #include "vertex/core/memory/to_address.hpp"
 #include "vertex/core/requires.hpp"
+#include "vertex/core/traits/is_constant_evaluated.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/types.hpp"
 #include "vertex/core/utility.hpp"
@@ -20,7 +20,7 @@ constexpr T* swap(T* a, T* b, size_t count) noexcept
 {
     VX_ASSERT(a + count <= b || b + count <= a);
 
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         if constexpr (traits::memmove_swap_is_safe<T*>::value)
         {
@@ -43,7 +43,7 @@ constexpr IT1 swap(IT1 first1, IT1 last1, IT2 first2)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first1, last1);
 
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         if constexpr ((traits::memmove_swap_is_safe<IT1, IT2>::value))
         {
@@ -64,7 +64,7 @@ constexpr IT1 swap(IT1 first1, IT1 last1, IT2 first2)
 template <typename T>
 constexpr void reverse(T* ptr, size_t num)
 {
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         if constexpr (sizeof(T) == 1 && traits::memmove_swap_is_safe<T*>::value)
         {
@@ -129,7 +129,7 @@ constexpr T* rotate(T* ptr, size_t num, size_t mid)
     const size_t left = mid;
     const size_t right = num - mid;
 
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         if constexpr (traits::memmove_swap_is_safe<T*>::value)
         {
@@ -162,7 +162,7 @@ constexpr IT rotate(IT first, IT middle, IT last)
         return first;
     }
 
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         if constexpr (traits::memmove_swap_is_safe<IT>::value)
         {

@@ -5,6 +5,9 @@
 
 // Based on: https://github.com/boostorg/predef/tree/develop/include/boost/predef/platform
 
+// Define VX_PLATFORM_DISABLE_DETECTION to skip this file and supply the
+// VX_PLATFORM_* tags yourself.
+
 #if !defined(VX_PLATFORM_DISABLE_DETECTION)
 
 //=============================================================================
@@ -17,6 +20,17 @@
         #define VX_DETAIL_PLATFORM_DETECTED
 
     #endif // android
+
+//=============================================================================
+// emscripten
+//=============================================================================
+
+    #if defined(__EMSCRIPTEN__)
+
+        #define VX_PLATFORM_EMSCRIPTEN VX_VERSION_NUMBER_AVAILABLE
+        #define VX_DETAIL_PLATFORM_DETECTED
+
+    #endif // emscripten
 
 //=============================================================================
 // ios, tvos, watchos, visionos (simulator vs. device)
@@ -199,6 +213,24 @@
 
         #endif // store
 
+    // Games (Microsoft GDK, on PC and Xbox)
+
+        #if defined(VX_DETAIL_WINAPI_FAMILY_SUPPORT) && defined(WINAPI_FAMILY_GAMES) && (WINAPI_FAMILY == WINAPI_FAMILY_GAMES)
+
+            #define VX_PLATFORM_WINDOWS_GAMES VX_VERSION_NUMBER_AVAILABLE
+            #define VX_DETAIL_PLATFORM_DETECTED
+
+        #endif // games
+
+    // Xbox. The GDK defines _GAMING_XBOX for every Xbox target.
+
+        #if defined(_GAMING_XBOX)
+
+            #define VX_PLATFORM_XBOX VX_VERSION_NUMBER_AVAILABLE
+            #define VX_DETAIL_PLATFORM_DETECTED
+
+        #endif // xbox
+
     // Runtime (phone or store)
 
         #if defined(VX_PLATFORM_WINDOWS_PHONE) || defined(VX_PLATFORM_WINDOWS_STORE)
@@ -214,15 +246,15 @@
 
     #endif // windows
 
-#endif // !VX_PLATFORM_DISABLE_DETECTION
-
 //=============================================================================
 // unknown
 //=============================================================================
 
-#if !defined(VX_DETAIL_PLATFORM_DETECTED)
-    #define VX_PLATFORM_UNKNOWN VX_VERSION_NUMBER_AVAILABLE
-#endif
+    #if !defined(VX_DETAIL_PLATFORM_DETECTED)
+        #define VX_PLATFORM_UNKNOWN VX_VERSION_NUMBER_AVAILABLE
+    #endif
+
+#endif // !VX_PLATFORM_DISABLE_DETECTION
 
 //=============================================================================
 // cleanup

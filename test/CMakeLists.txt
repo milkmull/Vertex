@@ -29,6 +29,7 @@ endfunction()
 # Modules
 #--------------------------------------------------------------------
 
+add_subdirectory(src/vertex_test/config)
 add_subdirectory(src/vertex_test/core)
 #add_subdirectory(src/vertex_test/std)
 #add_subdirectory(src/vertex_test/util)

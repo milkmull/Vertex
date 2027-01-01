@@ -1,6 +1,5 @@
 #pragma once
 
-#include "vertex/config/cxx_features.hpp"
 #include "vertex/core/algorithm/_common/copy_if_scalar.hpp"
 #include "vertex/core/algorithm/_common/memset_fill.hpp"
 #include "vertex/core/iterator.hpp"
@@ -10,6 +9,7 @@
 #include "vertex/core/requires.hpp"
 #include "vertex/core/traits/bool_constant.hpp"
 #include "vertex/core/traits/integral_constant.hpp"
+#include "vertex/core/traits/is_constant_evaluated.hpp"
 #include "vertex/core/traits/is_enum.hpp"
 #include "vertex/core/traits/is_floating_point.hpp"
 #include "vertex/core/traits/is_integral.hpp"
@@ -82,7 +82,7 @@ constexpr int fill_byte(const U& value) noexcept
 template <typename T, typename U>
 constexpr T* fill(T* ptr, size_t count, const U& value)
 {
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         if constexpr ((traits::is_fill_memset_safe<T*, U>::value))
         {
@@ -115,7 +115,7 @@ constexpr IT fill(IT first, IT last, const U& value)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
 
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         if constexpr ((traits::is_fill_memset_safe<IT, U>::value || traits::is_fill_zero_memset_safe<IT, U>::value))
         {
@@ -136,7 +136,7 @@ constexpr IT fill(IT first, IT last, const U& value)
 template <typename IT, typename U, VX_REQUIRES(traits::is_iterator<IT>::value)>
 constexpr IT fill_n(IT dst, size_t count, const U& value)
 {
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         if constexpr ((traits::is_fill_memset_safe<IT, U>::value || traits::is_fill_zero_memset_safe<IT, U>::value))
         {

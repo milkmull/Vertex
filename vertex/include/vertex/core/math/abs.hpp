@@ -4,6 +4,7 @@
 #include "vertex/core/math/_common/math_ops.hpp"
 #include "vertex/core/math/traits.hpp"
 #include "vertex/core/requires.hpp"
+#include "vertex/core/traits/is_constant_evaluated.hpp"
 
 namespace vx {
 namespace math {
@@ -24,7 +25,7 @@ VX_DETAIL_BIT_CAST_CONSTEXPR F abs_constexpr(F x) noexcept
 
 VX_DETAIL_BIT_CAST_CONSTEXPR float abs(float x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return detail::abs_constexpr<float>(x);
     }
@@ -34,7 +35,7 @@ VX_DETAIL_BIT_CAST_CONSTEXPR float abs(float x) noexcept
 
 VX_DETAIL_BIT_CAST_CONSTEXPR double abs(double x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return detail::abs_constexpr<double>(x);
     }

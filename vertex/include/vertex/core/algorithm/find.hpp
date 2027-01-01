@@ -1,6 +1,5 @@
 #pragma once
 
-#include "vertex/config/cxx_features.hpp"
 #include "vertex/core/algorithm/_common/memcmp_equal.hpp"
 #include "vertex/core/algorithm/_common/plain_enum.hpp"
 #include "vertex/core/algorithm/compare.hpp"
@@ -8,6 +7,7 @@
 #include "vertex/core/memory.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/traits/bool_constant.hpp"
+#include "vertex/core/traits/is_constant_evaluated.hpp"
 #include "vertex/core/traits/is_integral.hpp"
 #include "vertex/core/traits/is_same.hpp"
 #include "vertex/core/traits/is_volatile.hpp"
@@ -47,7 +47,7 @@ struct is_default_equality : traits::bool_constant<traits::memcmp_equal_is_safe<
 template <typename T, typename U>
 constexpr T* find(T* ptr, size_t count, const U& value)
 {
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         if constexpr ((detail::can_find_memchr<T, U>::value))
         {
@@ -85,7 +85,7 @@ constexpr IT find(IT first, IT last, const U& value)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
 
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         if constexpr (traits::is_contiguous_iterator<IT>::value)
         {
@@ -198,7 +198,7 @@ constexpr size_t count(IT first, IT last, const U& value)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
 
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         if constexpr (traits::is_contiguous_iterator<IT>::value)
         {

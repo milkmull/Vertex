@@ -1,11 +1,6 @@
 #pragma once
 
-#include "vertex/config/cxx_features.hpp"
 #include "vertex/core/traits/bool_constant.hpp"
-
-#if VX_HAVE_STD_STDFLOAT
-    #include <stdfloat>
-#endif
 
 namespace vx {
 namespace traits {
@@ -41,40 +36,6 @@ struct is_floating_point<double> : public true_type
 template <>
 struct is_floating_point<long double> : public true_type
 {};
-
-#if defined(VX_HAVE_STD_STDFLOAT)
-
-    #if defined(__STDCPP_FLOAT16_T__)
-template <>
-struct is_floating_point<std::float16_t> : public true_type
-{};
-    #endif
-
-    #if defined(__STDCPP_FLOAT32_T__)
-template <>
-struct is_floating_point<std::float32_t> : public true_type
-{};
-    #endif
-
-    #if defined(__STDCPP_FLOAT64_T__)
-template <>
-struct is_floating_point<std::float64_t> : public true_type
-{};
-    #endif
-
-    #if defined(__STDCPP_FLOAT128_T__)
-template <>
-struct is_floating_point<std::float128_t> : public true_type
-{};
-    #endif
-
-    #if defined(__STDCPP_BFLOAT16_T__)
-template <>
-struct is_floating_point<std::bfloat16_t> : public true_type
-{};
-    #endif
-
-#endif
 
 //==============================================================================
 

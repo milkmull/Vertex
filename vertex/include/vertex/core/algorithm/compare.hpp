@@ -1,6 +1,5 @@
 #pragma once
 
-#include "vertex/config/cxx_features.hpp"
 #include "vertex/core/algorithm/_common/memcmp_equal.hpp"
 #include "vertex/core/algorithm/_common/memcmp_lexicographical.hpp"
 #include "vertex/core/algorithm/minmax.hpp"
@@ -9,6 +8,7 @@
 #include "vertex/core/memory.hpp"
 #include "vertex/core/memory/to_address.hpp"
 #include "vertex/core/requires.hpp"
+#include "vertex/core/traits/is_constant_evaluated.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/traits/remove_cv.hpp"
 #include "vertex/core/types.hpp"
@@ -50,7 +50,7 @@ constexpr int compare(const T* a, size_t count_a, const U* b, size_t count_b, Co
 {
     size_t n = vx::min(count_a, count_b);
 
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         if constexpr ((traits::memcmp_lexicographical_is_safe<const T*, const U*, Compare>::value))
         {
@@ -116,7 +116,7 @@ constexpr int compare(IT1 first1, IT1 last1, IT2 first2, IT2 last2, Compare comp
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first1, last1);
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first2, last2);
 
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         if constexpr ((traits::memcmp_lexicographical_is_safe<IT1, IT2, Compare>::value || traits::memcmp_can_skip_equal<IT1, IT2, Compare>::value))
         {
@@ -191,7 +191,7 @@ constexpr bool lexicographical_compare(IT1 first1, IT1 last1, IT2 first2, IT2 la
 template <typename T, typename U>
 constexpr bool equal(const T* a, const U* b, size_t count)
 {
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         if constexpr ((traits::memcmp_equal_is_safe<const T*, const U*>::value))
         {
@@ -213,7 +213,7 @@ constexpr bool equal(const T* a, const U* b, size_t count)
 template <typename T, typename U, typename Pred>
 constexpr bool equal(const T* a, const U* b, size_t count, Pred pred)
 {
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         // equal_to, where comparing as its type is the same as comparing bits
         if constexpr ((traits::memcmp_equal_is_safe<const T*, const U*, Pred>::value))
@@ -245,7 +245,7 @@ constexpr bool equal(IT1 first1, IT1 last1, IT2 first2)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first1, last1);
 
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         if constexpr ((traits::memcmp_equal_is_safe<IT1, IT2>::value))
         {
@@ -271,7 +271,7 @@ constexpr bool equal(IT1 first1, IT1 last1, IT2 first2, Pred pred)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first1, last1);
 
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         if constexpr ((traits::memcmp_equal_is_safe<IT1, IT2, Pred>::value))
         {
@@ -331,7 +331,7 @@ constexpr mismatch_result<const T*, const U*> mismatch(const T* a, const U* b, s
 {
     size_t i = 0;
 
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         if constexpr ((traits::memcmp_equal_is_safe<const T*, const U*>::value))
         {
@@ -356,7 +356,7 @@ constexpr mismatch_result<const T*, const U*> mismatch(const T* a, const U* b, s
 {
     size_t i = 0;
 
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         if constexpr ((traits::memcmp_equal_is_safe<const T*, const U*, Pred>::value))
         {
@@ -380,7 +380,7 @@ constexpr mismatch_result<IT1, IT2> mismatch(IT1 first1, IT1 last1, IT2 first2)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first1, last1);
 
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         if constexpr ((traits::memcmp_equal_is_safe<IT1, IT2>::value))
         {
@@ -408,7 +408,7 @@ constexpr mismatch_result<IT1, IT2> mismatch(IT1 first1, IT1 last1, IT2 first2, 
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first1, last1);
 
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         if constexpr ((traits::memcmp_equal_is_safe<IT1, IT2, Pred>::value))
         {

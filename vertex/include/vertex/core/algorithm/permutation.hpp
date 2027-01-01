@@ -1,11 +1,11 @@
 #pragma once
 
-#include "vertex/config/cxx_features.hpp"
 #include "vertex/core/algorithm/compare.hpp"
 #include "vertex/core/algorithm/find.hpp"
 #include "vertex/core/functional/functional.hpp"
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/requires.hpp"
+#include "vertex/core/traits/is_constant_evaluated.hpp"
 #include "vertex/core/traits/is_integral.hpp"
 #include "vertex/core/traits/is_same.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
@@ -67,7 +67,7 @@ constexpr bool is_permutation(IT1 first1, IT1 last1, IT2 first2)
     using T1 = traits::remove_cv_t<typename traits::value_type<IT1>::type>;
     using T2 = traits::remove_cv_t<typename traits::value_type<IT2>::type>;
 
-    if (!VX_IS_CONSTANT_EVALUATED())
+    if (!traits::is_constant_evaluated())
     {
         // byte-sized integers: O(n) with a 256-entry histogram. Only for the same type,
         // because (signed char)-1 and (unsigned char)255 are not equal.

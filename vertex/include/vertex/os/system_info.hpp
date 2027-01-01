@@ -37,17 +37,17 @@ constexpr const char* get_name() noexcept
 #elif defined(VX_OS_MACOS)
     return "Mac OS";
 #elif defined(VX_OS_BSD_BSDI)
-    return "BSDi BSD/OS"
-#elif defined(VX_OS_DRAGONFLY_BSD)
-    return "DragonFly BSD"
+    return "BSDi BSD/OS";
+#elif defined(VX_OS_BSD_DRAGONFLY)
+    return "DragonFly BSD";
 #elif defined(VX_OS_BSD_FREE)
-    return "Free BSD"
+    return "Free BSD";
 #elif defined(VX_OS_BSD_NET)
-    return "NetBSD"
+    return "NetBSD";
 #elif defined(VX_OS_BSD_OPEN)
-    return "OpenBSD"
+    return "OpenBSD";
 #elif defined(VX_OS_BSD)
-    return "BSD"
+    return "BSD";
 #elif defined(VX_OS_WINDOWS)
     return "Windows";
 #else

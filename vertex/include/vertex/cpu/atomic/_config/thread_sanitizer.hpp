@@ -1,11 +1,11 @@
 #pragma once
 
-#include "vertex/config/feature_detection.hpp"
 #include "vertex/config/macro.hpp"
+#include "vertex/config/sanitizers.hpp"
 
 // Based on: https://github.com/boostorg/atomic/blob/develop/include/boost/atomic/detail/config.hpp
 
-#if defined(__SANITIZE_THREAD__) || VX_HAS_FEATURE(thread_sanitizer)
+#if VX_HAVE_TSAN
     #define VX_DETAIL_CPU_ATOMIC_TSAN 1
 #endif
 

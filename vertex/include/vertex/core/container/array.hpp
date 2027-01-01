@@ -8,6 +8,7 @@
 #include "vertex/core/error/expected.hpp"
 #include "vertex/core/error/return_macros.hpp"
 #include "vertex/core/memory.hpp"
+#include "vertex/core/traits/is_constant_evaluated.hpp"
 #include "vertex/core/utility.hpp"
 
 namespace vx {
@@ -168,7 +169,7 @@ public:
     constexpr void swap(array& other) noexcept
     {
         // std::swap is not constexpr before C++20
-        if (VX_IS_CONSTANT_EVALUATED())
+        if (traits::is_constant_evaluated())
         {
             for (size_type i = 0; i < N; ++i)
             {

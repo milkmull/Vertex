@@ -7,6 +7,7 @@
 #include "vertex/core/string/character.hpp"
 #include "vertex/core/string/cstring.hpp"
 #include "vertex/core/traits/is_character.hpp"
+#include "vertex/core/traits/is_constant_evaluated.hpp"
 #include "vertex/core/traits/string_traits.hpp"
 
 // Ranged comparisons. Nulls are ordinary characters and char is ordered as
@@ -52,7 +53,7 @@ constexpr int compare(const C* a, const size_type a_size, const C* b, const size
     // one byte types order as unsigned bytes, which is exactly a memory compare
     if constexpr (sizeof(C) == 1)
     {
-        if (!VX_IS_CONSTANT_EVALUATED())
+        if (!traits::is_constant_evaluated())
         {
             const int r = mem::compare(a, b, n);
             if (r != 0)

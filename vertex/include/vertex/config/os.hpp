@@ -4,6 +4,9 @@
 
 // Based on: https://github.com/boostorg/predef/tree/develop/include/boost/predef/os
 
+// Define VX_OS_DISABLE_DETECTION to skip this file and supply the VX_OS_* tags
+// yourself, including the family tags (VX_OS_UNIX, VX_OS_APPLE, VX_OS_BSD).
+
 #if !defined(VX_OS_DISABLE_DETECTION)
 
 //=============================================================================
@@ -19,12 +22,17 @@
     #endif // cygwin
 
 //=============================================================================
-// linux (also covers Android, which defines __linux__)
+// linux (also covers Android, which additionally gets VX_OS_ANDROID)
 //=============================================================================
 
     #if !defined(VX_DETAIL_OS_DETECTED) && (defined(linux) || defined(__linux) || defined(__linux__) || defined(__gnu_linux__))
 
         #define VX_OS_LINUX VX_VERSION_NUMBER_AVAILABLE
+
+        #if defined(__ANDROID__)
+            #define VX_OS_ANDROID VX_VERSION_NUMBER_AVAILABLE
+        #endif
+
         #define VX_DETAIL_OS_DETECTED
 
     #endif // linux
@@ -38,7 +46,7 @@
 // variants must be checked first: they also set TARGET_OS_IPHONE.
 //
 // __ENVIRONMENT_*_VERSION_MIN_REQUIRED__ is VVRRPP (e.g. 13.4.0 -> 130400),
-// so multiplying by 1000 yields VX_VERSION_NUMBER(13, 4, 0).
+// except on older versions of macOS, which are handled below.
 
     #if !defined(VX_DETAIL_OS_DETECTED) && defined(__APPLE__) && defined(__MACH__)
 
@@ -47,7 +55,7 @@
         #if defined(TARGET_OS_TV) && TARGET_OS_TV
 
             #if defined(__ENVIRONMENT_TV_OS_VERSION_MIN_REQUIRED__)
-                #define VX_OS_TVOS (__ENVIRONMENT_TV_OS_VERSION_MIN_REQUIRED__ * 1000)
+                #define VX_OS_TVOS VX_DETAIL_MAKE_VERSION_NUMBER_10_VVRRPP(__ENVIRONMENT_TV_OS_VERSION_MIN_REQUIRED__)
             #else
                 #define VX_OS_TVOS VX_VERSION_NUMBER_AVAILABLE
             #endif
@@ -55,7 +63,7 @@
         #elif defined(TARGET_OS_WATCH) && TARGET_OS_WATCH
 
             #if defined(__ENVIRONMENT_WATCH_OS_VERSION_MIN_REQUIRED__)
-                #define VX_OS_WATCHOS (__ENVIRONMENT_WATCH_OS_VERSION_MIN_REQUIRED__ * 1000)
+                #define VX_OS_WATCHOS VX_DETAIL_MAKE_VERSION_NUMBER_10_VVRRPP(__ENVIRONMENT_WATCH_OS_VERSION_MIN_REQUIRED__)
             #else
                 #define VX_OS_WATCHOS VX_VERSION_NUMBER_AVAILABLE
             #endif
@@ -67,7 +75,7 @@
         #elif defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
 
             #if defined(__ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__)
-                #define VX_OS_IOS (__ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__ * 1000)
+                #define VX_OS_IOS VX_DETAIL_MAKE_VERSION_NUMBER_10_VVRRPP(__ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__)
             #else
                 #define VX_OS_IOS VX_VERSION_NUMBER_AVAILABLE
             #endif
@@ -78,10 +86,7 @@
             #if defined(__ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__)
 
                 #if (__ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__ >= 100000)
-                    #define VX_OS_MACOS VX_VERSION_NUMBER( \
-                        __ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__ / 10000, \
-                        (__ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__ / 100) % 100, \
-                        __ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__ % 100)
+                    #define VX_OS_MACOS VX_DETAIL_MAKE_VERSION_NUMBER_10_VVRRPP(__ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__)
                 #else
                     #define VX_OS_MACOS VX_VERSION_NUMBER( \
                         __ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__ / 100, \
@@ -235,7 +240,9 @@
         #define VX_OS_BSD VX_VERSION_NUMBER_AVAILABLE
         #include <sys/param.h>
 
-        #if defined(OpenBSD7_9)
+        #if defined(OpenBSD8_0)
+            #define VX_OS_BSD_OPEN VX_VERSION_NUMBER(8, 0, 0)
+        #elif defined(OpenBSD7_9)
             #define VX_OS_BSD_OPEN VX_VERSION_NUMBER(7, 9, 0)
         #elif defined(OpenBSD7_8)
             #define VX_OS_BSD_OPEN VX_VERSION_NUMBER(7, 8, 0)
@@ -355,6 +362,10 @@
             #define VX_OS_BSD_OPEN VX_VERSION_NUMBER(2, 1, 0)
         #elif defined(OpenBSD2_0)
             #define VX_OS_BSD_OPEN VX_VERSION_NUMBER(2, 0, 0)
+        #elif defined(OpenBSD) && (OpenBSD > 202604)
+            // Newer than this list. OpenBSD is the release date (YYYYMM), so
+            // report the newest known version as a lower bound.
+            #define VX_OS_BSD_OPEN VX_VERSION_NUMBER(8, 0, 0)
         #else
             #define VX_OS_BSD_OPEN VX_VERSION_NUMBER_AVAILABLE
         #endif
@@ -412,15 +423,15 @@
 
     #endif // unix
 
-#endif // !VX_OS_DISABLE_DETECTION
-
 //=============================================================================
 // unknown
 //=============================================================================
 
-#if !defined(VX_DETAIL_OS_DETECTED)
-    #define VX_OS_UNKNOWN VX_VERSION_NUMBER_AVAILABLE
-#endif
+    #if !defined(VX_DETAIL_OS_DETECTED)
+        #define VX_OS_UNKNOWN VX_VERSION_NUMBER_AVAILABLE
+    #endif
+
+#endif // !VX_OS_DISABLE_DETECTION
 
 //=============================================================================
 // cleanup

@@ -4,6 +4,7 @@
 #include "vertex/core/error/assert.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/traits/bool_constant.hpp"
+#include "vertex/core/traits/is_constant_evaluated.hpp"
 #include "vertex/core/traits/is_same.hpp"
 #include "vertex/core/traits/is_trivially_constructible.hpp"
 #include "vertex/core/traits/is_trivially_copyable.hpp"
@@ -76,7 +77,7 @@ VX_DETAIL_BIT_CAST_CONSTEXPR To bit_cast(const From& src) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_8(T)>
 constexpr T byteswap(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<T>(detail::generic_ops::byteswap_8(static_cast<uint8_t>(x)));
     }
@@ -86,7 +87,7 @@ constexpr T byteswap(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_16(T)>
 constexpr T byteswap(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<T>(detail::generic_ops::byteswap_16(static_cast<uint16_t>(x)));
     }
@@ -96,7 +97,7 @@ constexpr T byteswap(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_32(T)>
 constexpr T byteswap(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<T>(detail::generic_ops::byteswap_32(static_cast<uint32_t>(x)));
     }
@@ -106,7 +107,7 @@ constexpr T byteswap(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_64(T)>
 constexpr T byteswap(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<T>(detail::generic_ops::byteswap_64(static_cast<uint64_t>(x)));
     }
@@ -120,7 +121,7 @@ constexpr T byteswap(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_8(T)>
 constexpr T bit_reverse(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<T>(detail::generic_ops::bit_reverse_8(static_cast<uint8_t>(x)));
     }
@@ -130,7 +131,7 @@ constexpr T bit_reverse(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_16(T)>
 constexpr T bit_reverse(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<T>(detail::generic_ops::bit_reverse_16(static_cast<uint16_t>(x)));
     }
@@ -140,7 +141,7 @@ constexpr T bit_reverse(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_32(T)>
 constexpr T bit_reverse(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<T>(detail::generic_ops::bit_reverse_32(static_cast<uint32_t>(x)));
     }
@@ -150,7 +151,7 @@ constexpr T bit_reverse(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_64(T)>
 constexpr T bit_reverse(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<T>(detail::generic_ops::bit_reverse_64(static_cast<uint64_t>(x)));
     }
@@ -164,7 +165,7 @@ constexpr T bit_reverse(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_8(T)>
 constexpr int popcount(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::popcount_8(static_cast<uint8_t>(x)));
     }
@@ -174,7 +175,7 @@ constexpr int popcount(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_16(T)>
 constexpr int popcount(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::popcount_16(static_cast<uint16_t>(x)));
     }
@@ -184,7 +185,7 @@ constexpr int popcount(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_32(T)>
 constexpr int popcount(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::popcount_32(static_cast<uint32_t>(x)));
     }
@@ -194,7 +195,7 @@ constexpr int popcount(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_64(T)>
 constexpr int popcount(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::popcount_64(static_cast<uint64_t>(x)));
     }
@@ -208,7 +209,7 @@ constexpr int popcount(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_8(T)>
 constexpr bool parity(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return detail::generic_ops::parity_8(static_cast<uint8_t>(x));
     }
@@ -218,7 +219,7 @@ constexpr bool parity(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_16(T)>
 constexpr bool parity(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return detail::generic_ops::parity_16(static_cast<uint16_t>(x));
     }
@@ -228,7 +229,7 @@ constexpr bool parity(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_32(T)>
 constexpr bool parity(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return detail::generic_ops::parity_32(static_cast<uint32_t>(x));
     }
@@ -238,7 +239,7 @@ constexpr bool parity(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_64(T)>
 constexpr bool parity(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return detail::generic_ops::parity_64(static_cast<uint64_t>(x));
     }
@@ -252,7 +253,7 @@ constexpr bool parity(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_8(T)>
 constexpr bool has_single_bit(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<bool>(detail::generic_ops::has_single_bit_8(static_cast<uint8_t>(x)));
     }
@@ -262,7 +263,7 @@ constexpr bool has_single_bit(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_16(T)>
 constexpr bool has_single_bit(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<bool>(detail::generic_ops::has_single_bit_16(static_cast<uint16_t>(x)));
     }
@@ -272,7 +273,7 @@ constexpr bool has_single_bit(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_32(T)>
 constexpr bool has_single_bit(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<bool>(detail::generic_ops::has_single_bit_32(static_cast<uint32_t>(x)));
     }
@@ -282,7 +283,7 @@ constexpr bool has_single_bit(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_64(T)>
 constexpr bool has_single_bit(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<bool>(detail::generic_ops::has_single_bit_64(static_cast<uint64_t>(x)));
     }
@@ -296,7 +297,7 @@ constexpr bool has_single_bit(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_8(T)>
 constexpr int countl_zero(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::countl_zero_8(static_cast<uint8_t>(x)));
     }
@@ -306,7 +307,7 @@ constexpr int countl_zero(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_16(T)>
 constexpr int countl_zero(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::countl_zero_16(static_cast<uint16_t>(x)));
     }
@@ -316,7 +317,7 @@ constexpr int countl_zero(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_32(T)>
 constexpr int countl_zero(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::countl_zero_32(static_cast<uint32_t>(x)));
     }
@@ -326,7 +327,7 @@ constexpr int countl_zero(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_64(T)>
 constexpr int countl_zero(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::countl_zero_64(static_cast<uint64_t>(x)));
     }
@@ -340,7 +341,7 @@ constexpr int countl_zero(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_8(T)>
 constexpr int countl_one(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::countl_one_8(static_cast<uint8_t>(x)));
     }
@@ -350,7 +351,7 @@ constexpr int countl_one(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_16(T)>
 constexpr int countl_one(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::countl_one_16(static_cast<uint16_t>(x)));
     }
@@ -360,7 +361,7 @@ constexpr int countl_one(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_32(T)>
 constexpr int countl_one(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::countl_one_32(static_cast<uint32_t>(x)));
     }
@@ -370,7 +371,7 @@ constexpr int countl_one(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_64(T)>
 constexpr int countl_one(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::countl_one_64(static_cast<uint64_t>(x)));
     }
@@ -384,7 +385,7 @@ constexpr int countl_one(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_8(T)>
 constexpr int countr_zero(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::countr_zero_8(static_cast<uint8_t>(x)));
     }
@@ -394,7 +395,7 @@ constexpr int countr_zero(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_16(T)>
 constexpr int countr_zero(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::countr_zero_16(static_cast<uint16_t>(x)));
     }
@@ -404,7 +405,7 @@ constexpr int countr_zero(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_32(T)>
 constexpr int countr_zero(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::countr_zero_32(static_cast<uint32_t>(x)));
     }
@@ -414,7 +415,7 @@ constexpr int countr_zero(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_64(T)>
 constexpr int countr_zero(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::countr_zero_64(static_cast<uint64_t>(x)));
     }
@@ -428,7 +429,7 @@ constexpr int countr_zero(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_8(T)>
 constexpr int countr_one(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::countr_one_8(static_cast<uint8_t>(x)));
     }
@@ -438,7 +439,7 @@ constexpr int countr_one(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_16(T)>
 constexpr int countr_one(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::countr_one_16(static_cast<uint16_t>(x)));
     }
@@ -448,7 +449,7 @@ constexpr int countr_one(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_32(T)>
 constexpr int countr_one(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::countr_one_32(static_cast<uint32_t>(x)));
     }
@@ -458,7 +459,7 @@ constexpr int countr_one(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_64(T)>
 constexpr int countr_one(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::countr_one_64(static_cast<uint64_t>(x)));
     }
@@ -472,7 +473,7 @@ constexpr int countr_one(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_8(T)>
 constexpr int bit_width(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::bit_width_8(static_cast<uint8_t>(x)));
     }
@@ -482,7 +483,7 @@ constexpr int bit_width(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_16(T)>
 constexpr int bit_width(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::bit_width_16(static_cast<uint16_t>(x)));
     }
@@ -492,7 +493,7 @@ constexpr int bit_width(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_32(T)>
 constexpr int bit_width(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::bit_width_32(static_cast<uint32_t>(x)));
     }
@@ -502,7 +503,7 @@ constexpr int bit_width(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_64(T)>
 constexpr int bit_width(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::bit_width_64(static_cast<uint64_t>(x)));
     }
@@ -516,7 +517,7 @@ constexpr int bit_width(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_8(T)>
 constexpr int log2_floor(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::log2_floor_8(static_cast<uint8_t>(x)));
     }
@@ -526,7 +527,7 @@ constexpr int log2_floor(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_16(T)>
 constexpr int log2_floor(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::log2_floor_16(static_cast<uint16_t>(x)));
     }
@@ -536,7 +537,7 @@ constexpr int log2_floor(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_32(T)>
 constexpr int log2_floor(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::log2_floor_32(static_cast<uint32_t>(x)));
     }
@@ -546,7 +547,7 @@ constexpr int log2_floor(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_64(T)>
 constexpr int log2_floor(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::log2_floor_64(static_cast<uint64_t>(x)));
     }
@@ -560,7 +561,7 @@ constexpr int log2_floor(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_8(T)>
 constexpr int log2_ceil(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::log2_ceil_8(static_cast<uint8_t>(x)));
     }
@@ -570,7 +571,7 @@ constexpr int log2_ceil(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_16(T)>
 constexpr int log2_ceil(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::log2_ceil_16(static_cast<uint16_t>(x)));
     }
@@ -580,7 +581,7 @@ constexpr int log2_ceil(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_32(T)>
 constexpr int log2_ceil(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::log2_ceil_32(static_cast<uint32_t>(x)));
     }
@@ -590,7 +591,7 @@ constexpr int log2_ceil(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_64(T)>
 constexpr int log2_ceil(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::log2_ceil_64(static_cast<uint64_t>(x)));
     }
@@ -604,7 +605,7 @@ constexpr int log2_ceil(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_8(T)>
 constexpr T bit_floor(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<T>(detail::generic_ops::bit_floor_8(static_cast<uint8_t>(x)));
     }
@@ -614,7 +615,7 @@ constexpr T bit_floor(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_16(T)>
 constexpr T bit_floor(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<T>(detail::generic_ops::bit_floor_16(static_cast<uint16_t>(x)));
     }
@@ -624,7 +625,7 @@ constexpr T bit_floor(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_32(T)>
 constexpr T bit_floor(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<T>(detail::generic_ops::bit_floor_32(static_cast<uint32_t>(x)));
     }
@@ -634,7 +635,7 @@ constexpr T bit_floor(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_64(T)>
 constexpr T bit_floor(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<T>(detail::generic_ops::bit_floor_64(static_cast<uint64_t>(x)));
     }
@@ -648,7 +649,7 @@ constexpr T bit_floor(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_8(T)>
 constexpr T bit_ceil(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<T>(detail::generic_ops::bit_ceil_8(static_cast<uint8_t>(x)));
     }
@@ -658,7 +659,7 @@ constexpr T bit_ceil(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_16(T)>
 constexpr T bit_ceil(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<T>(detail::generic_ops::bit_ceil_16(static_cast<uint16_t>(x)));
     }
@@ -668,7 +669,7 @@ constexpr T bit_ceil(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_32(T)>
 constexpr T bit_ceil(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<T>(detail::generic_ops::bit_ceil_32(static_cast<uint32_t>(x)));
     }
@@ -678,7 +679,7 @@ constexpr T bit_ceil(T x) noexcept
 template <typename T, VX_DETAIL_BIT_ENABLE_64(T)>
 constexpr T bit_ceil(T x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<T>(detail::generic_ops::bit_ceil_64(static_cast<uint64_t>(x)));
     }
@@ -693,7 +694,7 @@ template <typename T, VX_DETAIL_BIT_ENABLE_8(T)>
 constexpr T rotl(T x, int s) noexcept
 {
     const unsigned int r = static_cast<unsigned int>(s) & (8u - 1u);
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<T>(detail::generic_ops::rotl_8(static_cast<uint8_t>(x), r));
     }
@@ -704,7 +705,7 @@ template <typename T, VX_DETAIL_BIT_ENABLE_16(T)>
 constexpr T rotl(T x, int s) noexcept
 {
     const unsigned int r = static_cast<unsigned int>(s) & (16u - 1u);
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<T>(detail::generic_ops::rotl_16(static_cast<uint16_t>(x), r));
     }
@@ -715,7 +716,7 @@ template <typename T, VX_DETAIL_BIT_ENABLE_32(T)>
 constexpr T rotl(T x, int s) noexcept
 {
     const unsigned int r = static_cast<unsigned int>(s) & (32u - 1u);
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<T>(detail::generic_ops::rotl_32(static_cast<uint32_t>(x), r));
     }
@@ -726,7 +727,7 @@ template <typename T, VX_DETAIL_BIT_ENABLE_64(T)>
 constexpr T rotl(T x, int s) noexcept
 {
     const unsigned int r = static_cast<unsigned int>(s) & (64u - 1u);
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<T>(detail::generic_ops::rotl_64(static_cast<uint64_t>(x), r));
     }
@@ -741,7 +742,7 @@ template <typename T, VX_DETAIL_BIT_ENABLE_8(T)>
 constexpr T rotr(T x, int s) noexcept
 {
     const unsigned int r = static_cast<unsigned int>(s) & (8u - 1u);
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<T>(detail::generic_ops::rotr_8(static_cast<uint8_t>(x), r));
     }
@@ -752,7 +753,7 @@ template <typename T, VX_DETAIL_BIT_ENABLE_16(T)>
 constexpr T rotr(T x, int s) noexcept
 {
     const unsigned int r = static_cast<unsigned int>(s) & (16u - 1u);
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<T>(detail::generic_ops::rotr_16(static_cast<uint16_t>(x), r));
     }
@@ -763,7 +764,7 @@ template <typename T, VX_DETAIL_BIT_ENABLE_32(T)>
 constexpr T rotr(T x, int s) noexcept
 {
     const unsigned int r = static_cast<unsigned int>(s) & (32u - 1u);
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<T>(detail::generic_ops::rotr_32(static_cast<uint32_t>(x), r));
     }
@@ -774,7 +775,7 @@ template <typename T, VX_DETAIL_BIT_ENABLE_64(T)>
 constexpr T rotr(T x, int s) noexcept
 {
     const unsigned int r = static_cast<unsigned int>(s) & (64u - 1u);
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<T>(detail::generic_ops::rotr_64(static_cast<uint64_t>(x), r));
     }
@@ -790,7 +791,7 @@ constexpr bool has_single_bit_nz(T x) noexcept
 {
     VX_ASSERT(x != 0);
 
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<bool>(detail::generic_ops::has_single_bit_nz_8(static_cast<uint8_t>(x)));
     }
@@ -802,7 +803,7 @@ constexpr bool has_single_bit_nz(T x) noexcept
 {
     VX_ASSERT(x != 0);
 
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<bool>(detail::generic_ops::has_single_bit_nz_16(static_cast<uint16_t>(x)));
     }
@@ -814,7 +815,7 @@ constexpr bool has_single_bit_nz(T x) noexcept
 {
     VX_ASSERT(x != 0);
 
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<bool>(detail::generic_ops::has_single_bit_nz_32(static_cast<uint32_t>(x)));
     }
@@ -826,7 +827,7 @@ constexpr bool has_single_bit_nz(T x) noexcept
 {
     VX_ASSERT(x != 0);
 
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<bool>(detail::generic_ops::has_single_bit_nz_64(static_cast<uint64_t>(x)));
     }
@@ -842,7 +843,7 @@ constexpr int countl_zero_nz(T x) noexcept
 {
     VX_ASSERT(x != 0);
 
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::countl_zero_nz_8(static_cast<uint8_t>(x)));
     }
@@ -854,7 +855,7 @@ constexpr int countl_zero_nz(T x) noexcept
 {
     VX_ASSERT(x != 0);
 
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::countl_zero_nz_16(static_cast<uint16_t>(x)));
     }
@@ -866,7 +867,7 @@ constexpr int countl_zero_nz(T x) noexcept
 {
     VX_ASSERT(x != 0);
 
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::countl_zero_nz_32(static_cast<uint32_t>(x)));
     }
@@ -878,7 +879,7 @@ constexpr int countl_zero_nz(T x) noexcept
 {
     VX_ASSERT(x != 0);
 
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::countl_zero_nz_64(static_cast<uint64_t>(x)));
     }
@@ -894,7 +895,7 @@ constexpr int countr_zero_nz(T x) noexcept
 {
     VX_ASSERT(x != 0);
 
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::countr_zero_nz_8(static_cast<uint8_t>(x)));
     }
@@ -906,7 +907,7 @@ constexpr int countr_zero_nz(T x) noexcept
 {
     VX_ASSERT(x != 0);
 
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::countr_zero_nz_16(static_cast<uint16_t>(x)));
     }
@@ -918,7 +919,7 @@ constexpr int countr_zero_nz(T x) noexcept
 {
     VX_ASSERT(x != 0);
 
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::countr_zero_nz_32(static_cast<uint32_t>(x)));
     }
@@ -930,7 +931,7 @@ constexpr int countr_zero_nz(T x) noexcept
 {
     VX_ASSERT(x != 0);
 
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::countr_zero_nz_64(static_cast<uint64_t>(x)));
     }
@@ -946,7 +947,7 @@ constexpr int countl_one_nmax(T x) noexcept
 {
     VX_ASSERT(x != 0xFF);
 
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::countl_one_nmax_8(static_cast<uint8_t>(x)));
     }
@@ -958,7 +959,7 @@ constexpr int countl_one_nmax(T x) noexcept
 {
     VX_ASSERT(x != 0xFFFF);
 
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::countl_one_nmax_16(static_cast<uint16_t>(x)));
     }
@@ -970,7 +971,7 @@ constexpr int countl_one_nmax(T x) noexcept
 {
     VX_ASSERT(x != 0xFFFFFFFFul);
 
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::countl_one_nmax_32(static_cast<uint32_t>(x)));
     }
@@ -982,7 +983,7 @@ constexpr int countl_one_nmax(T x) noexcept
 {
     VX_ASSERT(x != 0xFFFFFFFFFFFFFFFFull);
 
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::countl_one_nmax_64(static_cast<uint64_t>(x)));
     }
@@ -998,7 +999,7 @@ constexpr int countr_one_nmax(T x) noexcept
 {
     VX_ASSERT(x != static_cast<T>(~static_cast<T>(0)));
 
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::countr_one_nmax_8(static_cast<uint8_t>(x)));
     }
@@ -1010,7 +1011,7 @@ constexpr int countr_one_nmax(T x) noexcept
 {
     VX_ASSERT(x != static_cast<T>(~static_cast<T>(0)));
 
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::countr_one_nmax_16(static_cast<uint16_t>(x)));
     }
@@ -1022,7 +1023,7 @@ constexpr int countr_one_nmax(T x) noexcept
 {
     VX_ASSERT(x != static_cast<T>(~static_cast<T>(0)));
 
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::countr_one_nmax_32(static_cast<uint32_t>(x)));
     }
@@ -1034,7 +1035,7 @@ constexpr int countr_one_nmax(T x) noexcept
 {
     VX_ASSERT(x != static_cast<T>(~static_cast<T>(0)));
 
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::countr_one_nmax_64(static_cast<uint64_t>(x)));
     }
@@ -1050,7 +1051,7 @@ constexpr int log2_floor_nz(T x) noexcept
 {
     VX_ASSERT(x != 0);
 
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::log2_floor_nz_8(static_cast<uint8_t>(x)));
     }
@@ -1062,7 +1063,7 @@ constexpr int log2_floor_nz(T x) noexcept
 {
     VX_ASSERT(x != 0);
 
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::log2_floor_nz_16(static_cast<uint16_t>(x)));
     }
@@ -1074,7 +1075,7 @@ constexpr int log2_floor_nz(T x) noexcept
 {
     VX_ASSERT(x != 0);
 
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::log2_floor_nz_32(static_cast<uint32_t>(x)));
     }
@@ -1086,7 +1087,7 @@ constexpr int log2_floor_nz(T x) noexcept
 {
     VX_ASSERT(x != 0);
 
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<int>(detail::generic_ops::log2_floor_nz_64(static_cast<uint64_t>(x)));
     }
@@ -1102,7 +1103,7 @@ constexpr T bit_floor_nz(T x) noexcept
 {
     VX_ASSERT(x != 0);
 
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<T>(detail::generic_ops::bit_floor_nz_8(static_cast<uint8_t>(x)));
     }
@@ -1114,7 +1115,7 @@ constexpr T bit_floor_nz(T x) noexcept
 {
     VX_ASSERT(x != 0);
 
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<T>(detail::generic_ops::bit_floor_nz_16(static_cast<uint16_t>(x)));
     }
@@ -1126,7 +1127,7 @@ constexpr T bit_floor_nz(T x) noexcept
 {
     VX_ASSERT(x != 0);
 
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<T>(detail::generic_ops::bit_floor_nz_32(static_cast<uint32_t>(x)));
     }
@@ -1138,7 +1139,7 @@ constexpr T bit_floor_nz(T x) noexcept
 {
     VX_ASSERT(x != 0);
 
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<T>(detail::generic_ops::bit_floor_nz_64(static_cast<uint64_t>(x)));
     }
@@ -1154,7 +1155,7 @@ constexpr T bit_ceil_nz(T x) noexcept
 {
     VX_ASSERT(x != 0);
 
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<T>(detail::generic_ops::bit_ceil_nz_8(static_cast<uint8_t>(x)));
     }
@@ -1166,7 +1167,7 @@ constexpr T bit_ceil_nz(T x) noexcept
 {
     VX_ASSERT(x != 0);
 
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<T>(detail::generic_ops::bit_ceil_nz_16(static_cast<uint16_t>(x)));
     }
@@ -1178,7 +1179,7 @@ constexpr T bit_ceil_nz(T x) noexcept
 {
     VX_ASSERT(x != 0);
 
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<T>(detail::generic_ops::bit_ceil_nz_32(static_cast<uint32_t>(x)));
     }
@@ -1190,7 +1191,7 @@ constexpr T bit_ceil_nz(T x) noexcept
 {
     VX_ASSERT(x != 0);
 
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return static_cast<T>(detail::generic_ops::bit_ceil_nz_64(static_cast<uint64_t>(x)));
     }

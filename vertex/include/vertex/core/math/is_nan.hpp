@@ -5,13 +5,14 @@
 #include "vertex/core/float/float_bits.hpp"
 #include "vertex/core/bit.hpp"
 #include "vertex/core/requires.hpp"
+#include "vertex/core/traits/is_constant_evaluated.hpp"
 
 namespace vx {
 namespace math {
 
 VX_DETAIL_BIT_CAST_CONSTEXPR bool is_nan(float x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return float_bits<float>{ x }.is_nan();
     }
@@ -23,7 +24,7 @@ VX_DETAIL_BIT_CAST_CONSTEXPR bool is_nan(float x) noexcept
 
 VX_DETAIL_BIT_CAST_CONSTEXPR bool is_nan(double x) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return float_bits<double>{ x }.is_nan();
     }

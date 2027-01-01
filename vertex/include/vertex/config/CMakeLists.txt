@@ -19,6 +19,7 @@ target_sources(Vertex PRIVATE
     attributes.hpp
     cxx_features.hpp
     warnings.hpp
+    sanitizers.hpp
     export.hpp
     source_location.hpp
 

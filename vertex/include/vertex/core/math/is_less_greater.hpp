@@ -4,6 +4,7 @@
 #include "vertex/core/math/traits.hpp"
 #include "vertex/core/bit.hpp"
 #include "vertex/core/requires.hpp"
+#include "vertex/core/traits/is_constant_evaluated.hpp"
 
 namespace vx {
 namespace math {
@@ -14,14 +15,14 @@ namespace math {
 
 constexpr bool is_less_greater(float x, float y) noexcept
 {
-    return VX_IS_CONSTANT_EVALUATED()
+    return traits::is_constant_evaluated()
         ? (x < y || x > y)
         : detail::math_ops::islessgreater_f(x, y);
 }
 
 constexpr bool is_less_greater(double x, double y) noexcept
 {
-    return VX_IS_CONSTANT_EVALUATED()
+    return traits::is_constant_evaluated()
         ? (x < y || x > y)
         : detail::math_ops::islessgreater_d(x, y);
 }

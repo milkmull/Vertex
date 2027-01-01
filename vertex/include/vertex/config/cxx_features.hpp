@@ -3,36 +3,8 @@
 #include "vertex/config/feature_detection.hpp"
 #include "vertex/config/language.hpp"
 
-#if VX_HAS_INCLUDE(<version>) || VX_CPP_VERSION >= 20
+#if VX_HAS_INCLUDE(<version>) || VX_CPP_STANDARD >= 20
     #include <version>
-#endif
-
-//=========================================================================
-// Const Eval
-//=========================================================================
-
-// VX_HAVE_IS_CONSTANT_EVALUATED: 1 if VX_IS_CONSTANT_EVALUATED() is a real check, else 0.
-#if defined(__cpp_lib_is_constant_evaluated) && (__cpp_lib_is_constant_evaluated >= 201811L)
-
-    #define VX_IS_CONSTANT_EVALUATED()    std::is_constant_evaluated()
-    #define VX_HAVE_IS_CONSTANT_EVALUATED 1
-
-#elif defined(__clang__) && VX_HAS_BUILTIN(__builtin_is_constant_evaluated) // includes clang-cl
-
-    #define VX_IS_CONSTANT_EVALUATED()    __builtin_is_constant_evaluated()
-    #define VX_HAVE_IS_CONSTANT_EVALUATED 1
-
-#elif (defined(__GNUC__) && !defined(__clang__) && (__GNUC__ >= 9)) || \
-    (defined(_MSC_VER) && !defined(__clang__) && (_MSC_VER >= 1925))
-
-    #define VX_IS_CONSTANT_EVALUATED()    __builtin_is_constant_evaluated()
-    #define VX_HAVE_IS_CONSTANT_EVALUATED 1
-
-#else
-
-    #define VX_IS_CONSTANT_EVALUATED()    false
-    #define VX_HAVE_IS_CONSTANT_EVALUATED 0
-
 #endif
 
 //=========================================================================
@@ -93,14 +65,19 @@
 #endif
 
 //=========================================================================
-// Extended Floating-Point Types
+// Compiler Switches
 //=========================================================================
 
-// C++23 <stdfloat>: std::float16_t, float32_t, float64_t, float128_t, bfloat16_t.
-// The header itself is signalled by __cpp_lib_stdfloat (from <version>). Each individual
-// type is optional, so the implementation also predefines __STDCPP_FLOATN_T__ per type.
-#if defined(__cpp_lib_stdfloat) && __cpp_lib_stdfloat >= 202207L
-    #define VX_HAVE_STD_STDFLOAT 1
+// C++ exceptions (-fno-exceptions, or MSVC without /EHsc)
+#if defined(__cpp_exceptions) || defined(__EXCEPTIONS) || defined(_CPPUNWIND)
+    #define VX_HAVE_EXCEPTIONS 1
 #else
-    #define VX_HAVE_STD_STDFLOAT 0
+    #define VX_HAVE_EXCEPTIONS 0
+#endif
+
+// typeid and dynamic_cast (-fno-rtti, or MSVC /GR-)
+#if defined(__cpp_rtti) || defined(__GXX_RTTI) || defined(_CPPRTTI)
+    #define VX_HAVE_RTTI 1
+#else
+    #define VX_HAVE_RTTI 0
 #endif

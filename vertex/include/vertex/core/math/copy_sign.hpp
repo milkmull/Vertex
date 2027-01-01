@@ -6,13 +6,14 @@
 #include "vertex/core/float/float_traits.hpp"
 #include "vertex/core/bit.hpp"
 #include "vertex/core/requires.hpp"
+#include "vertex/core/traits/is_constant_evaluated.hpp"
 
 namespace vx {
 namespace math {
 
 VX_DETAIL_BIT_CAST_CONSTEXPR float copy_sign(float mag, float sgn) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         using fb = float_bits<float>;
         using uint_type = typename fb::uint_type;
@@ -28,7 +29,7 @@ VX_DETAIL_BIT_CAST_CONSTEXPR float copy_sign(float mag, float sgn) noexcept
 
 VX_DETAIL_BIT_CAST_CONSTEXPR double copy_sign(double mag, double sgn) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         using fb = float_bits<double>;
         using uint_type = typename fb::uint_type;

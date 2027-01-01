@@ -1526,6 +1526,44 @@ VX_TEST_CASE(traits_relationships)
 }
 
 //=============================================================================
+// Evaluation context
+//=============================================================================
+
+namespace {
+
+constexpr int evaluation_context() noexcept
+{
+    return traits::is_constant_evaluated() ? 1 : 2;
+}
+
+} // namespace
+
+VX_TEST_CASE(traits_evaluation_context)
+{
+    VX_STATIC_CHECK(std::is_same<decltype(traits::is_constant_evaluated()), bool>::value);
+    VX_STATIC_CHECK(noexcept(traits::is_constant_evaluated()));
+
+#if VX_HAVE_IS_CONSTANT_EVALUATED
+
+    VX_STATIC_CHECK(traits::is_constant_evaluated());
+    VX_STATIC_CHECK(evaluation_context() == 1);
+
+    constexpr int constant = evaluation_context();
+    VX_CHECK(constant == 1);
+
+#else
+
+    VX_STATIC_CHECK(!traits::is_constant_evaluated());
+
+#endif
+
+    // A plain assignment is not constant evaluated, even with constant arguments
+    int runtime = 0;
+    runtime = evaluation_context();
+    VX_CHECK(runtime == 2);
+}
+
+//=============================================================================
 // Property queries
 //=============================================================================
 

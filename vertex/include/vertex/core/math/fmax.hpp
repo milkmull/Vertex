@@ -4,6 +4,7 @@
 #include "vertex/core/math/traits.hpp"
 #include "vertex/core/bit.hpp"
 #include "vertex/core/requires.hpp"
+#include "vertex/core/traits/is_constant_evaluated.hpp"
 
 namespace vx {
 namespace math {
@@ -11,7 +12,7 @@ namespace math {
 // If exactly one argument is NaN, the other is returned.
 constexpr float fmax(float x, float y) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return (x != x) ? y : ((y != y) ? x : ((x < y) ? y : x));
     }
@@ -21,7 +22,7 @@ constexpr float fmax(float x, float y) noexcept
 
 constexpr double fmax(double x, double y) noexcept
 {
-    if (VX_IS_CONSTANT_EVALUATED())
+    if (traits::is_constant_evaluated())
     {
         return (x != x) ? y : ((y != y) ? x : ((x < y) ? y : x));
     }

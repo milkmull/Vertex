@@ -8,7 +8,7 @@
 //=============================================================================
 
 #if CHAR_BIT != 8
-    #error "vertex/config/type_size.hpp: only 8-bit bytes are supported"
+    #error "vertex/config/type_sizes.hpp: only 8-bit bytes are supported"
 #endif
 
 // short
@@ -22,7 +22,7 @@
 #elif USHRT_MAX == 0xFFFFFFFFU
     #define VX_SIZEOF_SHORT 4
 #else
-    #error "vertex/config/type_size.hpp: unsupported sizeof(short)"
+    #error "vertex/config/type_sizes.hpp: unsupported sizeof(short)"
 #endif
 
 // int
@@ -36,7 +36,7 @@
 #elif UINT_MAX == 0xFFFFFFFFFFFFFFFFU
     #define VX_SIZEOF_INT 8
 #else
-    #error "vertex/config/type_size.hpp: unsupported sizeof(int)"
+    #error "vertex/config/type_sizes.hpp: unsupported sizeof(int)"
 #endif
 
 // long
@@ -48,7 +48,7 @@
 #elif ULONG_MAX == 0xFFFFFFFFFFFFFFFFUL
     #define VX_SIZEOF_LONG 8
 #else
-    #error "vertex/config/type_size.hpp: unsupported sizeof(long)"
+    #error "vertex/config/type_sizes.hpp: unsupported sizeof(long)"
 #endif
 
 // long long
@@ -58,7 +58,7 @@
 #elif defined(ULLONG_MAX) && (ULLONG_MAX == 0xFFFFFFFFFFFFFFFFULL)
     #define VX_SIZEOF_LONG_LONG 8
 #else
-    #error "vertex/config/type_size.hpp: unsupported sizeof(long long)"
+    #error "vertex/config/type_sizes.hpp: unsupported sizeof(long long)"
 #endif
 
 // pointer
@@ -70,5 +70,5 @@
 #elif defined(UINTPTR_MAX) && (UINTPTR_MAX == 0xFFFFFFFFFFFFFFFFU)
     #define VX_SIZEOF_POINTER 8
 #else
-    #error "vertex/config/type_size.hpp: unsupported sizeof(void*)"
+    #error "vertex/config/type_sizes.hpp: unsupported sizeof(void*)"
 #endif

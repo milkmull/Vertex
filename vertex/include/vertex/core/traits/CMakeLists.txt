@@ -122,6 +122,9 @@ target_sources(Vertex PRIVATE
     is_invocable.hpp
     is_nothrow_invocable.hpp
 
+    # Evaluation context
+    is_constant_evaluated.hpp
+
     # Property queries
     alignment_of.hpp
     rank.hpp

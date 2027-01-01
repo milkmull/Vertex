@@ -32,8 +32,6 @@
 
 #undef VX_DETAIL_CPP_STD
 
-// Optional minimum-standard guard:
-//
-// #if VX_CPP_STANDARD < 17
-//     #error "Vertex requires C++17 or later"
-// #endif
+#if VX_CPP_STANDARD < 17
+    #error "Vertex requires C++17 or later"
+#endif
