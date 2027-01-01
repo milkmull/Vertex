@@ -1,7 +1,11 @@
+#include <algorithm>
 #include <iterator>
+#include <list>
 #include <string>
 #include <string_view>
+#include <vector>
 
+#include "vertex/core/string/string.hpp"
 #include "vertex/core/string/string_cast.hpp"
 #include "vertex/core/string/transcode.hpp"
 #include "vertex_test/core/string/test_common.hpp"
@@ -88,6 +92,154 @@ VX_TEST_CASE(transcode_empty_and_exact_fit)
 
     const auto exact = str::transcode(U"\U0001F600", 1, dst, 4);
     VX_CHECK(exact.complete && exact.dst_end == dst + 4);
+}
+
+//=============================================================================
+// fast paths
+//=============================================================================
+
+// Random text with runs of ascii, so that they start and end anywhere in a block.
+template <typename C>
+static std::basic_string<C> random_text(uint32_t& state, size_t count)
+{
+    const auto next = [&state]()
+    {
+        state = state * 1664525u + 1013904223u;
+        return state >> 8;
+    };
+
+    std::basic_string<C> r;
+    uint32_t run = 0;
+
+    for (size_t i = 0; i < count; ++i)
+    {
+        if (run != 0 || next() % 3 == 0)
+        {
+            run = run != 0 ? run - 1 : next() % 20;
+            r.push_back(static_cast<C>(next() % 0x80)); // nulls too
+            continue;
+        }
+
+        C b[4];
+        C* end = b;
+        switch (next() % 8)
+        {
+            case 0: *end++ = static_cast<C>(0x80 + next() % 0x80); break; // mostly broken
+            case 1: *end++ = static_cast<C>(0xD800 + next() % 0x800); break;
+            case 2: *end++ = static_cast<C>(0x110000 + next()); break;
+            case 3: end = utf::utf_traits<C>::encode(0x80 + next() % 0x780, b); break;
+            case 4: end = utf::utf_traits<C>::encode(0x10000 + next() % 0x100000, b); break;
+            default: end = utf::utf_traits<C>::encode(0x800 + next() % 0xC000, b); break;
+        }
+
+        // sometimes cut off
+        const size_t n = static_cast<size_t>(end - b);
+        r.append(b, next() % 10 == 0 ? 1 : n);
+    }
+
+    return r;
+}
+
+// Every size of the output, against one transcode_char after the other.
+template <typename From, typename To>
+static void test_fast_paths()
+{
+    const To guard = static_cast<To>(0x55);
+    const To replacement = static_cast<To>('!');
+    uint32_t state = 1;
+
+    for (size_t round = 0; round < 300; ++round)
+    {
+        // exactly as large as the text, so that reading past the end is caught
+        const std::basic_string<From> text = random_text<From>(state, round % 50);
+        const std::vector<From> src(text.begin(), text.end());
+        const From* const first = src.data();
+        const From* const last = first + src.size();
+
+        std::vector<To> expected;
+        std::vector<size_t> src_ends{ 0 }; // after each character
+        std::vector<size_t> dst_ends{ 0 };
+        std::vector<size_t> replaced{ 0 };
+
+        for (const From* p = first; p != last;)
+        {
+            utf::code_point c{};
+            utf::utf_traits<From>::decode(p, last, c);
+
+            To b[4];
+            To* const end = str::transcode_char(p, last, b, replacement);
+            expected.insert(expected.end(), b, end);
+            src_ends.push_back(static_cast<size_t>(p - first));
+            dst_ends.push_back(expected.size());
+            replaced.push_back(replaced.back() + !utf::is_valid_codepoint(c));
+        }
+
+        VX_CHECK(str::transcode_size<To>(first, src.size()) == expected.size());
+        VX_CHECK(str::transcode_size<To>(text.begin(), text.end()) == expected.size());
+
+        for (size_t size = 0; size <= expected.size() + 12; ++size)
+        {
+            std::vector<To> dst(size + 8, guard);
+            const auto r = str::transcode(first, src.size(), dst.data(), size, replacement);
+
+            size_t n = 0; // characters that fit
+            while (n + 1 < dst_ends.size() && dst_ends[n + 1] <= size)
+            {
+                ++n;
+            }
+
+            VX_CHECK(r.src_end == first + src_ends[n]);
+            VX_CHECK(r.dst_end == dst.data() + dst_ends[n]);
+            VX_CHECK(r.complete == (r.src_end == last));
+            VX_CHECK(r.replaced == replaced[n]);
+            VX_CHECK(std::equal(dst.data(), dst.data() + dst_ends[n], expected.data()));
+            VX_CHECK(std::count(dst.begin() + static_cast<ptrdiff_t>(size), dst.end(), guard) == 8);
+        }
+
+        // the unbounded form must not write one unit more
+        std::vector<To> dst(expected.size() + 8, guard);
+        VX_CHECK(str::transcode<To>(first, last, dst.data(), replacement) == dst.data() + expected.size());
+        VX_CHECK(std::equal(expected.begin(), expected.end(), dst.begin()));
+        VX_CHECK(std::count(dst.begin() + static_cast<ptrdiff_t>(expected.size()), dst.end(), guard) == 8);
+
+        // not contiguous
+        const std::list<From> list(src.begin(), src.end());
+        std::vector<To> appended;
+        str::transcode<To>(list.begin(), list.end(), std::back_inserter(appended), replacement);
+        VX_CHECK(appended == expected);
+        VX_CHECK(str::transcode_size<To>(list.begin(), list.end()) == expected.size());
+    }
+}
+
+template <typename From>
+static void test_fast_paths_from()
+{
+    test_fast_paths<From, char>();
+    test_fast_paths<From, wchar_t>();
+    test_fast_paths<From, char16_t>();
+    test_fast_paths<From, char32_t>();
+}
+
+VX_TEST_CASE(transcode_fast_paths)
+{
+    test_fast_paths_from<char>();
+    test_fast_paths_from<wchar_t>();
+    test_fast_paths_from<char16_t>();
+    test_fast_paths_from<char32_t>();
+}
+
+VX_TEST_CASE(transcode_own_string_iterators)
+{
+    const str::basic_string<char> src("plenty of ascii \xC3\xA9 and more of it");
+    const std::u16string expected = u"plenty of ascii \u00E9 and more of it";
+
+    str::basic_string<char16_t> dst;
+    VX_CHECK(dst.resize(expected.size()));
+    const auto end = str::transcode<char16_t>(src.begin(), src.end(), dst.begin());
+
+    VX_CHECK(end == dst.end());
+    VX_CHECK(std::u16string(dst.data(), dst.size()) == expected);
+    VX_CHECK(str::transcode_size<char16_t>(src.begin(), src.end()) == expected.size());
 }
 
 VX_TEST_CASE(transcode_ascii_bounded)
