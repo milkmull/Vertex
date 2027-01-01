@@ -2,6 +2,7 @@
 
 #include <iterator>
 
+#include "vertex/config/language.hpp"
 #include "vertex/core/memory/addressof.hpp"
 #include "vertex/core/memory/to_address.hpp"
 #include "vertex/core/requires.hpp"
@@ -113,68 +114,72 @@ class pointer_iterator_base
 public:
 
     using iterator_category = std::random_access_iterator_tag;
-    using value_type = T;
+#if VX_CPP_STANDARD >= 20
+    using iterator_concept = std::contiguous_iterator_tag;
+#endif
+    using element_type = T;
+    using value_type = typename traits::remove_cv<T>::type;
     using difference_type = ptrdiff_t;
-    using pointer = value_type*;
-    using reference = value_type&;
+    using pointer = T*;
+    using reference = T&;
 
     pointer_iterator_base() = default;
 
-    explicit pointer_iterator_base(pointer p) noexcept
+    constexpr explicit pointer_iterator_base(pointer p) noexcept
         : m_ptr(p)
     {}
 
-    reference operator*() const noexcept
+    constexpr reference operator*() const noexcept
     {
         return *m_ptr;
     }
 
-    pointer operator->() const noexcept
+    constexpr pointer operator->() const noexcept
     {
         return m_ptr;
     }
 
-    pointer_iterator_base& operator++() noexcept
+    constexpr pointer_iterator_base& operator++() noexcept
     {
         ++m_ptr;
         return *this;
     }
 
-    pointer_iterator_base& operator--() noexcept
+    constexpr pointer_iterator_base& operator--() noexcept
     {
         --m_ptr;
         return *this;
     }
 
-    pointer_iterator_base& operator+=(difference_type n) noexcept
+    constexpr pointer_iterator_base& operator+=(difference_type n) noexcept
     {
         m_ptr += n;
         return *this;
     }
 
-    pointer_iterator_base& operator-=(difference_type n) noexcept
+    constexpr pointer_iterator_base& operator-=(difference_type n) noexcept
     {
         m_ptr -= n;
         return *this;
     }
 
     // Kept here (not owner-tagged) purely so operator[] can use it internally.
-    pointer_iterator_base operator+(difference_type n) const noexcept
+    constexpr pointer_iterator_base operator+(difference_type n) const noexcept
     {
         return pointer_iterator_base(m_ptr + n);
     }
 
-    reference operator[](difference_type n) const noexcept
+    constexpr reference operator[](difference_type n) const noexcept
     {
         return *(m_ptr + n);
     }
 
-    pointer ptr() const noexcept
+    constexpr pointer ptr() const noexcept
     {
         return m_ptr;
     }
 
-    explicit operator bool() const noexcept
+    constexpr explicit operator bool() const noexcept
     {
         return m_ptr != nullptr;
     }
@@ -208,12 +213,13 @@ public:
 
     pointer_iterator() = default;
 
-    explicit pointer_iterator(pointer p) noexcept
+    constexpr explicit pointer_iterator(pointer p) noexcept
         : base(p)
     {}
 
-    template <typename U, VX_REQUIRES((traits::is_convertible<U, T>::value))>
-    pointer_iterator(const pointer_iterator<Owner, U>& other) noexcept
+    // Only adds const. Comparing the types of arrays rules out derived classes as well.
+    template <typename U, VX_REQUIRES((traits::is_convertible<U (*)[], T (*)[]>::value))>
+    constexpr pointer_iterator(const pointer_iterator<Owner, U>& other) noexcept
         : base(other.ptr())
     {}
 
@@ -226,38 +232,38 @@ public:
     // MSVC versions. Explicit forwarders sidestep that entirely and are
     // portable everywhere.
 
-    pointer_iterator& operator++() noexcept
+    constexpr pointer_iterator& operator++() noexcept
     {
         base::operator++();
         return *this;
     }
 
-    pointer_iterator& operator--() noexcept
+    constexpr pointer_iterator& operator--() noexcept
     {
         base::operator--();
         return *this;
     }
 
-    pointer_iterator& operator+=(difference_type n) noexcept
+    constexpr pointer_iterator& operator+=(difference_type n) noexcept
     {
         base::operator+=(n);
         return *this;
     }
 
-    pointer_iterator& operator-=(difference_type n) noexcept
+    constexpr pointer_iterator& operator-=(difference_type n) noexcept
     {
         base::operator-=(n);
         return *this;
     }
 
-    pointer_iterator operator++(int) noexcept
+    constexpr pointer_iterator operator++(int) noexcept
     {
         pointer_iterator tmp = *this;
         ++(*this);
         return tmp;
     }
 
-    pointer_iterator operator--(int) noexcept
+    constexpr pointer_iterator operator--(int) noexcept
     {
         pointer_iterator tmp = *this;
         --(*this);
@@ -265,12 +271,12 @@ public:
     }
 
     // Hides base::operator+ so that it+n stays owner-tagged.
-    pointer_iterator operator+(difference_type n) const noexcept
+    constexpr pointer_iterator operator+(difference_type n) const noexcept
     {
         return pointer_iterator(this->ptr() + n);
     }
 
-    pointer_iterator operator-(difference_type n) const noexcept
+    constexpr pointer_iterator operator-(difference_type n) const noexcept
     {
         return pointer_iterator(this->ptr() - n);
     }
@@ -302,64 +308,65 @@ public:
     using base_it = pointer_iterator_base<T>;
 
     using iterator_category = std::random_access_iterator_tag;
-    using value_type = T;
+    using element_type = T;
+    using value_type = typename traits::remove_cv<T>::type;
     using difference_type = ptrdiff_t;
-    using pointer = value_type*;
-    using reference = value_type&;
+    using pointer = T*;
+    using reference = T&;
 
     reverse_pointer_iterator_base() = default;
 
-    explicit reverse_pointer_iterator_base(base_it it) noexcept
+    constexpr explicit reverse_pointer_iterator_base(base_it it) noexcept
         : m_it(it)
     {}
 
-    reference operator*() const noexcept
+    constexpr reference operator*() const noexcept
     {
         base_it tmp = m_it;
         return *--tmp;
     }
 
-    pointer operator->() const noexcept
+    constexpr pointer operator->() const noexcept
     {
         return mem::addressof(operator*());
     }
 
-    reverse_pointer_iterator_base& operator++() noexcept
+    constexpr reverse_pointer_iterator_base& operator++() noexcept
     {
         --m_it;
         return *this;
     }
 
-    reverse_pointer_iterator_base& operator--() noexcept
+    constexpr reverse_pointer_iterator_base& operator--() noexcept
     {
         ++m_it;
         return *this;
     }
 
-    reverse_pointer_iterator_base& operator+=(difference_type n) noexcept
+    constexpr reverse_pointer_iterator_base& operator+=(difference_type n) noexcept
     {
         m_it -= n;
         return *this;
     }
 
-    reverse_pointer_iterator_base& operator-=(difference_type n) noexcept
+    constexpr reverse_pointer_iterator_base& operator-=(difference_type n) noexcept
     {
         m_it += n;
         return *this;
     }
 
-    reference operator[](difference_type n) const noexcept
+    constexpr reference operator[](difference_type n) const noexcept
     {
         base_it tmp(m_it.ptr() - n);
         return *--tmp;
     }
 
-    pointer ptr() const noexcept
+    constexpr pointer ptr() const noexcept
     {
         return m_it.ptr();
     }
 
-    explicit operator bool() const noexcept
+    constexpr explicit operator bool() const noexcept
     {
         return static_cast<bool>(m_it);
     }
@@ -379,9 +386,9 @@ protected:
 //==============================================================================
 
 template <typename IT>
-class reverse_pointer_iterator : public reverse_pointer_iterator_base<typename IT::value_type>
+class reverse_pointer_iterator : public reverse_pointer_iterator_base<typename IT::element_type>
 {
-    using base = reverse_pointer_iterator_base<typename IT::value_type>;
+    using base = reverse_pointer_iterator_base<typename IT::element_type>;
 
 public:
 
@@ -394,12 +401,12 @@ public:
 
     reverse_pointer_iterator() = default;
 
-    explicit reverse_pointer_iterator(IT it) noexcept
+    constexpr explicit reverse_pointer_iterator(IT it) noexcept
         : base(base_it(it.ptr()))
     {}
 
     template <typename IT2, VX_REQUIRES((traits::is_convertible<IT2, IT>::value))>
-    reverse_pointer_iterator(const reverse_pointer_iterator<IT2>& other) noexcept
+    constexpr reverse_pointer_iterator(const reverse_pointer_iterator<IT2>& other) noexcept
         : base(base_it(other.ptr()))
     {}
 
@@ -408,50 +415,50 @@ public:
     // makes the direction of each op unambiguous at the call site (a
     // reverse iterator's ++ must call the base's ++, not its --).
 
-    reverse_pointer_iterator& operator++() noexcept
+    constexpr reverse_pointer_iterator& operator++() noexcept
     {
         base::operator++();
         return *this;
     }
 
-    reverse_pointer_iterator& operator--() noexcept
+    constexpr reverse_pointer_iterator& operator--() noexcept
     {
         base::operator--();
         return *this;
     }
 
-    reverse_pointer_iterator& operator+=(difference_type n) noexcept
+    constexpr reverse_pointer_iterator& operator+=(difference_type n) noexcept
     {
         base::operator+=(n);
         return *this;
     }
 
-    reverse_pointer_iterator& operator-=(difference_type n) noexcept
+    constexpr reverse_pointer_iterator& operator-=(difference_type n) noexcept
     {
         base::operator-=(n);
         return *this;
     }
 
-    reverse_pointer_iterator operator++(int) noexcept
+    constexpr reverse_pointer_iterator operator++(int) noexcept
     {
         reverse_pointer_iterator tmp = *this;
         ++(*this);
         return tmp;
     }
 
-    reverse_pointer_iterator operator--(int) noexcept
+    constexpr reverse_pointer_iterator operator--(int) noexcept
     {
         reverse_pointer_iterator tmp = *this;
         --(*this);
         return tmp;
     }
 
-    reverse_pointer_iterator operator+(difference_type n) const noexcept
+    constexpr reverse_pointer_iterator operator+(difference_type n) const noexcept
     {
         return reverse_pointer_iterator(IT(this->ptr() - n));
     }
 
-    reverse_pointer_iterator operator-(difference_type n) const noexcept
+    constexpr reverse_pointer_iterator operator-(difference_type n) const noexcept
     {
         return reverse_pointer_iterator(IT(this->ptr() + n));
     }

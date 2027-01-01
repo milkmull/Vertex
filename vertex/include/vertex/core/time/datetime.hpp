@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vertex/core/error/assert.hpp"
 #include "vertex/core/error/error_code.hpp"
 #include "vertex/core/error/expected.hpp"
 #include "vertex/core/requires.hpp"
@@ -269,6 +270,7 @@ struct datetime : datetime_fields
         // is_valid() guarantees every field fits its width below
         C* p = out;
 
+        // array maybe to reduce code size?
         p = detail::write_uint<C, 4>(p, static_cast<uint32_t>(year));
         *p++ = static_cast<C>('-');
         p = detail::write_uint<C, 2>(p, static_cast<uint32_t>(month));

@@ -7,6 +7,7 @@
 #include <iterator>
 #include <list>
 #include <memory>
+#include <numeric>
 #include <string>
 #include <type_traits>
 #include <utility>
@@ -842,7 +843,7 @@ VX_TEST_CASE(test_back_insert_iterator_types)
     VX_STATIC_CHECK((std::is_same<BI::pointer, void>::value));
     VX_STATIC_CHECK((std::is_same<BI::reference, void>::value));
     VX_STATIC_CHECK((std::is_same<BI::difference_type, std::ptrdiff_t>::value));
-    VX_STATIC_CHECK((std::is_same<BI::m_container_type, std::vector<int>>::value));
+    VX_STATIC_CHECK((std::is_same<BI::container_type, std::vector<int>>::value));
 
     VX_STATIC_CHECK((std::is_constructible<BI, std::vector<int>&>::value));
     VX_STATIC_CHECK((!std::is_convertible<std::vector<int>&, BI>::value)); // explicit
@@ -2201,6 +2202,170 @@ VX_TEST_CASE(test_advance)
     VX_CHECK(*it == 3);
     vx::advance(it, -1);
     VX_CHECK(*it == 2);
+}
+
+//=============================================================================
+// container iterators
+//=============================================================================
+
+struct counting_base
+{
+    int a;
+};
+
+struct counting_derived : counting_base
+{
+    int b;
+};
+
+template <typename T>
+using pointer_it = vx::detail::pointer_iterator<Trivial, T>;
+
+template <typename T>
+using reverse_pointer_it = vx::detail::reverse_pointer_iterator<pointer_it<T>>;
+
+VX_TEST_CASE(test_pointer_iterator_conversions)
+{
+    // adds const, and nothing else
+    VX_STATIC_CHECK((std::is_convertible<pointer_it<int>, pointer_it<const int>>::value));
+    VX_STATIC_CHECK((!std::is_convertible<pointer_it<const int>, pointer_it<int>>::value));
+    VX_STATIC_CHECK((!std::is_assignable<pointer_it<int>&, pointer_it<const int>>::value));
+    VX_STATIC_CHECK((!std::is_convertible<pointer_it<int>, pointer_it<long>>::value));
+    VX_STATIC_CHECK((!std::is_convertible<pointer_it<counting_derived>, pointer_it<counting_base>>::value));
+
+    VX_STATIC_CHECK((std::is_convertible<reverse_pointer_it<int>, reverse_pointer_it<const int>>::value));
+    VX_STATIC_CHECK((!std::is_convertible<reverse_pointer_it<const int>, reverse_pointer_it<int>>::value));
+}
+
+VX_TEST_CASE(test_pointer_iterator_types)
+{
+    // std algorithms declare variables of this type, so it must not be const
+    VX_STATIC_CHECK((std::is_same<std::iterator_traits<pointer_it<const int>>::value_type, int>::value));
+    VX_STATIC_CHECK((std::is_same<std::iterator_traits<pointer_it<const int>>::reference, const int&>::value));
+    VX_STATIC_CHECK((std::is_same<std::iterator_traits<pointer_it<const int>>::pointer, const int*>::value));
+    VX_STATIC_CHECK((std::is_same<std::iterator_traits<reverse_pointer_it<const int>>::value_type, int>::value));
+    VX_STATIC_CHECK((std::is_same<std::iterator_traits<reverse_pointer_it<const int>>::reference, const int&>::value));
+
+    const int a[3] = { 1, 2, 3 };
+    int sums[3] = {};
+    std::partial_sum(pointer_it<const int>(a), pointer_it<const int>(a + 3), sums);
+    VX_CHECK(sums[0] == 1 && sums[1] == 3 && sums[2] == 6);
+
+#if defined(__cpp_lib_concepts)
+    VX_STATIC_CHECK(std::contiguous_iterator<pointer_it<int>>);
+    VX_STATIC_CHECK(std::contiguous_iterator<pointer_it<const int>>);
+    VX_STATIC_CHECK(std::random_access_iterator<reverse_pointer_it<int>>);
+    VX_STATIC_CHECK(!std::contiguous_iterator<reverse_pointer_it<int>>);
+#endif
+}
+
+//=============================================================================
+// constexpr
+//=============================================================================
+
+// forwards and backwards through the same numbers with every operator
+template <typename IT>
+constexpr bool walks_over_1_to_4(IT first, IT last)
+{
+    int sum = 0;
+    for (IT it = first; it != last; ++it)
+    {
+        sum = sum * 10 + *it;
+    }
+
+    IT it = first;
+    it += 3;
+    const bool back = *it == 4 && *--it == 3 && *(it - 1) == 2 && *(first + 1) == 2 && first[2] == 3;
+    it -= 2;
+    return sum == 1234 && back && it == first && last - first == 4 && first < last && last >= first;
+}
+
+constexpr int up[4] = { 1, 2, 3, 4 };
+constexpr int down[4] = { 4, 3, 2, 1 };
+
+VX_STATIC_CHECK(walks_over_1_to_4(vx::move_iterator<const int*>(up), vx::move_iterator<const int*>(up + 4)));
+VX_STATIC_CHECK(walks_over_1_to_4(vx::make_reverse_iterator(down + 4), vx::make_reverse_iterator(down + 0)));
+VX_STATIC_CHECK(walks_over_1_to_4(pointer_it<const int>(up), pointer_it<const int>(up + 4)));
+VX_STATIC_CHECK(walks_over_1_to_4(reverse_pointer_it<const int>(pointer_it<const int>(down + 4)), reverse_pointer_it<const int>(pointer_it<const int>(down))));
+
+//=============================================================================
+// back inserter, containers that report errors
+//=============================================================================
+
+struct push_result
+{
+    bool ok;
+
+    explicit operator bool() const
+    { return ok; }
+};
+
+struct reporting_container
+{
+    using value_type = int;
+
+    std::vector<int> v;
+
+    push_result push_back(const int& x)
+    {
+        v.push_back(x);
+        return { true };
+    }
+};
+
+// what it returns is not an error, even if it is 0
+struct returns_reference
+{
+    using value_type = int;
+
+    std::vector<int> v;
+
+    int& push_back(const int& x)
+    {
+        v.push_back(x);
+        return v.back();
+    }
+};
+
+VX_TEST_CASE(test_back_inserter_results)
+{
+    const int src[3] = { 1, 0, 2 };
+
+    reporting_container a;
+    std::copy(src, src + 3, vx::back_inserter(a));
+    VX_CHECK((a.v == std::vector<int>{ 1, 0, 2 }));
+
+    returns_reference b;
+    std::copy(src, src + 3, vx::back_inserter(b));
+    VX_CHECK((b.v == std::vector<int>{ 1, 0, 2 }));
+}
+
+VX_TEST_CASE(test_unwrap)
+{
+    int a[3] = { 1, 2, 3 };
+    const auto it = pointer_it<int>(a + 1);
+
+    VX_STATIC_CHECK((std::is_same<decltype(vx::unwrap(a + 1)), int*>::value));
+    VX_STATIC_CHECK((std::is_same<decltype(vx::unwrap(it)), int*>::value));
+    VX_STATIC_CHECK((std::is_same<decltype(vx::unwrap(pointer_it<const int>(a))), const int*>::value));
+    VX_CHECK(vx::unwrap(a + 1) == a + 1);
+    VX_CHECK(vx::unwrap(it) == a + 1);
+
+    // these walk in another order or through nodes, so they stay what they are
+    const reverse_pointer_it<int> r(it);
+    VX_STATIC_CHECK((std::is_same<decltype(vx::unwrap(r)), reverse_pointer_it<int>>::value));
+    VX_CHECK(vx::unwrap(r) == r);
+
+    std::list<int> l{ 1, 2 };
+    VX_STATIC_CHECK((std::is_same<decltype(vx::unwrap(l.begin())), std::list<int>::iterator>::value));
+    VX_CHECK(vx::unwrap(l.begin()) == l.begin());
+}
+
+VX_TEST_CASE(test_prev_reexport)
+{
+    const int a[3] = { 1, 2, 3 };
+    VX_CHECK(vx::prev(a + 3) == a + 2);
+    VX_CHECK(vx::prev(a + 3, 2) == a + 1);
 }
 
 int main(int argc, char** argv)

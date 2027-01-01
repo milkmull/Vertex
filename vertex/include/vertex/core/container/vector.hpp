@@ -19,7 +19,6 @@
 #include "vertex/core/memory.hpp"
 #include "vertex/core/memory/allocator_traits.hpp"
 #include "vertex/core/memory/object_lifetime.hpp"
-#include "vertex/core/memory/to_address.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/traits/is_same.hpp"
 #include "vertex/core/traits/is_trivially_copyable.hpp"
@@ -232,15 +231,10 @@ public:
         VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
         success ok;
 
-        if constexpr (traits::is_contiguous_iterator_of<IT, T>::value)
+        if constexpr (traits::is_iterator_of<IT, T>::value && traits::is_forward_iterator<IT>::value)
         {
             const size_type count = static_cast<size_type>(vx::distance(first, last));
-            ok = construct_n<construct_method::copy_range>(count, mem::to_address(first));
-        }
-        else if constexpr (traits::has_value_type_of<IT, T>::value && traits::is_forward_iterator<IT>::value)
-        {
-            const size_type count = static_cast<size_type>(vx::distance(first, last));
-            ok = construct_n<construct_method::copy_range>(count, first);
+            ok = construct_n<construct_method::copy_range>(count, vx::unwrap(first));
         }
         else
         {
@@ -312,15 +306,10 @@ public:
         basic_vector v(uninitialized_tag{}, alloc);
 
         success ok;
-        if constexpr (traits::is_contiguous_iterator_of<IT, T>::value)
+        if constexpr (traits::is_iterator_of<IT, T>::value && traits::is_forward_iterator<IT>::value)
         {
             const size_type count = static_cast<size_type>(vx::distance(first, last));
-            ok = v.template construct_n<construct_method::copy_range>(count, mem::to_address(first));
-        }
-        else if constexpr (traits::has_value_type_of<IT, T>::value && traits::is_forward_iterator<IT>::value)
-        {
-            const size_type count = static_cast<size_type>(vx::distance(first, last));
-            ok = v.template construct_n<construct_method::copy_range>(count, first);
+            ok = v.template construct_n<construct_method::copy_range>(count, vx::unwrap(first));
         }
         else
         {
@@ -540,15 +529,10 @@ public:
         VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
         VX_DETAIL_ASSERT_CONTIG_NOT_SELF_RANGE(first, last);
 
-        if constexpr (traits::is_contiguous_iterator_of<IT, T>::value)
+        if constexpr (traits::is_iterator_of<IT, T>::value && traits::is_forward_iterator<IT>::value)
         {
             const size_type count = static_cast<size_type>(vx::distance(first, last));
-            return assign_from<construct_method::copy_range>(count, mem::to_address(first));
-        }
-        else if constexpr (traits::has_value_type_of<IT, T>::value && traits::is_forward_iterator<IT>::value)
-        {
-            const size_type count = static_cast<size_type>(vx::distance(first, last));
-            return assign_from<construct_method::copy_range>(count, first);
+            return assign_from<construct_method::copy_range>(count, vx::unwrap(first));
         }
         else
         {
@@ -1155,15 +1139,10 @@ public:
         VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
         VX_DETAIL_ASSERT_CONTIG_NOT_SELF_RANGE(first, last);
 
-        if constexpr (traits::is_contiguous_iterator_of<IT, T>::value)
+        if constexpr (traits::is_iterator_of<IT, T>::value && traits::is_forward_iterator<IT>::value)
         {
             const size_type count = static_cast<size_type>(vx::distance(first, last));
-            return insert_checked<op_growth_policy, construct_method::copy_range>(off, count, mem::to_address(first));
-        }
-        else if constexpr (traits::has_value_type_of<IT, T>::value && traits::is_forward_iterator<IT>::value)
-        {
-            const size_type count = static_cast<size_type>(vx::distance(first, last));
-            return insert_checked<op_growth_policy, construct_method::copy_range>(off, count, first);
+            return insert_checked<op_growth_policy, construct_method::copy_range>(off, count, vx::unwrap(first));
         }
         else
         {
@@ -1208,15 +1187,10 @@ public:
         VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
         VX_DETAIL_ASSERT_CONTIG_NOT_SELF_RANGE(first, last);
 
-        if constexpr (traits::is_contiguous_iterator_of<IT, T>::value)
+        if constexpr (traits::is_iterator_of<IT, T>::value && traits::is_forward_iterator<IT>::value)
         {
             const size_type count = static_cast<size_type>(vx::distance(first, last));
-            return insert_no_overlap<op_growth_policy, construct_method::copy_range>(pos, count, mem::to_address(first));
-        }
-        else if constexpr (traits::has_value_type_of<IT, T>::value && traits::is_forward_iterator<IT>::value)
-        {
-            const size_type count = static_cast<size_type>(vx::distance(first, last));
-            return insert_no_overlap<op_growth_policy, construct_method::copy_range>(pos, count, first);
+            return insert_no_overlap<op_growth_policy, construct_method::copy_range>(pos, count, vx::unwrap(first));
         }
         else
         {

@@ -234,6 +234,7 @@ constexpr bool assert_contig_contained_range(
 // clang-format off
 template <bool include_end, typename C, typename IT,
     bool direct =
+        traits::is_pointer<IT>::value &&
         traits::has_value_type_of<IT, typename C::value_type>::value,
     bool wrapped =
         detail::is_my_pointer_iterator<IT, C>::value>

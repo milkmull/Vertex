@@ -10,7 +10,6 @@ target_sources(Vertex PRIVATE
     _common/merge_adaptive.hpp
     _common/plain_enum.hpp
     _common/sort_heap_impl.hpp
-    _common/unwrap.hpp
     _common/memcmp_lexicographical.hpp
     _common/memcmp_equal.hpp
     _common/memset_fill.hpp

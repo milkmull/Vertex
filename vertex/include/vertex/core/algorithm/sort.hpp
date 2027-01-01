@@ -5,7 +5,6 @@
 #include "vertex/core/algorithm/_common/merge_adaptive.hpp"
 #include "vertex/core/algorithm/_common/sort_heap_impl.hpp"
 #include "vertex/core/algorithm/_common/temp_buffer.hpp"
-#include "vertex/core/algorithm/_common/unwrap.hpp"
 #include "vertex/core/algorithm/copy.hpp"
 #include "vertex/core/functional/functional.hpp"
 #include "vertex/core/iterator.hpp"
@@ -157,7 +156,7 @@ void stable_sort(IT first, IT last, Compare comp)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
     VX_DETAIL_ASSERT_STRICT_WEAK(first, last, comp);
-    detail::stable_sort_impl(detail::unwrap(first), detail::unwrap(last), comp);
+    detail::stable_sort_impl(vx::unwrap(first), vx::unwrap(last), comp);
 }
 
 template <typename IT, VX_REQUIRES(traits::is_random_access_iterator<IT>::value)>
@@ -343,7 +342,7 @@ constexpr void sort(IT first, IT last, Compare comp)
 {
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
     VX_DETAIL_ASSERT_STRICT_WEAK(first, last, comp);
-    detail::sort_impl(detail::unwrap(first), detail::unwrap(last), comp);
+    detail::sort_impl(vx::unwrap(first), vx::unwrap(last), comp);
 }
 
 template <typename IT, VX_REQUIRES(traits::is_random_access_iterator<IT>::value)>
@@ -372,7 +371,7 @@ constexpr void partial_sort(IT first, IT middle, IT last, Compare comp)
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(middle, last);
     VX_DETAIL_ASSERT_STRICT_WEAK(first, last, comp);
 
-    const auto f = detail::unwrap(first);
+    const auto f = vx::unwrap(first);
     detail::heap_select(f, f + (middle - first), f + (last - first), comp);
     detail::sort_heap_impl(f, static_cast<size_t>(middle - first), comp);
 }
@@ -392,7 +391,7 @@ constexpr void nth_element(IT first, IT nth, IT last, Compare comp)
     VX_DETAIL_ASSERT_VALID_ITER_RANGE(nth, last);
     VX_DETAIL_ASSERT_STRICT_WEAK(first, last, comp);
 
-    const auto f = detail::unwrap(first);
+    const auto f = vx::unwrap(first);
     detail::nth_element_impl(f, f + (nth - first), f + (last - first), comp);
 }
 

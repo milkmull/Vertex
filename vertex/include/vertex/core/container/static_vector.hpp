@@ -17,7 +17,6 @@
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/memory.hpp"
 #include "vertex/core/memory/object_lifetime.hpp"
-#include "vertex/core/memory/to_address.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/traits/value_type.hpp"
@@ -174,21 +173,7 @@ private:
     // iterators whose distance can be taken up front and copied from in bulk
     template <typename IT>
     static constexpr bool is_sized_source =
-        traits::is_contiguous_iterator_of<IT, T>::value ||
-        (traits::has_value_type_of<IT, T>::value && traits::is_forward_iterator<IT>::value);
-
-    template <typename IT>
-    static auto unwrap(IT it) noexcept
-    {
-        if constexpr (traits::is_contiguous_iterator_of<IT, T>::value)
-        {
-            return mem::to_address(it);
-        }
-        else
-        {
-            return it;
-        }
-    }
+        traits::is_iterator_of<IT, T>::value && traits::is_forward_iterator<IT>::value;
 
     void set_size(size_type n) noexcept
     {
@@ -328,7 +313,7 @@ public:
         {
             const size_type count = static_cast<size_type>(vx::distance(first, last));
             VX_RET_ERR_IF(count > N, err::size_error);
-            detail::static_assign_copy(data(), size(), unwrap(first), count);
+            detail::static_assign_copy(data(), size(), vx::unwrap(first), count);
             set_size(count);
         }
         else
@@ -674,7 +659,7 @@ public:
         {
             const size_type count = static_cast<size_type>(vx::distance(first, last));
             VX_RET_UNEXPECTED_ERR_IF(count > room(), err::size_error);
-            detail::static_insert_copy(data(), size(), off, unwrap(first), count);
+            detail::static_insert_copy(data(), size(), off, vx::unwrap(first), count);
             set_size(size() + count);
         }
         else

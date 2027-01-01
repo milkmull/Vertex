@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "vertex/core/error/error_code.hpp"
+#include "vertex/core/error/error_result.hpp"
 #include "vertex/core/error/expected.hpp"
 #include "vertex_test/test.hpp"
 
@@ -1067,6 +1068,55 @@ VX_TEST_CASE(expected_triviality)
         VX_CHECK(!b.has_value());
         VX_CHECK(&b.error() == &code);
     }
+}
+
+//=============================================================================
+// error_result
+//=============================================================================
+
+struct says_yes_or_no
+{
+    bool ok;
+
+    constexpr explicit operator bool() const { return ok; }
+};
+
+VX_TEST_CASE(test_error_result)
+{
+    namespace err = vx::err;
+
+    VX_STATIC_CHECK(err::is_error_result<bool>::value);
+    VX_STATIC_CHECK(err::is_error_result<err::code>::value);
+    VX_STATIC_CHECK(err::is_error_result<vx::error>::value);
+    VX_STATIC_CHECK(err::is_error_result<vx::success>::value);
+    VX_STATIC_CHECK((err::is_error_result<vx::expected<int, vx::error>>::value));
+    VX_STATIC_CHECK((err::is_error_result<vx::expected<int, const char*>>::value));
+    VX_STATIC_CHECK(err::is_error_result<says_yes_or_no>::value);
+
+    VX_STATIC_CHECK(!err::is_error_result<void>::value);
+    VX_STATIC_CHECK(!err::is_error_result<int>::value);
+    VX_STATIC_CHECK(!err::is_error_result<int*>::value);
+    VX_STATIC_CHECK(!err::is_error_result<bool&>::value); // an element, not a result
+
+    // error and success are opposites as a bool, and the same here
+    VX_STATIC_CHECK(err::to_error(vx::error(err::none)) == err::none);
+    VX_STATIC_CHECK(err::to_error(vx::error(err::size_error)) == err::size_error);
+    VX_STATIC_CHECK(err::to_error(vx::success(err::none)) == err::none);
+    VX_STATIC_CHECK(err::to_error(vx::success(err::size_error)) == err::size_error);
+    VX_STATIC_CHECK(err::to_error(err::none) == err::none);
+    VX_STATIC_CHECK(err::to_error(err::size_error) == err::size_error);
+    VX_STATIC_CHECK(err::to_error(true) == err::none);
+    VX_STATIC_CHECK(err::to_error(false) == err::out_of_memory);
+    VX_STATIC_CHECK(err::to_error(says_yes_or_no{ true }) == err::none);
+    VX_STATIC_CHECK(err::to_error(says_yes_or_no{ false }) == err::out_of_memory);
+
+    using result = vx::expected<int, vx::error>;
+    VX_CHECK(err::to_error(result(1)) == err::none);
+    VX_CHECK(err::to_error(result(vx::make_unexpected(vx::error(err::size_error)))) == err::size_error);
+
+    using other = vx::expected<int, const char*>;
+    VX_CHECK(err::to_error(other(1)) == err::none);
+    VX_CHECK(err::to_error(other(vx::make_unexpected("full"))) == err::out_of_memory);
 }
 
 int main(int argc, char** argv)

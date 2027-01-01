@@ -1,10 +1,12 @@
 #pragma once
 
 #include "vertex/core/error/error_code.hpp"
+#include "vertex/core/error/error_result.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/traits/bool_constant.hpp"
 #include "vertex/core/traits/declval.hpp"
 #include "vertex/core/traits/is_same.hpp"
+#include "vertex/core/traits/is_void.hpp"
 #include "vertex/core/traits/make_void.hpp"
 #include "vertex/core/types.hpp"
 
@@ -39,74 +41,20 @@ typename S::value_type* mutable_data(S& s) noexcept
     return &s[0];
 }
 
-namespace detail {
-
-template <typename R>
-struct resize_result;
-
-template <>
-struct resize_result<bool>
-{
-    static error get(bool ok) noexcept
-    {
-        return ok ? err::none : err::out_of_memory;
-    }
-};
-
-template <>
-struct resize_result<err::code>
-{
-    static error get(err::code e) noexcept
-    {
-        return e;
-    }
-};
-
-template <>
-struct resize_result<error>
-{
-    static error get(error e) noexcept
-    {
-        return e;
-    }
-};
-
-template <>
-struct resize_result<success>
-{
-    static error get(success s) noexcept
-    {
-        return s;
-    }
-};
-
-template <typename S, typename R = decltype(traits::declval<S&>().resize(size_t{}))>
-struct resizer
-{
-    static error apply(S& s, size_t n)
-    {
-        return resize_result<R>::get(s.resize(n));
-    }
-};
-
-// std strings: resize() returns nothing and counts as success.
+// resize() with an error result, for every way that resize() can report failure.
+// Returning nothing, like std::basic_string, counts as success.
 template <typename S>
-struct resizer<S, void>
+error try_resize(S& s, const size_t n)
 {
-    static error apply(S& s, size_t n)
+    if constexpr (traits::is_void<decltype(s.resize(n))>::value)
     {
         s.resize(n);
         return err::none;
     }
-};
-
-} // namespace detail
-
-// resize() with an error result, for resize() returning void, bool, err::code or error.
-template <typename S>
-error try_resize(S& s, const size_t n)
-{
-    return detail::resizer<S>::apply(s, n);
+    else
+    {
+        return err::to_error(s.resize(n));
+    }
 }
 
 } // namespace str

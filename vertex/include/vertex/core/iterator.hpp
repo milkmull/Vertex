@@ -3,8 +3,11 @@
 #include <iterator>
 
 #include "vertex/config/attributes.hpp"
-#include "vertex/core/memory/addressof.hpp"
 #include "vertex/core/error/assert.hpp"
+#include "vertex/core/error/error_result.hpp"
+#include "vertex/core/error/verify.hpp"
+#include "vertex/core/memory/addressof.hpp"
+#include "vertex/core/memory/to_address.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/traits/conditional.hpp"
 #include "vertex/core/traits/declval.hpp"
@@ -37,86 +40,86 @@ public:
 
     reverse_iterator() = default;
 
-    explicit reverse_iterator(IT it) noexcept
+    constexpr explicit reverse_iterator(IT it) noexcept
         : m_it(it)
     {}
 
     template <typename IT2, VX_REQUIRES(traits::is_convertible<const IT2&, IT>::value)>
-    reverse_iterator(const reverse_iterator<IT2>& other) noexcept
+    constexpr reverse_iterator(const reverse_iterator<IT2>& other) noexcept
         : m_it(other.base())
     {}
 
     template <typename IT2, VX_REQUIRES(traits::is_assignable<IT&, const IT2&>::value)>
-    reverse_iterator& operator=(const reverse_iterator<IT2>& other) noexcept
+    constexpr reverse_iterator& operator=(const reverse_iterator<IT2>& other) noexcept
     {
         m_it = other.base();
         return *this;
     }
 
-    iterator_type base() const noexcept
+    constexpr iterator_type base() const noexcept
     {
         return m_it;
     }
 
-    reference operator*() const
+    constexpr reference operator*() const
     {
         IT tmp = m_it;
         return *--tmp;
     }
 
-    pointer operator->() const
+    constexpr pointer operator->() const
     {
         return mem::addressof(operator*());
     }
 
-    reference operator[](difference_type n) const
+    constexpr reference operator[](difference_type n) const
     {
         return *(*this + n);
     }
 
-    reverse_iterator& operator++() noexcept
+    constexpr reverse_iterator& operator++() noexcept
     {
         --m_it;
         return *this;
     }
 
-    reverse_iterator operator++(int) noexcept
+    constexpr reverse_iterator operator++(int) noexcept
     {
         auto tmp = *this;
         --m_it;
         return tmp;
     }
 
-    reverse_iterator& operator--() noexcept
+    constexpr reverse_iterator& operator--() noexcept
     {
         ++m_it;
         return *this;
     }
 
-    reverse_iterator operator--(int) noexcept
+    constexpr reverse_iterator operator--(int) noexcept
     {
         auto tmp = *this;
         ++m_it;
         return tmp;
     }
 
-    reverse_iterator operator+(difference_type n) const noexcept
+    constexpr reverse_iterator operator+(difference_type n) const noexcept
     {
         return reverse_iterator(m_it - n);
     }
 
-    reverse_iterator& operator+=(difference_type n) noexcept
+    constexpr reverse_iterator& operator+=(difference_type n) noexcept
     {
         m_it -= n;
         return *this;
     }
 
-    reverse_iterator operator-(difference_type n) const noexcept
+    constexpr reverse_iterator operator-(difference_type n) const noexcept
     {
         return reverse_iterator(m_it + n);
     }
 
-    reverse_iterator& operator-=(difference_type n) noexcept
+    constexpr reverse_iterator& operator-=(difference_type n) noexcept
     {
         m_it += n;
         return *this;
@@ -130,7 +133,7 @@ private:
 //==============================================================================
 
 template <typename IT>
-reverse_iterator<IT> operator+(
+constexpr reverse_iterator<IT> operator+(
     typename reverse_iterator<IT>::difference_type n,
     const reverse_iterator<IT>& it) noexcept
 {
@@ -184,7 +187,7 @@ constexpr bool operator>=(const reverse_iterator<IT1>& a, const reverse_iterator
 //==============================================================================
 
 template <typename IT>
-reverse_iterator<IT> make_reverse_iterator(IT it) noexcept
+constexpr reverse_iterator<IT> make_reverse_iterator(IT it) noexcept
 {
     return reverse_iterator<IT>(it);
 }
@@ -203,7 +206,7 @@ public:
     using pointer = void;
     using reference = void;
 
-    using m_container_type = T;
+    using container_type = T;
     using difference_type = ptrdiff_t;
 
     constexpr explicit back_insert_iterator(T& c) noexcept
@@ -212,13 +215,13 @@ public:
 
     constexpr back_insert_iterator& operator=(const typename T::value_type& v)
     {
-        m_container->push_back(v);
+        append(v);
         return *this;
     }
 
     constexpr back_insert_iterator& operator=(typename T::value_type&& v)
     {
-        m_container->push_back(vx::move(v));
+        append(vx::move(v));
         return *this;
     }
 
@@ -235,6 +238,23 @@ public:
     constexpr back_insert_iterator operator++(int) noexcept
     {
         return *this;
+    }
+
+private:
+
+    // Our containers return an error when they can not grow. An output iterator has no way
+    // to report it, so it is fatal, like in the constructors that take a range.
+    template <typename U>
+    constexpr void append(U&& v)
+    {
+        if constexpr (err::is_error_result<decltype(m_container->push_back(vx::forward<U>(v)))>::value)
+        {
+            VX_VERIFY(err::to_error(m_container->push_back(vx::forward<U>(v))) == err::none);
+        }
+        else
+        {
+            m_container->push_back(vx::forward<U>(v));
+        }
     }
 
 protected:
@@ -273,78 +293,78 @@ public:
 
     move_iterator() = default;
 
-    explicit move_iterator(IT it) noexcept
+    constexpr explicit move_iterator(IT it) noexcept
         : m_it(it)
     {}
 
     template <typename IT2, VX_REQUIRES(traits::is_convertible<const IT2&, IT>::value)>
-    move_iterator(const move_iterator<IT2>& other) noexcept
+    constexpr move_iterator(const move_iterator<IT2>& other) noexcept
         : m_it(other.base())
     {}
 
-    iterator_type base() const noexcept
+    constexpr iterator_type base() const noexcept
     {
         return m_it;
     }
 
-    reference operator*() const
+    constexpr reference operator*() const
     {
         return static_cast<reference>(*m_it);
     }
 
-    pointer operator->() const noexcept
+    constexpr pointer operator->() const noexcept
     {
         return m_it;
     }
 
-    reference operator[](difference_type n) const
+    constexpr reference operator[](difference_type n) const
     {
         return static_cast<reference>(m_it[n]);
     }
 
-    move_iterator& operator++() noexcept
+    constexpr move_iterator& operator++() noexcept
     {
         ++m_it;
         return *this;
     }
 
-    move_iterator operator++(int) noexcept
+    constexpr move_iterator operator++(int) noexcept
     {
         auto tmp = *this;
         ++m_it;
         return tmp;
     }
 
-    move_iterator& operator--() noexcept
+    constexpr move_iterator& operator--() noexcept
     {
         --m_it;
         return *this;
     }
 
-    move_iterator operator--(int) noexcept
+    constexpr move_iterator operator--(int) noexcept
     {
         auto tmp = *this;
         --m_it;
         return tmp;
     }
 
-    move_iterator operator+(difference_type n) const noexcept
+    constexpr move_iterator operator+(difference_type n) const noexcept
     {
         return move_iterator(m_it + n);
     }
 
-    move_iterator& operator+=(difference_type n) noexcept
+    constexpr move_iterator& operator+=(difference_type n) noexcept
     {
         m_it += n;
         return *this;
     }
 
-    move_iterator operator-(difference_type n) const noexcept
+    constexpr move_iterator operator-(difference_type n) const noexcept
     {
         return move_iterator(m_it - n);
     }
 
-    move_iterator& operator-=(difference_type n) noexcept
+    constexpr move_iterator& operator-=(difference_type n) noexcept
     {
         m_it -= n;
         return *this;
@@ -352,7 +372,7 @@ public:
 
 private:
 
-    IT m_it;
+    IT m_it{};
 };
 
 //==============================================================================
@@ -451,11 +471,37 @@ using std::distance;
 using std::next;
 
 //==============================================================================
+// prev
+//==============================================================================
+
+using std::prev;
+
+//==============================================================================
+// unwrap
+//==============================================================================
+// Contiguous iterators -> raw pointer, others unchanged. For code that does the
+// same with both, but should see a pointer when there is one. Asks the trait and
+// does not look for .ptr(): reverse iterators have one too, but walk the other way.
+//==============================================================================
+
+template <typename IT, VX_REQUIRES(traits::is_contiguous_iterator<IT>::value)>
+constexpr auto unwrap(IT it) noexcept
+{
+    return mem::to_address(it);
+}
+
+template <typename IT, VX_REQUIRES(!traits::is_contiguous_iterator<IT>::value)>
+constexpr IT unwrap(IT it) noexcept
+{
+    return it;
+}
+
+//==============================================================================
 // iter swap
 //==============================================================================
 
 template <typename IT1, typename IT2>
-inline void iter_swap(IT1 a, IT2 b)
+constexpr void iter_swap(IT1 a, IT2 b)
 {
     swap(*a, *b);
 }

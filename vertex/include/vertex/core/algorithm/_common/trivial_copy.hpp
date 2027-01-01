@@ -75,7 +75,7 @@ template <typename SrcIt, typename DstIt>
 struct can_memmove_between : bool_constant<iterators_are_contiguous<SrcIt, DstIt>::value && !iterator_is_volatile<SrcIt>::value && !iterator_is_volatile<DstIt>::value>
 {};
 
-// Some iterators (ours included) keep the const of a const_iterator in value_type.
+// Some iterators keep the const of a const_iterator in value_type.
 template <typename It>
 using iter_element_t = typename remove_cv<iter_value_t<It>>::type;
 
