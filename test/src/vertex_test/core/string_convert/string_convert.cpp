@@ -1,10 +1,18 @@
+// Tests for vx::strconv: integer, hex and floating point conversion.
+//
+// Every expected value is written out here or in the tables next to this file;
+// nothing is compared against the standard library.
+//
+// A failure prints the type, the character type, the input, the options and both
+// results. Failures from a table also name the table and index. Run one group
+// with --filter, e.g. --filter float_to_string.
+
 #include <array>
 #include <cstdint>
-#include <iostream>
 #include <string>
-#include <utility>
-#include <type_traits>
 #include <string_view>
+#include <type_traits>
+#include <utility>
 #include <vector>
 
 #define VX_STRING_CONVERT_BASE_36_SUPPORT
@@ -16,6 +24,8 @@
 #include "vertex/core/string_convert/to_string.hpp"
 #include "vertex_test/core/string/test_common.hpp"
 #include "vertex_test/test.hpp"
+
+#include "vertex_test/core/string_convert/test_base.hpp"
 
 #include "vertex_test/core/string_convert/integer_to_string_test_data.hpp"
 
@@ -37,14 +47,230 @@
 #include "vertex_test/core/string_convert/double_scientific_to_string_test_cases_4.hpp"
 #include "vertex_test/core/string_convert/double_to_string_test_cases.hpp"
 
-#define LIT(x)          VX_LIT(C, x)
-#define NUM(x)          static_cast<I>(x)
-#define CHECK_STR(a, b) VX_CHECK(test_equal(a, b))
+// The line of the caller, when used as a default argument. Without compiler
+// support failures report line 0, and are found by their input instead.
+#if VX_HAS_BUILTIN(__builtin_LINE) || (defined(__GNUC__) && !defined(__clang__)) || \
+    (defined(_MSC_VER) && !defined(__clang__) && (_MSC_VER >= 1926))
+    #define CASE_LINE __builtin_LINE()
+#else
+    #define CASE_LINE 0
+#endif
 
-#define PRINT_CASE 1
+#define LIT(x) VX_LIT(C, x)
 
 // https://github.com/microsoft/STL/blob/020513e211529e7be30cb3e0ca310869701286da/tests/std/tests/P0067R5_charconv/test.cpp#L1012
 
+//==============================================================================
+// failure reporting
+//==============================================================================
+
+namespace {
+
+// where the current case comes from, printed with each failure
+struct case_context
+{
+    const char* table = nullptr;
+    size_t index = 0;
+};
+
+case_context g_context;
+
+// Prints the first few failures of a test in full and counts the rest.
+struct report_scope
+{
+    static constexpr size_t max_reports = 5;
+    static size_t count;
+
+    report_scope() { count = 0; }
+
+    ~report_scope()
+    {
+        if (count > max_reports)
+        {
+            std::fprintf(stderr, "  ... and %zu more failures in this test\n", count - max_reports);
+        }
+    }
+};
+
+size_t report_scope::count = 0;
+
+template <typename T> constexpr const char* type_name() { return "?"; }
+#define TYPE_NAME(T) template <> constexpr const char* type_name<T>() { return #T; }
+TYPE_NAME(char)
+TYPE_NAME(signed char)
+TYPE_NAME(unsigned char)
+TYPE_NAME(wchar_t)
+#if defined(__cpp_lib_char8_t)
+TYPE_NAME(char8_t)
+#endif
+TYPE_NAME(char16_t)
+TYPE_NAME(char32_t)
+TYPE_NAME(short)
+TYPE_NAME(unsigned short)
+TYPE_NAME(int)
+TYPE_NAME(unsigned int)
+TYPE_NAME(long)
+TYPE_NAME(unsigned long)
+TYPE_NAME(long long)
+TYPE_NAME(unsigned long long)
+TYPE_NAME(float)
+TYPE_NAME(double)
+#undef TYPE_NAME
+
+// printable ascii as is, everything else as \{hex}; long strings are shortened
+template <typename C>
+std::string show(const C* s, size_t size)
+{
+    std::string r = "\"";
+    for (size_t i = 0; i < size; ++i)
+    {
+        if (size > 80 && i == 40)
+        {
+            r += "...";
+            i = size - 20;
+        }
+
+        const auto u = static_cast<uint32_t>(static_cast<typename std::make_unsigned<C>::type>(s[i]));
+        if (u >= 0x20 && u < 0x7F)
+        {
+            r += static_cast<char>(u);
+        }
+        else
+        {
+            char tmp[16];
+            std::snprintf(tmp, sizeof(tmp), "\\{%x}", static_cast<unsigned>(u));
+            r += tmp;
+        }
+    }
+    r += "\"";
+    if (size > 80)
+    {
+        r += " (" + std::to_string(size) + " chars)";
+    }
+    return r;
+}
+
+template <typename T>
+std::string show_value(T value)
+{
+    if constexpr (std::is_floating_point<T>::value)
+    {
+        using U = typename float_traits<T>::uint_type;
+        char tmp[64];
+        std::snprintf(tmp, sizeof(tmp), "%.17g (bits 0x%llx)", static_cast<double>(value),
+            static_cast<unsigned long long>(bit::bit_cast<U>(value)));
+        return tmp;
+    }
+    else
+    {
+        return std::to_string(value);
+    }
+}
+
+const char* name_of(strconv::to_string_error e)
+{
+    switch (e)
+    {
+        case strconv::to_string_error::none: return "none";
+        case strconv::to_string_error::buffer_too_small: return "buffer_too_small";
+        case strconv::to_string_error::precision_too_large: return "precision_too_large";
+        case strconv::to_string_error::allocation_failed: return "allocation_failed";
+    }
+    return "?";
+}
+
+const char* name_of(strconv::from_string_error e)
+{
+    switch (e)
+    {
+        case strconv::from_string_error::none: return "none";
+        case strconv::from_string_error::invalid_argument: return "invalid_argument";
+        case strconv::from_string_error::out_of_range: return "out_of_range";
+        case strconv::from_string_error::buffer_too_small: return "buffer_too_small";
+    }
+    return "?";
+}
+
+const char* name_of(strconv::float_format f)
+{
+    switch (f)
+    {
+        case strconv::float_format::general: return "general";
+        case strconv::float_format::fixed: return "fixed";
+        case strconv::float_format::scientific: return "scientific";
+        case strconv::float_format::hex: return "hex";
+    }
+    return "?";
+}
+
+std::string describe(const strconv::integer_to_string_format_options& f)
+{
+    std::string r = "base=" + std::to_string(f.base);
+    if (f.uppercase) r += " uppercase";
+    if (f.force_sign) r += " force_sign";
+    return r;
+}
+
+template <typename C>
+std::string describe(const strconv::float_to_string_format_options<C>& f)
+{
+    std::string r = std::string("format=") + name_of(f.format);
+    r += " precision=" + (f.precision == strconv::detail::precision_unspecified ? std::string("default") : std::to_string(f.precision));
+    if (f.decimal_point != static_cast<C>('.')) r += " decimal_point=" + show(&f.decimal_point, 1);
+    if (f.uppercase) r += " uppercase";
+    if (f.force_sign) r += " force_sign";
+    if (f.force_exp_sign) r += " force_exp_sign";
+    if (!f.round) r += " no_round";
+    return r;
+}
+
+template <typename C>
+std::string describe(const strconv::float_from_string_format_options<C>& f)
+{
+    std::string r = std::string("format=") + name_of(f.format);
+    if (f.decimal_point != static_cast<C>('.')) r += " decimal_point=" + show(&f.decimal_point, 1);
+    return r;
+}
+
+std::string describe(int base)
+{
+    return "base=" + std::to_string(base);
+}
+
+// `line` is the line of the failing case in this file
+void report(int line, const std::string& what, const std::string& expected, const std::string& got)
+{
+    if (++report_scope::count > report_scope::max_reports)
+    {
+        // still marks the test as failed
+        if (report_scope::count == report_scope::max_reports + 1)
+        {
+            vx::test::detail::check_failed(__FILE__, line, "further failures suppressed");
+        }
+        return;
+    }
+
+    std::string msg = what;
+    if (g_context.table)
+    {
+        msg += "\n    table:    " + std::string(g_context.table) + "[" + std::to_string(g_context.index) + "]";
+    }
+    msg += "\n    expected: " + expected;
+    msg += "\n    got:      " + got;
+    vx::test::detail::check_failed(__FILE__, line, msg.c_str());
+}
+
+// a plain condition with a description of the case, for checks outside the helpers
+#define EXPECT(cond, what) \
+    do \
+    { \
+        if (!(cond)) report(__LINE__, what, #cond, "false"); \
+    } while (0)
+
+} // namespace
+
+//==============================================================================
+// helpers
 //==============================================================================
 
 // Local helpers, so the tests don't depend on the library under test.
@@ -62,19 +288,6 @@ std::basic_string<C> widen(const S& s)
     return std::basic_string<C>(v.begin(), v.end());
 }
 
-template <typename A, typename B>
-bool test_equal(const A& a, const B& b)
-{
-    const std::basic_string_view<typename std::decay<decltype(a[0])>::type> va(a), vb(b);
-    return va == vb;
-}
-
-template <typename C>
-bool test_equal(const C* a, size_t a_size, const C* b, size_t b_size)
-{
-    return std::basic_string_view<C>(a, a_size) == std::basic_string_view<C>(b, b_size);
-}
-
 template <typename C>
 bool all_of(const C* ptr, size_t count, C c)
 {
@@ -89,140 +302,58 @@ bool all_of(const C* ptr, size_t count, C c)
     return true;
 }
 
-template <typename T, typename C, typename Options>
-void test_common_to_string(const T value, const Options& fmt, const std::basic_string_view<C> correct)
+// Runs convert(buffer, size) with every size from 0 to just past the expected
+// length. Short buffers must report buffer_too_small, and nothing outside the
+// given range may ever be written.
+template <typename C, typename Convert, typename Describe>
+void check_every_buffer_size(int line, std::basic_string_view<C> correct, const Convert& convert, const Describe& what)
 {
-    // Important: Test every effective buffer size from 0 through correct.size() and slightly beyond. For the sizes
-    // less than correct.size(), this verifies that the too-small buffer is correctly detected, and that we don't
-    // attempt to write outside of it, even by a single char. (This exhaustive validation is necessary because the
-    // implementation must check whenever it attempts to write. Sometimes we can calculate the total size and perform
-    // a single check, but sometimes we need to check when writing each part of the res.) Testing correct.size()
-    // verifies that we can succeed without overrunning, and testing slightly larger sizes verifies that we can succeed
-    // without attempting to write to extra chars even when they're available. Finally, we also verify that we aren't
-    // underrunning the buffer. This is a concern because sometimes we walk backwards when rounding.
-
-    // detect buffer underruns (specific value isn't important)
-    constexpr size_t buf_prefix = 20;
-    // detect buffer overruns (specific value isn't important)
-    constexpr size_t buf_suffix = 30;
-
-    constexpr size_t space = std::is_integral<T>::value
-        ? 1 + 64 // worst case: -2^63 in binary
-        : std::is_same<T, float>::value
-        ? 1 + 151   // worst case: negative min subnormal float, fixed notation
-        : 1 + 1076; // worst case: negative min subnormal double, fixed notation
-
-#if PRINT_CASE
-
-    if constexpr (std::is_same<C, char>::value)
-    {
-        std::cout << "to string: " << value << std::endl;
-    }
-
-#endif
-
-    constexpr size_t buf_size = buf_prefix + space + buf_suffix;
-    std::array<C, buf_size> buf;
-
-    C* const buf_begin = buf.data();
-    C* const buf_end = buf_begin + buf_size;
-    C* const first = buf_begin + buf_prefix;
-
-    constexpr size_t extra_chars = 3;
-    static_assert(extra_chars + 10 < buf_suffix, "The specific values aren't important, but there should be plenty of room to detect buffer overruns.");
-
+    // detect buffer underruns and overruns (specific values aren't important)
+    constexpr size_t prefix = 20;
+    constexpr size_t suffix = 30;
+    constexpr size_t extra = 3;
+    constexpr size_t space = 1 + 1076; // negative min subnormal double in fixed notation
     constexpr C fill_char = '@';
 
-    for (size_t n = 0; n <= correct.size() + extra_chars; ++n)
+    std::array<C, prefix + space + suffix> buf;
+    C* const first = buf.data() + prefix;
+
+    for (size_t n = 0; n <= correct.size() + extra; ++n)
     {
-        VX_CHECK(n <= static_cast<size_t>(buf_end - first));
         buf.fill(fill_char);
+        const strconv::to_string_result res = convert(first, n);
 
-        strconv::to_string_result res = strconv::to_string(value, first, n, fmt);
-        C* const last = first + n;
+        const bool fits = n >= correct.size();
+        const bool result_ok = fits
+            ? res.err == strconv::to_string_error::none && res.count == correct.size() &&
+                std::basic_string_view<C>(first, res.count) == correct
+            : res.err == strconv::to_string_error::buffer_too_small && res.count == 0;
 
-        if (n < correct.size())
+        // [first, first + n) is unspecified on failure
+        const C* const unused = fits ? first + correct.size() : first + n;
+        const bool bounds_ok = all_of<C>(buf.data(), prefix, fill_char) && all_of<C>(unused, suffix, fill_char);
+
+        if (!result_ok || !bounds_ok)
         {
-            VX_CHECK(res.count == 0);
-            VX_CHECK(res.err == strconv::to_string_error::buffer_too_small);
-            VX_CHECK(all_of(buf_begin, buf_prefix, fill_char));
-            // [first, last) is unspecified
-            VX_CHECK(all_of(last, buf_suffix, fill_char));
-        }
-        else
-        {
-            VX_CHECK(res.count == correct.size());
-            VX_CHECK(res.err == strconv::to_string_error::none);
-            VX_CHECK(all_of(buf_begin, buf_prefix, fill_char));
-            VX_CHECK(test_equal(first, res.count, correct.data(), correct.size()));
-            VX_CHECK(all_of(first + res.count, buf_suffix, fill_char));
+            const size_t got_size = res.count <= space ? res.count : 0;
+            report(line,
+                what() + " buffer_size=" + std::to_string(n) + (bounds_ok ? "" : "  (wrote outside the buffer)"),
+                fits ? show(correct.data(), correct.size()) : "buffer_too_small",
+                show(first, got_size) + " count=" + std::to_string(res.count) + " err=" + name_of(res.err));
+            return; // one report per case
         }
     }
 }
 
-//==============================================================================
-
-template <typename I, typename C>
-void test_integer_to_string(const I value, const strconv::integer_to_string_format_options& fmt, const std::basic_string_view<C> correct)
+template <typename T, typename C, typename Options>
+void check_to_string(const T value, const Options& fmt, const std::basic_string_view<C> correct, int line = CASE_LINE)
 {
-    test_common_to_string(value, fmt, correct);
-
-    // Also test successful from_string() scenarios.
-    {
-        I out = 0;
-        const strconv::from_string_result res = strconv::from_string(correct.data(), correct.size(), out, fmt.base);
-
-        VX_CHECK(res.count == correct.size());
-        VX_CHECK(res.err == fse_none);
-        VX_CHECK(out == value);
-    }
-}
-
-template <typename I, typename C>
-bool test_integer_to_string()
-{
-    strconv::integer_to_string_format_options fmt;
-
-    for (int base = 2; base <= 36; ++base)
-    {
-        fmt.base = base;
-
-        test_integer_to_string<I, C>(static_cast<I>(0), fmt, LIT("0"));
-        test_integer_to_string<I, C>(static_cast<I>(1), fmt, LIT("1"));
-
-        // tests [3, 71]
-        {
-            const auto tmp = widen<C>(output_max_digit[base]);
-            test_integer_to_string<I, C>(static_cast<I>(base * 2 - 1), fmt, tmp);
-        }
-
-        for (const auto& p : output_positive)
-        {
-            if (p.first <= static_cast<uint64_t>(std::numeric_limits<I>::max()))
-            {
-                const auto tmp = widen<C>(p.second[static_cast<size_t>(base)]);
-                test_integer_to_string<I, C>(static_cast<I>(p.first), fmt, tmp);
-            }
-        }
-
-        if constexpr (std::is_signed<I>::value)
-        {
-            test_integer_to_string<I, C>(static_cast<I>(-1), fmt, LIT("-1"));
-
-            for (const auto& p : output_negative)
-            {
-                if (p.first >= static_cast<int64_t>(std::numeric_limits<I>::min()))
-                {
-                    const auto tmp = widen<C>(p.second[static_cast<size_t>(base)]);
-                    test_integer_to_string<I, C>(static_cast<I>(p.first), fmt, tmp);
-                }
-            }
-        }
-    }
-
-    fmt.base = 10;
-    test_integer_to_string<I, C>(static_cast<I>(42), fmt, LIT("42"));
-    return true;
+    check_every_buffer_size<C>(line, correct,
+        [&](C* buf, size_t n) { return strconv::to_string(value, buf, n, fmt); },
+        [&]() {
+            return std::string("to_string(") + type_name<T>() + " -> " + type_name<C>() + ") value=" +
+                show_value(value) + " " + describe(fmt);
+        });
 }
 
 enum class test_from_string_mode
@@ -246,6 +377,8 @@ struct optional
     T value;
 };
 
+// value is compared bit for bit; on failure the output must be left alone,
+// except that floats receive the clamped value when out of range
 template <typename T, typename C, typename Options>
 void test_from_string(
     const std::basic_string_view<C> input,
@@ -253,73 +386,114 @@ void test_from_string(
     const size_t correct_count,
     const strconv::from_string_error correct_err,
     optional<T> correct_value = {},
-    const test_from_string_mode mode = test_from_string_mode::normal)
+    const test_from_string_mode mode = test_from_string_mode::normal,
+    int line = CASE_LINE)
 {
-    if constexpr (std::is_integral<T>::value)
-    {
-        VX_CHECK(mode == test_from_string_mode::normal);
-    }
-
-#if PRINT_CASE
-
-    if constexpr (std::is_same<C, char>::value)
-    {
-        std::cout << "from string: " << input << std::endl;
-    }
-
-#endif
-
     constexpr T unmodified = 111;
     T out = unmodified;
     const strconv::from_string_result res = strconv::from_string(input.data(), input.size(), out, fmt);
 
-    VX_CHECK(res.count == correct_count);
-    VX_CHECK(res.err == correct_err);
+    const bool writes_value = correct_err == strconv::from_string_error::none ||
+        (std::is_floating_point<T>::value && correct_err == strconv::from_string_error::out_of_range);
 
-    if (correct_err == fse_none || (std::is_floating_point<T>::value && correct_err == strconv::from_string_error::out_of_range))
+    bool value_ok = false;
+    std::string expected_value;
+
+    if (!writes_value)
     {
-        if constexpr (std::is_floating_point<T>::value)
+        value_ok = !correct_value.has_value && out == unmodified;
+        expected_value = "unmodified";
+    }
+    else if constexpr (std::is_floating_point<T>::value)
+    {
+        if (mode == test_from_string_mode::signaling_nan)
         {
-            if (mode == test_from_string_mode::normal)
-            {
-                using uint_type = typename float_traits<T>::uint_type;
-                VX_CHECK(correct_value.has_value);
-
-#if PRINT_CASE
-
-                if constexpr (std::is_same<C, char>::value)
-                {
-                    std::cout << "from string result: " << out << std::endl;
-                }
-
-#endif
-
-                VX_CHECK(bit::bit_cast<uint_type>(out) == bit::bit_cast<uint_type>(correct_value.value));
-            }
-            else
-            {
-                VX_CHECK(mode == test_from_string_mode::signaling_nan);
-                VX_CHECK(!correct_value.has_value);
-                using bits_t = float_bits<T>;
-                const bits_t bits{ out };
-                VX_CHECK(bits.is_nan());
-            }
+            value_ok = float_bits<T>{ out }.is_nan();
+            expected_value = "a nan";
         }
         else
         {
-            VX_CHECK(correct_value.has_value);
-            VX_CHECK(out == correct_value.value);
+            using U = typename float_traits<T>::uint_type;
+            value_ok = correct_value.has_value && bit::bit_cast<U>(out) == bit::bit_cast<U>(correct_value.value);
+            expected_value = show_value(correct_value.value);
         }
     }
     else
     {
-        VX_CHECK(!correct_value.has_value);
-        VX_CHECK(out == unmodified);
+        value_ok = correct_value.has_value && out == correct_value.value;
+        expected_value = show_value(correct_value.value);
+    }
+
+    if (res.count != correct_count || res.err != correct_err || !value_ok)
+    {
+        report(line,
+            std::string("from_string(") + type_name<C>() + " -> " + type_name<T>() + ") input=" +
+                show(input.data(), input.size()) + " " + describe(fmt),
+            "count=" + std::to_string(correct_count) + " err=" + name_of(correct_err) + " value=" + expected_value,
+            "count=" + std::to_string(res.count) + " err=" + name_of(res.err) + " value=" + show_value(out));
     }
 }
 
+//==============================================================================
+// integer
+//==============================================================================
+
+// converts both ways
 template <typename I, typename C>
-bool test_integer_from_string()
+void check_integer(const I value, const strconv::integer_to_string_format_options& fmt, const std::basic_string_view<C> correct, int line = CASE_LINE)
+{
+    check_to_string(value, fmt, correct, line);
+    test_from_string<I, C>(correct, fmt.base, correct.size(), fse_none, value, test_from_string_mode::normal, line);
+}
+
+template <typename I, typename C>
+void test_integer_to_string()
+{
+    strconv::integer_to_string_format_options fmt;
+
+    for (int base = 2; base <= 36; ++base)
+    {
+        fmt.base = base;
+
+        check_integer<I, C>(static_cast<I>(0), fmt, LIT("0"));
+        check_integer<I, C>(static_cast<I>(1), fmt, LIT("1"));
+
+        // tests [3, 71]
+        {
+            const auto tmp = widen<C>(output_max_digit[base]);
+            check_integer<I, C>(static_cast<I>(base * 2 - 1), fmt, tmp);
+        }
+
+        for (const auto& p : output_positive)
+        {
+            if (p.first <= static_cast<uint64_t>(std::numeric_limits<I>::max()))
+            {
+                const auto tmp = widen<C>(p.second[static_cast<size_t>(base)]);
+                check_integer<I, C>(static_cast<I>(p.first), fmt, tmp);
+            }
+        }
+
+        if constexpr (std::is_signed<I>::value)
+        {
+            check_integer<I, C>(static_cast<I>(-1), fmt, LIT("-1"));
+
+            for (const auto& p : output_negative)
+            {
+                if (p.first >= static_cast<int64_t>(std::numeric_limits<I>::min()))
+                {
+                    const auto tmp = widen<C>(p.second[static_cast<size_t>(base)]);
+                    check_integer<I, C>(static_cast<I>(p.first), fmt, tmp);
+                }
+            }
+        }
+    }
+
+    fmt.base = 10;
+    check_integer<I, C>(static_cast<I>(42), fmt, LIT("42"));
+}
+
+template <typename I, typename C>
+void test_integer_from_string()
 {
     using string_t = std::basic_string<C>;
 
@@ -466,8 +640,6 @@ bool test_integer_from_string()
         test_from_string<I, C>(LIT("-0x1729"), 16, 0, fse_inv_arg);
         test_from_string<I, C>(LIT("-0X1729"), 16, 0, fse_inv_arg);
     }
-
-    return true;
 }
 
 template <typename C>
@@ -493,37 +665,34 @@ void test_integer_overflow_scenarios()
     test_from_string<int, C>(LIT("-2147483650"), 10, 11, fse_out_ran);               // beyond risky
 }
 
-//==============================================================================
-
 template <typename I, typename C>
 void test_integer_format_options()
 {
-    VX_SECTION("format options");
     strconv::integer_to_string_format_options fmt;
 
     // uppercase: letter digits (bases > 10) use A-Z instead of a-z
     {
         fmt.base = 16;
         fmt.uppercase = false;
-        test_integer_to_string<I, C>(static_cast<I>(0x6F), fmt, LIT("6f"));
+        check_integer<I, C>(static_cast<I>(0x6F), fmt, LIT("6f"));
 
         fmt.uppercase = true;
-        test_integer_to_string<I, C>(static_cast<I>(0x6F), fmt, LIT("6F"));
+        check_integer<I, C>(static_cast<I>(0x6F), fmt, LIT("6F"));
     }
     {
         fmt.base = 36;
         fmt.uppercase = false;
-        test_integer_to_string<I, C>(static_cast<I>(100), fmt, LIT("2s"));
+        check_integer<I, C>(static_cast<I>(100), fmt, LIT("2s"));
 
         fmt.uppercase = true;
-        test_integer_to_string<I, C>(static_cast<I>(100), fmt, LIT("2S"));
+        check_integer<I, C>(static_cast<I>(100), fmt, LIT("2S"));
     }
 
     // uppercase has no effect on digits 0-9
     {
         fmt.base = 10;
         fmt.uppercase = true;
-        test_integer_to_string<I, C>(static_cast<I>(42), fmt, LIT("42"));
+        check_integer<I, C>(static_cast<I>(42), fmt, LIT("42"));
         fmt.uppercase = false;
     }
 
@@ -532,12 +701,12 @@ void test_integer_format_options()
     {
         fmt.base = 10;
         fmt.force_sign = true;
-        test_integer_to_string<I, C>(static_cast<I>(0), fmt, LIT("+0"));
-        test_integer_to_string<I, C>(static_cast<I>(42), fmt, LIT("+42"));
+        check_integer<I, C>(static_cast<I>(0), fmt, LIT("+0"));
+        check_integer<I, C>(static_cast<I>(42), fmt, LIT("+42"));
 
         if constexpr (std::is_signed<I>::value)
         {
-            test_integer_to_string<I, C>(static_cast<I>(-42), fmt, LIT("-42"));
+            check_integer<I, C>(static_cast<I>(-42), fmt, LIT("-42"));
         }
 
         fmt.force_sign = false;
@@ -548,7 +717,7 @@ void test_integer_format_options()
         fmt.base = 16;
         fmt.uppercase = true;
         fmt.force_sign = true;
-        test_integer_to_string<I, C>(static_cast<I>(0x6F), fmt, LIT("+6F"));
+        check_integer<I, C>(static_cast<I>(0x6F), fmt, LIT("+6F"));
 
         fmt.uppercase = false;
         fmt.force_sign = false;
@@ -558,10 +727,10 @@ void test_integer_format_options()
     {
         fmt.base = 11;
         fmt.uppercase = false;
-        test_integer_to_string<I, C>(static_cast<I>(10), fmt, LIT("a"));
+        check_integer<I, C>(static_cast<I>(10), fmt, LIT("a"));
 
         fmt.uppercase = true;
-        test_integer_to_string<I, C>(static_cast<I>(10), fmt, LIT("A"));
+        check_integer<I, C>(static_cast<I>(10), fmt, LIT("A"));
 
         fmt.uppercase = false;
     }
@@ -575,7 +744,7 @@ void test_integer_format_options()
 
         if constexpr (std::is_signed<I>::value)
         {
-            test_integer_to_string<I, C>(static_cast<I>(-0x6F), fmt, LIT("-6F"));
+            check_integer<I, C>(static_cast<I>(-0x6F), fmt, LIT("-6F"));
         }
 
         fmt.uppercase = false;
@@ -586,299 +755,280 @@ void test_integer_format_options()
     // sign) round-trips a plain value exactly as-is
     {
         const strconv::integer_to_string_format_options default_fmt;
-        test_integer_to_string<I, C>(static_cast<I>(123), default_fmt, LIT("123"));
+        check_integer<I, C>(static_cast<I>(123), default_fmt, LIT("123"));
     }
 }
 
-//==============================================================================
-
-template <typename I, typename C>
-void test_integer_type()
+// every digit boundary of an unsigned 64 bit value, in decimal
+template <typename C>
+void test_digit_boundaries()
 {
-    test_integer_to_string<I, C>();
-    test_integer_from_string<I, C>();
-    test_integer_overflow_scenarios<C>();
-    test_integer_format_options<I, C>();
+    const strconv::integer_to_string_format_options fmt;
+    std::basic_string<C> ones = LIT("1");
+    std::basic_string<C> nines = LIT("9");
+    uint64_t power = 10;
+
+    for (int digits = 2; digits <= 20; ++digits)
+    {
+        ones += static_cast<C>('0');
+        check_integer<uint64_t, C>(power, fmt, ones);
+        check_integer<uint64_t, C>(power - 1, fmt, nines);
+        nines += static_cast<C>('9');
+
+        if (digits < 20)
+        {
+            power *= 10;
+        }
+    }
+}
+
+// characters whose low byte looks like a digit or sign must not be accepted
+template <typename C>
+void test_wide_characters()
+{
+    for (const uint32_t high : { 0x100u, 0x2000u, 0xFF00u })
+    {
+        for (const char low : { '0', '5', '9', 'a', 'F', '-', '+' })
+        {
+            const C bogus = static_cast<C>(high + static_cast<uint32_t>(low));
+            const C alone[] = { bogus };
+            const C after[] = { static_cast<C>('1'), bogus };
+
+            for (const int base : { 2, 10, 16, 36 })
+            {
+                test_from_string<int, C>({ alone, 1 }, base, 0, fse_inv_arg);
+                test_from_string<int, C>({ after, 2 }, base, 1, fse_none, 1);
+            }
+        }
+    }
+}
+
+// the "0x" style prefix is opt in (write_integer<I, true>)
+template <typename C>
+void test_integer_prefix()
+{
+    struct prefix_case { int value; int base; bool uppercase; const char* text; };
+    static const prefix_case cases[] = {
+        { 255, 16, false, "0xff" },
+        { -255, 16, false, "-0xff" },
+        { 255, 16, true, "0XFF" },
+        { 5, 2, false, "0b101" },
+        { -5, 2, true, "-0B101" },
+        { 8, 8, false, "010" },
+        { -64, 8, false, "-0100" },
+        { 42, 10, false, "42" },
+        { 35, 36, false, "z" },
+        { 0, 16, false, "0x0" },
+    };
+
+    for (const prefix_case& p : cases)
+    {
+        const auto correct = widen<C>(p.text);
+        strconv::integer_to_string_format_options fmt;
+        fmt.base = p.base;
+        fmt.uppercase = p.uppercase;
+
+        check_every_buffer_size<C>(__LINE__, correct,
+            [&](C* buf, size_t n) { return strconv::write_integer<int, true>(p.value, buf, n, fmt); },
+            [&]() { return std::string("write_integer<int, prefix>(") + type_name<C>() + ") value=" + std::to_string(p.value) + " " + describe(fmt); });
+    }
 }
 
 template <typename I>
-void test_integer()
+void for_each_char_integer_to_string(const char* type)
 {
-    test_integer_type<I, char>();
-    test_integer_type<I, wchar_t>();
+    VX_SECTION(type);
+    test_integer_to_string<I, char>();
+    test_integer_to_string<I, wchar_t>();
 #if defined(__cpp_lib_char8_t)
-    test_integer_type<I, char8_t>();
+    test_integer_to_string<I, char8_t>();
 #endif
-    test_integer_type<I, char16_t>();
-    test_integer_type<I, char32_t>();
+    test_integer_to_string<I, char16_t>();
+    test_integer_to_string<I, char32_t>();
 }
 
-//VX_TEST_CASE(test_all_integer)
-//{
-//    test_integer<char>();
-//    test_integer<signed char>();
-//    test_integer<unsigned char>();
-//    test_integer<short>();
-//    test_integer<unsigned short>();
-//    test_integer<int>();
-//    test_integer<unsigned int>();
-//    test_integer<long>();
-//    test_integer<unsigned long>();
-//    test_integer<long long>();
-//    test_integer<unsigned long long>();
-//}
+template <typename I>
+void for_each_char_integer_from_string(const char* type)
+{
+    VX_SECTION(type);
+    test_integer_from_string<I, char>();
+    test_integer_from_string<I, wchar_t>();
+#if defined(__cpp_lib_char8_t)
+    test_integer_from_string<I, char8_t>();
+#endif
+    test_integer_from_string<I, char16_t>();
+    test_integer_from_string<I, char32_t>();
+}
+
+template <typename C>
+void test_integer_options_all_types()
+{
+    test_integer_format_options<char, C>();
+    test_integer_format_options<signed char, C>();
+    test_integer_format_options<unsigned char, C>();
+    test_integer_format_options<short, C>();
+    test_integer_format_options<unsigned short, C>();
+    test_integer_format_options<int, C>();
+    test_integer_format_options<unsigned int, C>();
+    test_integer_format_options<long, C>();
+    test_integer_format_options<unsigned long, C>();
+    test_integer_format_options<long long, C>();
+    test_integer_format_options<unsigned long long, C>();
+}
+
+#define FOR_EACH_INTEGER(function) \
+    function<char>("char"); \
+    function<signed char>("signed char"); \
+    function<unsigned char>("unsigned char"); \
+    function<short>("short"); \
+    function<unsigned short>("unsigned short"); \
+    function<int>("int"); \
+    function<unsigned int>("unsigned int"); \
+    function<long>("long"); \
+    function<unsigned long>("unsigned long"); \
+    function<long long>("long long"); \
+    function<unsigned long long>("unsigned long long")
+
+#if defined(__cpp_lib_char8_t)
+    #define FOR_EACH_CHAR8(statement) statement(char8_t);
+#else
+    #define FOR_EACH_CHAR8(statement)
+#endif
+
+#define FOR_EACH_CHAR(statement) \
+    statement(char); \
+    statement(wchar_t); \
+    FOR_EACH_CHAR8(statement) \
+    statement(char16_t); \
+    statement(char32_t)
+
+VX_TEST_CASE(integer_to_string)
+{
+    const report_scope scope;
+
+    FOR_EACH_INTEGER(for_each_char_integer_to_string);
+
+    VX_SECTION("digit boundaries");
+#define RUN(C) test_digit_boundaries<C>()
+    FOR_EACH_CHAR(RUN);
+#undef RUN
+
+    VX_SECTION("prefix");
+#define RUN(C) test_integer_prefix<C>()
+    FOR_EACH_CHAR(RUN);
+#undef RUN
+
+    VX_SECTION("format options");
+#define RUN(C) test_integer_options_all_types<C>()
+    FOR_EACH_CHAR(RUN);
+#undef RUN
+}
+
+VX_TEST_CASE(integer_from_string)
+{
+    const report_scope scope;
+
+    FOR_EACH_INTEGER(for_each_char_integer_from_string);
+
+    VX_SECTION("overflow boundaries");
+#define RUN(C) test_integer_overflow_scenarios<C>()
+    FOR_EACH_CHAR(RUN);
+#undef RUN
+
+    VX_SECTION("wide characters");
+    test_wide_characters<char16_t>();
+    test_wide_characters<char32_t>();
+    test_wide_characters<wchar_t>();
+
+    VX_SECTION("empty input");
+    {
+        const char* null = nullptr;
+        test_from_string<int, char>({ null, 0 }, 10, 0, fse_inv_arg);
+        test_from_string<unsigned, char>({ null, 0 }, 10, 0, fse_inv_arg);
+    }
+}
 
 //==============================================================================
 // hex
 //==============================================================================
 
-// element-wise compare, as opposed to all_of() above, which checks every element
-// against a single constant value
-bool bytes_equal(const uint8_t* a, const uint8_t* b, size_t n)
+// both directions, with every buffer size
+template <typename C>
+void test_hex_case(const uint8_t* data, size_t data_size, const std::basic_string_view<C> lower, const std::basic_string_view<C> upper, int line = CASE_LINE)
 {
-    for (size_t i = 0; i < n; ++i)
+    const std::string chars = type_name<C>();
+
+    for (const bool uppercase : { false, true })
     {
-        if (a[i] != b[i])
+        const auto correct = uppercase ? upper : lower;
+
+        check_every_buffer_size<C>(line, correct,
+            [&](C* buf, size_t n) { return strconv::to_hex_string<C>(data, data_size, buf, n, uppercase); },
+            [&]() { return "to_hex_string(" + chars + ") " + std::to_string(data_size) + " bytes" + (uppercase ? " uppercase" : ""); });
+
+        // decoding, with every buffer size
+        constexpr uint8_t fill_byte = 0xCC;
+        for (size_t n = 0; n <= data_size + 3; ++n)
         {
-            return false;
+            std::array<uint8_t, 64> buf;
+            buf.fill(fill_byte);
+            const strconv::from_string_result res = strconv::from_hex_string(correct.data(), correct.size(), buf.data() + 8, n);
+
+            const bool fits = n >= data_size;
+            bool ok = fits
+                ? res.err == strconv::from_string_error::none && res.count == data_size
+                : res.err == strconv::from_string_error::buffer_too_small && res.count == 0;
+            for (size_t i = 0; fits && i < data_size; ++i)
+            {
+                ok = ok && buf[8 + i] == data[i];
+            }
+            ok = ok && all_of<uint8_t>(buf.data(), 8, fill_byte);
+            ok = ok && all_of<uint8_t>(buf.data() + 8 + (fits ? data_size : n), 8, fill_byte);
+
+            if (!ok)
+            {
+                report(line, "from_hex_string(" + chars + ") input=" + show(correct.data(), correct.size()) + " buffer_size=" + std::to_string(n),
+                    fits ? std::to_string(data_size) + " bytes" : "buffer_too_small",
+                    "count=" + std::to_string(res.count) + " err=" + name_of(res.err));
+                break;
+            }
         }
     }
 
-    return true;
-}
-
-// Same rationale as test_common_to_string(): walk every buffer size from 0 through
-// correct.size() (and a bit beyond) to make sure buffer_too_small is reported
-// exactly, and that we never read or write outside the given bounds.
-template <typename C>
-void test_hex_encode_buffer_sizes(const uint8_t* data, size_t data_size, const std::basic_string_view<C> correct, bool uppercase)
-{
-    constexpr size_t buf_prefix = 20;
-    constexpr size_t buf_suffix = 30;
-    constexpr size_t extra_chars = 3;
-    constexpr size_t max_hex_chars = 256; // generous bound for all of our test payloads
-    constexpr size_t buf_size = buf_prefix + max_hex_chars + buf_suffix;
-    constexpr C fill_char = '@';
-
-    VX_CHECK(correct.size() + extra_chars <= max_hex_chars);
-
-    std::array<C, buf_size> buf;
-    C* const buf_begin = buf.data();
-    C* const buf_end = buf_begin + buf_size;
-    C* const first = buf_begin + buf_prefix;
-
-    for (size_t n = 0; n <= correct.size() + extra_chars; ++n)
+    // the string overload writes lowercase
+    std::basic_string<C> out;
+    const strconv::to_string_result res = strconv::to_hex_string(data, data_size, out);
+    if (res.err != strconv::to_string_error::none || res.count != lower.size() || std::basic_string_view<C>(out) != lower)
     {
-        VX_CHECK(n <= static_cast<size_t>(buf_end - first));
-        buf.fill(fill_char);
-
-        const strconv::to_string_result res = strconv::to_hex_string<C>(data, data_size, first, n, uppercase);
-        C* const last = first + n;
-
-        if (n < correct.size())
-        {
-            VX_CHECK(res.count == 0);
-            VX_CHECK(res.err == strconv::to_string_error::buffer_too_small);
-            VX_CHECK(all_of(buf_begin, buf_prefix, fill_char));
-            // [first, last) is unspecified
-            VX_CHECK(all_of(last, buf_suffix, fill_char));
-        }
-        else
-        {
-            VX_CHECK(res.count == correct.size());
-            VX_CHECK(res.err == strconv::to_string_error::none);
-            VX_CHECK(all_of(buf_begin, buf_prefix, fill_char));
-            VX_CHECK(test_equal(first, res.count, correct.data(), correct.size()));
-            VX_CHECK(all_of(first + res.count, buf_suffix, fill_char));
-        }
+        report(line, "to_hex_string(" + chars + " string)", show(lower.data(), lower.size()), show(out.data(), out.size()));
     }
 }
 
-// Same as test_hex_encode_buffer_sizes(), but for from_hex_string() decoding into a byte buffer.
+// decoding input that isn't a plain even length hex string
 template <typename C>
-void test_hex_decode_buffer_sizes(const std::basic_string_view<C> hex, const uint8_t* correct, size_t correct_size)
+void check_hex_decode(const std::basic_string_view<C> input, size_t buf_size, strconv::from_string_error err, std::initializer_list<uint8_t> bytes, int line = CASE_LINE)
 {
-    constexpr size_t buf_prefix = 20;
-    constexpr size_t buf_suffix = 30;
-    constexpr size_t extra_bytes = 3;
-    constexpr size_t max_bytes = 128; // generous bound for all of our test payloads
-    constexpr size_t buf_size = buf_prefix + max_bytes + buf_suffix;
-    constexpr uint8_t fill_byte = 0xCC;
+    uint8_t out[8] = {};
+    const strconv::from_string_result res = strconv::from_hex_string(input.data(), input.size(), out, buf_size);
 
-    VX_CHECK(correct_size + extra_bytes <= max_bytes);
-
-    std::array<uint8_t, buf_size> buf;
-    uint8_t* const buf_begin = buf.data();
-    uint8_t* const buf_end = buf_begin + buf_size;
-    uint8_t* const first = buf_begin + buf_prefix;
-
-    for (size_t n = 0; n <= correct_size + extra_bytes; ++n)
+    bool ok = res.err == err && res.count == bytes.size();
+    size_t i = 0;
+    for (const uint8_t b : bytes)
     {
-        VX_CHECK(n <= static_cast<size_t>(buf_end - first));
-        buf.fill(fill_byte);
-
-        const strconv::from_string_result res = strconv::from_hex_string(hex.data(), hex.size(), first, n);
-        uint8_t* const last = first + n;
-
-        if (n < correct_size)
-        {
-            VX_CHECK(res.count == 0);
-            VX_CHECK(res.err == strconv::from_string_error::buffer_too_small);
-            VX_CHECK(all_of(buf_begin, buf_prefix, fill_byte));
-            // [first, last) is unspecified
-            VX_CHECK(all_of(last, buf_suffix, fill_byte));
-        }
-        else
-        {
-            VX_CHECK(res.count == correct_size);
-            VX_CHECK(res.err == strconv::from_string_error::none);
-            VX_CHECK(all_of(buf_begin, buf_prefix, fill_byte));
-            VX_CHECK(correct_size == 0 || bytes_equal(first, correct, correct_size));
-            VX_CHECK(all_of(first + res.count, buf_suffix, fill_byte));
-        }
-    }
-}
-
-// Encodes data both ways (lower/upper), checks the string-returning overload, and
-// round-trips both encodings back through from_hex_string() to recover the original bytes.
-template <typename C>
-void test_hex_case(const uint8_t* data, size_t data_size, const std::basic_string_view<C> lower, const std::basic_string_view<C> upper)
-{
-    test_hex_encode_buffer_sizes<C>(data, data_size, lower, false);
-    test_hex_encode_buffer_sizes<C>(data, data_size, upper, true);
-
-    test_hex_decode_buffer_sizes<C>(lower, data, data_size);
-    test_hex_decode_buffer_sizes<C>(upper, data, data_size);
-
-    // the string-returning overload always produces lowercase output
-    {
-        std::basic_string<C> out;
-        const strconv::to_string_result res = strconv::to_hex_string(data, data_size, out);
-
-        VX_CHECK(res.count == lower.size());
-        VX_CHECK(res.err == strconv::to_string_error::none);
-        VX_CHECK(test_equal(out.data(), out.size(), lower.data(), lower.size()));
-    }
-}
-
-template <typename C>
-void test_hex_decode_errors()
-{
-    // an invalid character anywhere in a pair is rejected
-    {
-        uint8_t out[4];
-        const strconv::from_string_result res = strconv::from_hex_string(LIT("zz"), str_length(LIT("zz")), out, sizeof(out));
-        VX_CHECK(res.count == 0);
-        VX_CHECK(res.err == strconv::from_string_error::invalid_argument);
-    }
-    {
-        uint8_t out[4];
-        const strconv::from_string_result res = strconv::from_hex_string(LIT("1z"), str_length(LIT("1z")), out, sizeof(out));
-        VX_CHECK(res.count == 0);
-        VX_CHECK(res.err == strconv::from_string_error::invalid_argument);
+        ok = ok && out[i++] == b;
     }
 
-    // an invalid trailing half-byte is also rejected
+    if (!ok)
     {
-        uint8_t out[4];
-        const strconv::from_string_result res = strconv::from_hex_string(LIT("z"), str_length(LIT("z")), out, sizeof(out));
-        VX_CHECK(res.count == 0);
-        VX_CHECK(res.err == strconv::from_string_error::invalid_argument);
-    }
-
-    // odd-length input: the trailing nibble becomes its own byte, unshifted
-    {
-        uint8_t out[4] = {};
-        const strconv::from_string_result res = strconv::from_hex_string(LIT("123"), str_length(LIT("123")), out, sizeof(out));
-        VX_CHECK(res.count == 2);
-        VX_CHECK(res.err == strconv::from_string_error::none);
-        VX_CHECK(out[0] == 0x12);
-        VX_CHECK(out[1] == 0x03);
-    }
-
-    // mixed-case digits decode identically to same-case digits
-    {
-        uint8_t out[4] = {};
-        const strconv::from_string_result res = strconv::from_hex_string(LIT("AbCd"), str_length(LIT("AbCd")), out, sizeof(out));
-        VX_CHECK(res.count == 2);
-        VX_CHECK(res.err == strconv::from_string_error::none);
-        VX_CHECK(out[0] == 0xAB);
-        VX_CHECK(out[1] == 0xCD);
-    }
-
-    // empty input needs no buffer space and succeeds trivially
-    {
-        uint8_t out[4] = {};
-        const strconv::from_string_result res = strconv::from_hex_string(LIT(""), str_length(LIT("")), out, 0);
-        VX_CHECK(res.count == 0);
-        VX_CHECK(res.err == strconv::from_string_error::none);
-    }
-
-    // buffer_too_small is reported even for otherwise well-formed input
-    {
-        uint8_t out[1];
-        const strconv::from_string_result res = strconv::from_hex_string(LIT("aabb"), str_length(LIT("aabb")), out, sizeof(out));
-        VX_CHECK(res.count == 0);
-        VX_CHECK(res.err == strconv::from_string_error::buffer_too_small);
-    }
-}
-
-template <typename C>
-void test_hex_uppercase_option()
-{
-    // uppercase defaults to false when the parameter is omitted
-    {
-        static const uint8_t data[] = { 0xAB, 0xCD, 0xEF };
-        C buf_default[6];
-        C buf_explicit[6];
-
-        const strconv::to_string_result res_default = strconv::to_hex_string<C>(data, sizeof(data), buf_default, 6);
-        const strconv::to_string_result res_explicit = strconv::to_hex_string<C>(data, sizeof(data), buf_explicit, 6, false);
-
-        VX_CHECK(res_default.count == res_explicit.count);
-        VX_CHECK(res_default.err == res_explicit.err);
-        VX_CHECK(test_equal(buf_default, res_default.count, buf_explicit, res_explicit.count));
-        VX_CHECK(test_equal(buf_default, res_default.count, LIT("abcdef"), str_length(LIT("abcdef"))));
-    }
-
-    // digits 0-9 have no letter case, so the uppercase flag should leave them untouched
-    {
-        static const uint8_t data[] = { 0x01, 0x23, 0x45, 0x67, 0x89 };
-        test_hex_case<C>(data, sizeof(data), LIT("0123456789"), LIT("0123456789"));
-    }
-
-    // a payload made entirely of letter nibbles: only the case of the letters should differ
-    {
-        static const uint8_t data[] = { 0xAB, 0xCD, 0xEF };
-        test_hex_case<C>(data, sizeof(data), LIT("abcdef"), LIT("ABCDEF"));
-    }
-
-    // a digit nibble and a letter nibble packed into the same byte
-    {
-        static const uint8_t data[] = { 0xA9, 0x1F };
-        test_hex_case<C>(data, sizeof(data), LIT("a91f"), LIT("A91F"));
-    }
-
-    // uppercase must not affect how many chars are needed, or whether buffer_too_small fires
-    {
-        static const uint8_t data[] = { 0xAB, 0xCD };
-        C buf[3];
-
-        const strconv::to_string_result lo = strconv::to_hex_string<C>(data, sizeof(data), buf, 3, false);
-        const strconv::to_string_result hi = strconv::to_hex_string<C>(data, sizeof(data), buf, 3, true);
-
-        VX_CHECK(lo.count == 0);
-        VX_CHECK(lo.err == strconv::to_string_error::buffer_too_small);
-        VX_CHECK(hi.count == 0);
-        VX_CHECK(hi.err == strconv::to_string_error::buffer_too_small);
+        report(line, std::string("from_hex_string(") + type_name<C>() + ") input=" + show(input.data(), input.size()) + " buffer_size=" + std::to_string(buf_size),
+            std::string("err=") + name_of(err) + " count=" + std::to_string(bytes.size()),
+            std::string("err=") + name_of(res.err) + " count=" + std::to_string(res.count));
     }
 }
 
 template <typename C>
 void test_hex_type()
 {
-    test_hex_uppercase_option<C>();
-
     test_hex_case<C>(nullptr, 0, LIT(""), LIT(""));
 
     static const uint8_t single_00[] = { 0x00 };
@@ -893,35 +1043,42 @@ void test_hex_type()
     static const uint8_t mixed[] = { 0xAB, 0xCD, 0xEF, 0x01, 0x23, 0x45, 0x67, 0x89 };
     test_hex_case<C>(mixed, 8, LIT("abcdef0123456789"), LIT("ABCDEF0123456789"));
 
+    static const uint8_t digits_and_letters[] = { 0xA9, 0x1F };
+    test_hex_case<C>(digits_and_letters, 2, LIT("a91f"), LIT("A91F"));
+
     static const uint8_t all_nibbles[] = {
         0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77,
         0x88, 0x99, 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF
     };
     test_hex_case<C>(all_nibbles, 16, LIT("00112233445566778899aabbccddeeff"), LIT("00112233445566778899AABBCCDDEEFF"));
 
-    test_hex_decode_errors<C>();
+    constexpr auto none = strconv::from_string_error::none;
+    constexpr auto invalid = strconv::from_string_error::invalid_argument;
+
+    check_hex_decode<C>(LIT("zz"), 8, invalid, {});
+    check_hex_decode<C>(LIT("1z"), 8, invalid, {});
+    check_hex_decode<C>(LIT("z"), 8, invalid, {});                   // trailing half byte
+    check_hex_decode<C>(LIT("123"), 8, none, { 0x12, 0x03 });        // trailing half byte is not shifted
+    check_hex_decode<C>(LIT("AbCd"), 8, none, { 0xAB, 0xCD });
+    check_hex_decode<C>(LIT(""), 0, none, {});
+    check_hex_decode<C>(LIT("aabb"), 1, strconv::from_string_error::buffer_too_small, {});
 }
 
-void test_hex()
+VX_TEST_CASE(hex_bytes)
 {
-    test_hex_type<char>();
-    test_hex_type<wchar_t>();
-#if defined(__cpp_lib_char8_t)
-    test_hex_type<char8_t>();
-#endif
-    test_hex_type<char16_t>();
-    test_hex_type<char32_t>();
+    const report_scope scope;
+
+#define RUN(C) test_hex_type<C>()
+    FOR_EACH_CHAR(RUN);
+#undef RUN
 }
 
-//VX_TEST_CASE(test_all_hex)
-//{
-//    test_hex();
-//}
-
+//==============================================================================
+// float from string
 //==============================================================================
 
 template <typename F, typename C>
-void test_float_from_string(const strconv::float_format format)
+void test_float_syntax(const strconv::float_format format)
 {
     strconv::float_from_string_format_options<C> fmt;
     fmt.format = format;
@@ -1022,7 +1179,7 @@ void test_float_from_string(const strconv::float_format format)
     test_from_string<F, C>(LIT("+nan(int)"), fmt, 9, fse_none, qnan);
     test_from_string<F, C>(LIT("+nan(snap)"), fmt, 10, fse_none, qnan);
 
-    // Fhe UCRF considers indeterminate NaN to be negative quiet NaN with no payload bits set.
+    // The UCRT considers indeterminate NaN to be negative quiet NaN with no payload bits set.
     // It parses "nan(ind)", "-nan(ind)", and "+nan(ind)" identically.
     test_from_string<F, C>(LIT("nan(InD)"), fmt, 8, fse_none, -qnan);
     test_from_string<F, C>(LIT("-nan(InD)"), fmt, 9, fse_none, -qnan);
@@ -1154,467 +1311,10 @@ void test_float_from_string(const strconv::float_format format)
     }
 }
 
-//==============================================================================
-
-template <typename F, typename C, size_t N>
-void run_float_test_cases(const float_to_string_test_case<F, char> (&cases)[N])
-{
-    for (const auto& t : cases)
-    {
-        const auto tmp = widen<C>(t.correct);
-        const strconv::float_to_string_format_options<C> fmt{ t.fmt.format, t.fmt.precision };
-        test_common_to_string<F, C>(t.value, fmt, tmp);
-    }
-}
-
-template <typename F>
-struct float_tester_data;
-
-template <>
-struct float_tester_data<float>
-{
-    static constexpr float lwg_2403_correct = 0x1.fffffep0f;
-
-    static inline constexpr auto& from_string_test_cases_1 = float_from_string_test_cases;
-    static inline constexpr auto& from_string_test_cases_2 = floating_point_test_cases_float;
-
-    static inline constexpr auto& to_string_test_cases_base = float_to_string_test_cases;
-
-    static inline constexpr auto& to_string_test_cases_hex = float_hex_to_string_test_cases;
-    static inline constexpr auto& to_string_test_cases_fixed = float_fixed_to_string_test_cases;
-    static inline constexpr auto& to_string_test_cases_scientific = float_scientific_to_string_test_cases;
-
-    template <typename C>
-    static void test_to_string_fixed_cases()
-    {
-        run_float_test_cases<float, C>(to_string_test_cases_fixed);
-    }
-
-    template <typename C>
-    static void test_to_string_scientific_cases()
-    {
-        run_float_test_cases<float, C>(to_string_test_cases_scientific);
-    }
-};
-
-template <>
-struct float_tester_data<double>
-{
-    static constexpr double lwg_2403_correct = 0x1.fffffdp0;
-
-    static inline constexpr auto& from_string_test_cases_1 = double_from_string_test_cases;
-    static inline constexpr auto& from_string_test_cases_2 = floating_point_test_cases_double;
-
-    static inline constexpr auto& to_string_test_cases_base = double_to_string_test_cases;
-
-    static inline constexpr auto& to_string_test_cases_hex = double_hex_to_string_test_cases;
-
-    static inline constexpr auto& to_string_test_cases_fixed = double_fixed_to_string_test_cases_1;
-    static inline constexpr auto& to_string_test_cases_fixed_2 = double_fixed_to_string_test_cases_2;
-    static inline constexpr auto& to_string_test_cases_fixed_3 = double_fixed_to_string_test_cases_3;
-    static inline constexpr auto& to_string_test_cases_fixed_4 = double_fixed_to_string_test_cases_4;
-
-    static inline constexpr auto& to_string_test_cases_scientific = double_scientific_to_string_test_cases_1;
-    static inline constexpr auto& to_string_test_cases_scientific_2 = double_scientific_to_string_test_cases_2;
-    static inline constexpr auto& to_string_test_cases_scientific_3 = double_scientific_to_string_test_cases_3;
-    static inline constexpr auto& to_string_test_cases_scientific_4 = double_scientific_to_string_test_cases_4;
-
-    template <typename C>
-    static void test_to_string_fixed_cases()
-    {
-        run_float_test_cases<double, C>(to_string_test_cases_fixed);
-        run_float_test_cases<double, C>(to_string_test_cases_fixed_2);
-        run_float_test_cases<double, C>(to_string_test_cases_fixed_3);
-        run_float_test_cases<double, C>(to_string_test_cases_fixed_4);
-    }
-
-    template <typename C>
-    static void test_to_string_scientific_cases()
-    {
-        run_float_test_cases<double, C>(to_string_test_cases_scientific);
-        run_float_test_cases<double, C>(to_string_test_cases_scientific_2);
-        run_float_test_cases<double, C>(to_string_test_cases_scientific_3);
-        run_float_test_cases<double, C>(to_string_test_cases_scientific_4);
-    }
-};
-
-//==============================================================================
-// format option tests (uppercase / force_sign / decimal_point / force_exp_sign / round)
-//==============================================================================
-
-// The following tests deliberately avoid hand-computing any new numeric output.
-// Instead they take the already-verified baseline strings from the test-case
-// tables (formatted with default options) and derive what the same value must
-// look like with one extra option flipped, via a plain text transform. That way
-// we're only testing "does the option apply correctly", not re-deriving the
-// underlying float-to-decimal math ourselves.
-
-template <typename C>
-void apply_uppercase_transform(std::basic_string<C>& s)
-{
-    for (size_t i = 0; i < s.size(); ++i)
-    {
-        C& c = s.data()[i];
-        if (c >= static_cast<C>('a') && c <= static_cast<C>('z'))
-        {
-            c = static_cast<C>(c - static_cast<C>('a') + static_cast<C>('A'));
-        }
-    }
-}
-
-// force_sign only ever adds a leading '+' to a value that would otherwise have no
-// sign; it never changes or removes the '-' that a negative value already has.
-template <typename C>
-std::basic_string<C> apply_force_sign_transform(const std::basic_string<C>& s)
-{
-    std::basic_string<C> out;
-
-    if (s.size() > 0 && s.data()[0] == static_cast<C>('-'))
-    {
-        out = s;
-    }
-    else
-    {
-        out.resize(s.size() + 1);
-        out.data()[0] = static_cast<C>('+');
-        for (size_t i = 0; i < s.size(); ++i)
-        {
-            out.data()[i + 1] = s.data()[i];
-        }
-    }
-
-    return out;
-}
-
-// there is at most one '.' in any formatted value, so a single substitution suffices
-template <typename C>
-std::basic_string<C> apply_decimal_point_transform(const std::basic_string<C>& s, C dp)
-{
-    std::basic_string<C> out = s;
-
-    for (size_t i = 0; i < out.size(); ++i)
-    {
-        if (out.data()[i] == static_cast<C>('.'))
-        {
-            out.data()[i] = dp;
-            break;
-        }
-    }
-
-    return out;
-}
-
-// force_exp_sign only inserts a '+' right after the exponent marker when the exponent
-// is non-negative and therefore has no sign of its own yet.
-//
-// The marker character must be passed in explicitly rather than guessed: scientific
-// format only ever uses 'e'/'E', and hex format only ever uses 'p'/'P' -- but hex
-// digits themselves include 'e' (0-9, a-f), so a hex mantissa like "1.e2p5" can
-// legitimately contain an 'e' that is NOT the exponent marker. Searching generically
-// for either letter would match that mantissa digit first and corrupt the result.
-template <typename C>
-std::basic_string<C> apply_force_exp_sign_transform(const std::basic_string<C>& s, C marker_lower, C marker_upper)
-{
-    for (size_t i = 0; i < s.size(); ++i)
-    {
-        const C c = s.data()[i];
-        const bool is_exp_marker = (c == marker_lower) || (c == marker_upper);
-
-        if (!is_exp_marker)
-        {
-            continue;
-        }
-
-        if ((i + 1) < s.size())
-        {
-            const C next = s.data()[i + 1];
-            const bool has_unsigned_digit_next = (next >= static_cast<C>('0') && next <= static_cast<C>('9'));
-
-            if (has_unsigned_digit_next)
-            {
-                std::basic_string<C> out;
-                out.resize(s.size() + 1);
-
-                for (size_t j = 0; j <= i; ++j)
-                {
-                    out.data()[j] = s.data()[j];
-                }
-                out.data()[i + 1] = static_cast<C>('+');
-                for (size_t j = i + 1; j < s.size(); ++j)
-                {
-                    out.data()[j + 1] = s.data()[j];
-                }
-
-                return out;
-            }
-        }
-
-        break; // marker already has an explicit sign, or nothing follows it
-    }
-
-    return s;
-}
-
-//==============================================================================
-
-template <typename F, typename C, size_t N>
-void run_float_test_cases_uppercase(const float_to_string_test_case<F, char> (&cases)[N])
-{
-    for (const auto& t : cases)
-    {
-        auto expected = widen<C>(t.correct);
-        apply_uppercase_transform<C>(expected);
-
-        strconv::float_to_string_format_options<C> fmt{ t.fmt.format, t.fmt.precision };
-        fmt.uppercase = true;
-
-        test_common_to_string<F, C>(t.value, fmt, std::basic_string_view<C>(expected.data(), expected.size()));
-    }
-}
-
-template <typename F, typename C, size_t N>
-void run_float_test_cases_force_sign(const float_to_string_test_case<F, char> (&cases)[N])
-{
-    for (const auto& t : cases)
-    {
-        const auto base = widen<C>(t.correct);
-        const auto expected = apply_force_sign_transform<C>(base);
-
-        strconv::float_to_string_format_options<C> fmt{ t.fmt.format, t.fmt.precision };
-        fmt.force_sign = true;
-
-        test_common_to_string<F, C>(t.value, fmt, std::basic_string_view<C>(expected.data(), expected.size()));
-    }
-}
-
-template <typename F, typename C, size_t N>
-void run_float_test_cases_decimal_point(const float_to_string_test_case<F, char> (&cases)[N], C dp)
-{
-    for (const auto& t : cases)
-    {
-        const auto base = widen<C>(t.correct);
-        const auto expected = apply_decimal_point_transform<C>(base, dp);
-
-        strconv::float_to_string_format_options<C> fmt{ t.fmt.format, t.fmt.precision };
-        fmt.decimal_point = dp;
-
-        test_common_to_string<F, C>(t.value, fmt, std::basic_string_view<C>(expected.data(), expected.size()));
-    }
-}
-
-template <typename F, typename C, size_t N>
-void run_float_test_cases_force_exp_sign(const float_to_string_test_case<F, char> (&cases)[N], C marker_lower, C marker_upper)
-{
-    for (const auto& t : cases)
-    {
-        const auto base = widen<C>(t.correct);
-        const auto expected = apply_force_exp_sign_transform<C>(base, marker_lower, marker_upper);
-
-        strconv::float_to_string_format_options<C> fmt{ t.fmt.format, t.fmt.precision };
-        fmt.force_exp_sign = true;
-
-        test_common_to_string<F, C>(t.value, fmt, std::basic_string_view<C>(expected.data(), expected.size()));
-    }
-}
-
-template <typename F, typename C>
-void test_float_format_options()
-{
-    using tester_data = float_tester_data<F>;
-
-    // uppercase and force_sign are exercised against both the general table (which
-    // contains inf/nan and, depending on magnitude, scientific-resolved output) and
-    // the hex table (which always contains letter digits and an exponent marker)
-    run_float_test_cases_uppercase<F, C>(tester_data::to_string_test_cases_base);
-    run_float_test_cases_uppercase<F, C>(tester_data::to_string_test_cases_hex);
-
-    run_float_test_cases_force_sign<F, C>(tester_data::to_string_test_cases_base);
-    run_float_test_cases_force_sign<F, C>(tester_data::to_string_test_cases_hex);
-
-    // decimal_point: swap '.' for a non-default separator
-    run_float_test_cases_decimal_point<F, C>(tester_data::to_string_test_cases_base, static_cast<C>(','));
-
-    // force_exp_sign
-    run_float_test_cases_force_exp_sign<F, C>(tester_data::to_string_test_cases_scientific, static_cast<C>('e'), static_cast<C>('E'));
-    run_float_test_cases_force_exp_sign<F, C>(tester_data::to_string_test_cases_hex, static_cast<C>('p'), static_cast<C>('P'));
-
-    // round: 0.1875 (== 3/16, exact in binary) formatted fixed with precision 2 has
-    // digits "18|75...". The first dropped digit is 7 (unambiguously > 5, no tie to
-    // worry about), so round=true must round up to "0.19" while round=false must
-    // truncate to "0.18".
-    {
-        strconv::float_to_string_format_options<C> fmt{ strconv::float_format::fixed, 2 };
-
-        fmt.round = true;
-        test_common_to_string<F, C>(static_cast<F>(0.1875), fmt, LIT("0.19"));
-
-        fmt.round = false;
-        test_common_to_string<F, C>(static_cast<F>(0.1875), fmt, LIT("0.18"));
-    }
-}
-
-template <typename F, typename C>
-void test_float_type()
-{
-    VX_SECTION("general");
-    {
-        const strconv::float_format formats[] = {
-            strconv::float_format::general,
-            strconv::float_format::scientific,
-            strconv::float_format::fixed,
-            strconv::float_format::hex
-        };
-
-        for (const auto& fmt : formats)
-        {
-            test_float_from_string<F, C>(fmt);
-        }
-    }
-
-    using tester_data = float_tester_data<F>;
-    const strconv::float_from_string_format_options<C> general_fmt{ strconv::float_format::general };
-
-    VX_SECTION("from string rounding");
-    {
-        // See float_from_chars_test_cases.hpp in this directory.
-        for (const auto& t : tester_data::from_string_test_cases_1)
-        {
-            const auto tmp = widen<C>(t.input);
-            const strconv::float_from_string_format_options<C> fmt{ t.fmt.format, static_cast<C>(t.fmt.decimal_point) };
-            test_from_string<F, C>(tmp, fmt, t.correct_count, t.correct_err, t.correct_value);
-        }
-
-        {
-            // See LWG-2403. This number (exactly 0x1.fffffd00000004 in infinite precision) behaves differently
-            // when parsed as double and converted to float, versus being parsed as float directly.
-            const C* const lwg_2403 = LIT("1.999999821186065729339276231257827021181583404541015625");
-            constexpr F correct_value = tester_data::lwg_2403_correct;
-            constexpr float twice_rounded_float = 0x1.fffffcp0f;
-            test_from_string<F, C>(lwg_2403, general_fmt, 56, fse_none, correct_value);
-
-            if constexpr (std::is_same<F, double>::value)
-            {
-                static_assert(static_cast<float>(correct_value) == twice_rounded_float);
-            }
-        }
-    }
-
-    VX_SECTION("from string");
-    {
-        for (const auto& p : tester_data::from_string_test_cases_2)
-        {
-            const auto tmp = widen<C>(p.first);
-            test_from_string<F, C>(tmp, general_fmt, tmp.size(), fse_none, bit::bit_cast<F>(p.second));
-        }
-    }
-
-    VX_SECTION("to string base");
-    {
-        run_float_test_cases<F, C>(tester_data::to_string_test_cases_base);
-    }
-    VX_SECTION("to string hex");
-    {
-        run_float_test_cases<F, C>(tester_data::to_string_test_cases_hex);
-    }
-    VX_SECTION("to string fixed");
-    {
-        tester_data::template test_to_string_fixed_cases<C>();
-    }
-    VX_SECTION("to string scientific");
-    {
-        tester_data::template test_to_string_scientific_cases<C>();
-    }
-    VX_SECTION("format options");
-    {
-        test_float_format_options<F, C>();
-    }
-}
-
-template <typename F>
-void test_float()
-{
-    test_float_type<F, char>();
-    test_float_type<F, wchar_t>();
-#if defined(__cpp_lib_char8_t)
-    test_float_type<F, char8_t>();
-#endif
-    test_float_type<F, char16_t>();
-    test_float_type<F, char32_t>();
-}
-
-VX_TEST_CASE(test_all_float)
-{
-    VX_MESSAGE("float");
-    {
-        test_float<float>();
-    }
-    VX_MESSAGE("double");
-    {
-        test_float<double>();
-    }
-}
-
-VX_TEST_CASE(test_empty_and_sign_only_integers)
-{
-    int i = 0;
-    unsigned u = 0;
-    const char* null = nullptr;
-
-    VX_CHECK(strconv::from_string(null, 0, i).err == strconv::from_string_error::invalid_argument);
-    VX_CHECK(strconv::from_string(null, 0, u).err == strconv::from_string_error::invalid_argument);
-    VX_CHECK(strconv::from_string("+", 1, i).err == strconv::from_string_error::invalid_argument);
-    VX_CHECK(strconv::from_string("-", 1, i).err == strconv::from_string_error::invalid_argument);
-}
-
-VX_TEST_CASE(test_huge_float_input)
-{
-    const std::string inputs[] = { std::string(900, '9'), "1e39", "-1e100" };
-
-    for (const std::string& s : inputs)
-    {
-        float f = 0.0f;
-        const auto res = strconv::from_string(s.data(), s.size(), f);
-        VX_CHECK(res.err == strconv::from_string_error::out_of_range);
-    }
-
-    const std::string max = "340282346638528859811704183484516925440";
-    float f = 0.0f;
-    VX_CHECK(strconv::from_string(max.data(), max.size(), f).err == strconv::from_string_error::none);
-}
-
-VX_TEST_CASE(test_integer_prefix)
-{
-    char buf[16];
-    strconv::integer_to_string_format_options fmt;
-    fmt.base = 16;
-
-    auto res = strconv::write_integer<int, true>(255, buf, sizeof(buf), fmt);
-    VX_CHECK(std::string(buf, res.count) == "0xff");
-
-    res = strconv::write_integer<int, true>(-255, buf, sizeof(buf), fmt);
-    VX_CHECK(std::string(buf, res.count) == "-0xff");
-}
-
-VX_TEST_CASE(test_long_and_tiny_float_input)
-{
-    float f = 0.0f;
-
-    const std::string tiny = "1e-825";
-    VX_CHECK(strconv::from_string(tiny.data(), tiny.size(), f).err == strconv::from_string_error::out_of_range);
-
-    const std::string long_input = std::string(900, '1') + "e-900";
-    VX_CHECK(strconv::from_string(long_input.data(), long_input.size(), f).err == strconv::from_string_error::none);
-    VX_CHECK(f == 1.0f / 9.0f);
-}
-
-//==============================================================================
-// float keywords (inf, nan) with unexpected input
-//==============================================================================
-
 // ascii::to_lower is just c | 0x20. That is enough to look for a letter, because
 // only the letter itself and its uppercase form can produce it.
 template <typename C>
-static void test_ascii_lower_has_no_false_matches(const uint32_t last)
+void test_ascii_lower_has_no_false_matches(const uint32_t last)
 {
     size_t mismatches = 0;
     for (uint32_t i = 0; i <= last; ++i)
@@ -1627,105 +1327,421 @@ static void test_ascii_lower_has_no_false_matches(const uint32_t last)
             mismatches += (matched != expected);
         }
     }
-    VX_CHECK(mismatches == 0);
+    EXPECT(mismatches == 0, std::string("ascii::to_lower(") + type_name<C>() + ")");
 }
 
-VX_TEST_CASE(test_ascii_lower_matches_only_letters)
+// the input is exactly sized with no terminator, so a sanitizer catches over-reads
+template <bool Prefix = false>
+void check_exact_input(const std::string_view text, const strconv::from_string_error err, const size_t count, int line = CASE_LINE)
 {
-    test_ascii_lower_has_no_false_matches<char>(0xFF);
-    test_ascii_lower_has_no_false_matches<char16_t>(0xFFFF);
-}
-
-static void check_float_keyword(const std::string_view text, const strconv::from_string_error err, const size_t count)
-{
-    // exactly sized, with no terminator, so a sanitizer can catch over-reads
     const std::vector<char> input(text.begin(), text.end());
     float f = 0.0f;
-    const auto res = strconv::from_string(input.data(), input.size(), f);
-    VX_CHECK(res.err == err);
-    VX_CHECK(res.count == count);
+    const auto res = strconv::parse_float<float, Prefix>(input.data(), input.size(), f);
+    if (res.err != err || res.count != count)
+    {
+        report(line, std::string("parse_float") + (Prefix ? "<prefix>" : "") + " input=" + show(text.data(), text.size()),
+            std::string("count=") + std::to_string(count) + " err=" + name_of(err),
+            "count=" + std::to_string(res.count) + " err=" + name_of(res.err));
+    }
 }
 
-VX_TEST_CASE(test_float_keywords_with_non_ascii_input)
+// non-digits in the exponent whose low byte looks like a digit
+template <typename F, typename C>
+void test_float_wide_characters()
 {
+    const C input[] = { static_cast<C>('1'), static_cast<C>('e'), static_cast<C>(0x131) };
+    const C digit[] = { static_cast<C>(0x131) };
+    const strconv::float_from_string_format_options<C> fmt;
+
+    test_from_string<F, C>({ input, 3 }, fmt, 1, fse_none, F{ 1 }); // stops before the 'e'
+    test_from_string<F, C>({ digit, 1 }, fmt, 0, fse_inv_arg);
+}
+
+VX_TEST_CASE(float_from_string_syntax)
+{
+    const report_scope scope;
+    const strconv::float_format formats[] = {
+        strconv::float_format::general,
+        strconv::float_format::scientific,
+        strconv::float_format::fixed,
+        strconv::float_format::hex
+    };
+
+    for (const auto format : formats)
+    {
+        VX_SECTION(name_of(format));
+#define RUN(C) \
+    test_float_syntax<float, C>(format); \
+    test_float_syntax<double, C>(format)
+        FOR_EACH_CHAR(RUN);
+#undef RUN
+    }
+
     constexpr auto invalid = strconv::from_string_error::invalid_argument;
     constexpr auto none = strconv::from_string_error::none;
 
-    check_float_keyword("i\xC3\xA9", invalid, 0);
-    check_float_keyword("n\xC3\xA9", invalid, 0);
-    check_float_keyword("in\xC3", invalid, 0);
-    check_float_keyword("inf\xC3\xA9", none, 3);
-    check_float_keyword("nan\xC3\xA9", none, 3);
-    check_float_keyword("nan(\xC3\xA9)", none, 3);
-    check_float_keyword("nan(ab\x80", none, 3);
+    VX_SECTION("truncated keywords");
+    check_exact_input("i", invalid, 0);
+    check_exact_input("in", invalid, 0);
+    check_exact_input("n", invalid, 0);
+    check_exact_input("na", invalid, 0);
+    check_exact_input("-i", invalid, 0);
+    check_exact_input("infin", none, 3);
+    check_exact_input("nan(", none, 3);
+
+    VX_SECTION("non-ascii keywords");
+    test_ascii_lower_has_no_false_matches<char>(0xFF);
+    test_ascii_lower_has_no_false_matches<char16_t>(0xFFFF);
+    check_exact_input("i\xC3\xA9", invalid, 0);
+    check_exact_input("n\xC3\xA9", invalid, 0);
+    check_exact_input("in\xC3", invalid, 0);
+    check_exact_input("inf\xC3\xA9", none, 3);
+    check_exact_input("nan\xC3\xA9", none, 3);
+    check_exact_input("nan(\xC3\xA9)", none, 3);
+    check_exact_input("nan(ab\x80", none, 3);
+
+    VX_SECTION("prefix");
+    check_exact_input<true>("0x", invalid, 0);
+    check_exact_input<true>("-0X", invalid, 0);
+    check_exact_input<true>("+0x", invalid, 0);
+    check_exact_input<true>("0x1", none, 3);
+    check_exact_input<true>("-0x8", none, 4);
+    check_exact_input<true>("0", none, 1);
+    check_exact_input<true>("12", none, 2);
+
+    VX_SECTION("wide characters");
+    test_float_wide_characters<float, char16_t>();
+    test_float_wide_characters<double, char32_t>();
+    test_float_wide_characters<double, wchar_t>();
 }
 
-VX_TEST_CASE(test_truncated_float_keywords)
+template <typename F, typename C>
+void test_float_values()
 {
-    constexpr auto invalid = strconv::from_string_error::invalid_argument;
-    constexpr auto none = strconv::from_string_error::none;
+    // the double tables are built from the same data for every character type
+    constexpr bool is_float = std::is_same<F, float>::value;
+    const strconv::float_from_string_format_options<C> general;
 
-    check_float_keyword("i", invalid, 0);
-    check_float_keyword("in", invalid, 0);
-    check_float_keyword("n", invalid, 0);
-    check_float_keyword("na", invalid, 0);
-    check_float_keyword("-i", invalid, 0);
-    check_float_keyword("infin", none, 3);
-    check_float_keyword("nan(", none, 3);
+    const auto run_rounding = [](const char* name, const auto& table) {
+        g_context.table = name;
+        g_context.index = 0;
+        for (const auto& t : table)
+        {
+            const auto input = widen<C>(t.input);
+            const strconv::float_from_string_format_options<C> fmt{ t.fmt.format, static_cast<C>(t.fmt.decimal_point) };
+            test_from_string<F, C>(input, fmt, t.correct_count, t.correct_err, t.correct_value);
+            ++g_context.index;
+        }
+        g_context.table = nullptr;
+    };
+
+    const auto run_bits = [&general](const char* name, const auto& table) {
+        g_context.table = name;
+        g_context.index = 0;
+        for (const auto& p : table)
+        {
+            const auto input = widen<C>(p.first);
+            test_from_string<F, C>(input, general, input.size(), fse_none, bit::bit_cast<F>(p.second));
+            ++g_context.index;
+        }
+        g_context.table = nullptr;
+    };
+
+    if constexpr (is_float)
+    {
+        run_rounding("float_from_string_test_cases", float_from_string_test_cases);
+        run_bits("floating_point_test_cases_float", floating_point_test_cases_float);
+    }
+    else
+    {
+        run_rounding("double_from_string_test_cases", double_from_string_test_cases);
+        run_bits("floating_point_test_cases_double", floating_point_test_cases_double);
+    }
+
+    // LWG-2403: this number (exactly 0x1.fffffd00000004 in infinite precision) behaves differently
+    // when parsed as double and converted to float, versus being parsed as float directly.
+    {
+        const C* const lwg_2403 = LIT("1.999999821186065729339276231257827021181583404541015625");
+        constexpr F correct = static_cast<F>(is_float ? 0x1.fffffep0 : 0x1.fffffdp0);
+        test_from_string<F, C>(lwg_2403, general, 56, fse_none, correct);
+    }
+
+    // ties go to even, even with trailing fraction zeros
+    test_from_string<F, C>(LIT("16777217.0"), general, 10, fse_none, static_cast<F>(is_float ? 16777216.0 : 16777217.0));
+    test_from_string<F, C>(LIT("718876200e-1"), general, 12, fse_none, static_cast<F>(is_float ? 71887616.0 : 71887620.0));
+    test_from_string<F, C>(LIT("141121175200182650e-1"), general, 21, fse_none, static_cast<F>(14112117520018264.0));
+
+    // long inputs and the ends of the range
+    constexpr F inf = std::numeric_limits<F>::infinity();
+    const std::basic_string<C> nines(900, static_cast<C>('9'));
+    const std::basic_string<C> ones = std::basic_string<C>(900, static_cast<C>('1')) + LIT("e-900");
+
+    test_from_string<F, C>(nines, general, 900, fse_out_ran, inf);
+    test_from_string<F, C>(ones, general, 905, fse_none, static_cast<F>(1) / static_cast<F>(9));
+    test_from_string<F, C>(LIT("1e-825"), general, 6, fse_out_ran, F{ 0 });
+    test_from_string<F, C>(LIT("-1e400"), general, 6, fse_out_ran, -inf);
+
+    if constexpr (is_float)
+    {
+        test_from_string<F, C>(LIT("1e39"), general, 4, fse_out_ran, inf);
+        test_from_string<F, C>(LIT("340282346638528859811704183484516925440"), general, 39, fse_none, std::numeric_limits<float>::max());
+    }
+}
+
+VX_TEST_CASE(float_from_string_values)
+{
+    const report_scope scope;
+
+    VX_SECTION("float");
+#define RUN(C) test_float_values<float, C>()
+    FOR_EACH_CHAR(RUN);
+#undef RUN
+
+    VX_SECTION("double");
+#define RUN(C) test_float_values<double, C>()
+    FOR_EACH_CHAR(RUN);
+#undef RUN
 }
 
 //==============================================================================
-// edge cases
+// float to string
+//
+// The option tests deliberately avoid hand-computing new numeric output. They
+// take the already verified strings from the tables (default options) and derive
+// what the same value must look like with one option flipped, with a plain text
+// transform.
 //==============================================================================
 
-// Regression: the sign character's value (not 1) was added to the length
-VX_TEST_CASE(test_signed_integer_to_std_string)
+// Runs every row. change(options, expected) may adjust both before the check.
+template <typename F, typename C, size_t N, typename Change>
+void run_table(const char* name, const float_to_string_test_case<F, char> (&cases)[N], const Change& change)
 {
-    std::string s;
+    g_context.table = name;
+    g_context.index = 0;
 
-    strconv::to_string(-5, s);
-    VX_CHECK(s == "-5");
+    for (const auto& t : cases)
+    {
+        std::basic_string<C> expected = widen<C>(t.correct);
+        strconv::float_to_string_format_options<C> fmt{ t.fmt.format, t.fmt.precision };
+        change(fmt, expected);
+        check_to_string<F, C>(t.value, fmt, expected);
+        ++g_context.index;
+    }
 
-    strconv::integer_to_string_format_options fmt;
+    g_context.table = nullptr;
+}
+
+#define RUN_TABLE(F, C, table) run_table<F, C>(#table, table, change)
+
+template <typename C>
+void add_uppercase(strconv::float_to_string_format_options<C>& fmt, std::basic_string<C>& s)
+{
+    fmt.uppercase = true;
+    for (C& c : s)
+    {
+        if (c >= static_cast<C>('a') && c <= static_cast<C>('z'))
+        {
+            c = static_cast<C>(c - static_cast<C>('a') + static_cast<C>('A'));
+        }
+    }
+}
+
+// force_sign only adds a '+' to a value that would otherwise have no sign
+template <typename C>
+void add_force_sign(strconv::float_to_string_format_options<C>& fmt, std::basic_string<C>& s)
+{
     fmt.force_sign = true;
-    strconv::to_string(5, s, fmt);
-    VX_CHECK(s == "+5");
+    if (s.empty() || s[0] != static_cast<C>('-'))
+    {
+        s.insert(s.begin(), static_cast<C>('+'));
+    }
 }
 
-template <typename F>
-static bool scientific_equals(F value, uint32_t precision, const char* expected)
+// there is at most one '.' in a formatted value
+template <typename C>
+void add_decimal_point(strconv::float_to_string_format_options<C>& fmt, std::basic_string<C>& s)
 {
-    strconv::float_to_string_format_options<char> fmt;
-    fmt.format = strconv::float_format::scientific;
-    fmt.precision = precision;
-
-    char buf[64];
-    const auto res = strconv::to_string(value, buf, sizeof(buf), fmt);
-    return std::string(buf, res.count) == expected;
+    fmt.decimal_point = static_cast<C>(',');
+    const size_t i = s.find(static_cast<C>('.'));
+    if (i != std::basic_string<C>::npos)
+    {
+        s[i] = static_cast<C>(',');
+    }
 }
 
-// Regression: a non-zero fraction was ignored when rounding inside the integer part
-VX_TEST_CASE(test_scientific_rounding_uses_fraction)
+// force_exp_sign inserts a '+' after the exponent marker when the exponent has no
+// sign. The marker is passed in because hex digits include 'e'.
+template <typename C>
+void add_force_exp_sign(strconv::float_to_string_format_options<C>& fmt, std::basic_string<C>& s, char marker)
 {
-    VX_CHECK(scientific_equals(125.0, 1, "1.2e2")); // exact tie, rounds to even
-    VX_CHECK(scientific_equals(125.51447554698963, 1, "1.3e2"));
-    VX_CHECK(scientific_equals(144345.20118605247, 4, "1.4435e5"));
-    VX_CHECK(scientific_equals(-25.155742645263672f, 0, "-3e1"));
+    fmt.force_exp_sign = true;
+    for (size_t i = 0; i + 1 < s.size(); ++i)
+    {
+        if (s[i] == static_cast<C>(marker) || s[i] == static_cast<C>(marker - 'a' + 'A'))
+        {
+            if (s[i + 1] >= static_cast<C>('0') && s[i + 1] <= static_cast<C>('9'))
+            {
+                s.insert(s.begin() + static_cast<std::ptrdiff_t>(i) + 1, static_cast<C>('+'));
+            }
+            return;
+        }
+    }
 }
 
-// Regression: trailing fraction zeros made an exact tie look like it was above half
-VX_TEST_CASE(test_float_parse_ties_to_even)
+template <typename C>
+void test_float_tables_general()
 {
-    float f = 0.0f;
-    VX_CHECK(strconv::from_string(std::string("16777217.0"), f).err == strconv::from_string_error::none);
-    VX_CHECK(f == 16777216.0f);
+    const auto change = [](auto&, auto&) {};
+    RUN_TABLE(float, C, float_to_string_test_cases);
+    RUN_TABLE(double, C, double_to_string_test_cases);
+}
 
-    VX_CHECK(strconv::from_string(std::string("718876200e-1"), f).err == strconv::from_string_error::none);
-    VX_CHECK(f == 71887616.0f);
+template <typename C>
+void test_float_tables_hex()
+{
+    const auto change = [](auto&, auto&) {};
+    RUN_TABLE(float, C, float_hex_to_string_test_cases);
+    RUN_TABLE(double, C, double_hex_to_string_test_cases);
+}
 
-    double d = 0.0;
-    VX_CHECK(strconv::from_string(std::string("141121175200182650e-1"), d).err == strconv::from_string_error::none);
-    VX_CHECK(d == 14112117520018264.0);
+template <typename C>
+void test_float_tables_fixed()
+{
+    const auto change = [](auto&, auto&) {};
+    RUN_TABLE(float, C, float_fixed_to_string_test_cases);
+    RUN_TABLE(double, C, double_fixed_to_string_test_cases_1);
+    RUN_TABLE(double, C, double_fixed_to_string_test_cases_2);
+    RUN_TABLE(double, C, double_fixed_to_string_test_cases_3);
+    RUN_TABLE(double, C, double_fixed_to_string_test_cases_4);
+}
+
+template <typename C>
+void test_float_tables_scientific()
+{
+    const auto change = [](auto&, auto&) {};
+    RUN_TABLE(float, C, float_scientific_to_string_test_cases);
+    RUN_TABLE(double, C, double_scientific_to_string_test_cases_1);
+    RUN_TABLE(double, C, double_scientific_to_string_test_cases_2);
+    RUN_TABLE(double, C, double_scientific_to_string_test_cases_3);
+    RUN_TABLE(double, C, double_scientific_to_string_test_cases_4);
+}
+
+template <typename F, typename C, typename General, typename Hex, typename Scientific>
+void test_float_options(const General& general, const Hex& hex_table, const Scientific& scientific)
+{
+    const auto upper = [](auto& fmt, auto& s) { add_uppercase<C>(fmt, s); };
+    const auto sign = [](auto& fmt, auto& s) { add_force_sign<C>(fmt, s); };
+    const auto point = [](auto& fmt, auto& s) { add_decimal_point<C>(fmt, s); };
+    const auto exp_e = [](auto& fmt, auto& s) { add_force_exp_sign<C>(fmt, s, 'e'); };
+    const auto exp_p = [](auto& fmt, auto& s) { add_force_exp_sign<C>(fmt, s, 'p'); };
+
+    // the general table contains inf/nan and scientific output, the hex table
+    // always contains letter digits and an exponent marker
+    run_table<F, C>("general table, uppercase", general, upper);
+    run_table<F, C>("hex table, uppercase", hex_table, upper);
+    run_table<F, C>("general table, force_sign", general, sign);
+    run_table<F, C>("hex table, force_sign", hex_table, sign);
+    run_table<F, C>("general table, decimal_point", general, point);
+    run_table<F, C>("scientific table, force_exp_sign", scientific, exp_e);
+    run_table<F, C>("hex table, force_exp_sign", hex_table, exp_p);
+
+    // 0.1875 is exact in binary: the first dropped digit of precision 2 is 7
+    strconv::float_to_string_format_options<C> fmt{ strconv::float_format::fixed, 2 };
+    check_to_string<F, C>(static_cast<F>(0.1875), fmt, LIT("0.19"));
+    fmt.round = false;
+    check_to_string<F, C>(static_cast<F>(0.1875), fmt, LIT("0.18"));
+
+    // a non-zero fraction counts when rounding inside the integer part
+    fmt = { strconv::float_format::scientific, 1 };
+    check_to_string<F, C>(static_cast<F>(125), fmt, LIT("1.2e2")); // exact tie, rounds to even
+    check_to_string<F, C>(static_cast<F>(125.51447554698963), fmt, LIT("1.3e2"));
+    fmt.precision = 4;
+    check_to_string<F, C>(static_cast<F>(144345.20118605247), fmt, LIT("1.4435e5"));
+    fmt.precision = 0;
+    check_to_string<F, C>(static_cast<F>(-25.155742645263672), fmt, LIT("-3e1"));
+}
+
+VX_TEST_CASE(float_to_string)
+{
+    const report_scope scope;
+
+    VX_SECTION("general");
+#define RUN(C) test_float_tables_general<C>()
+    FOR_EACH_CHAR(RUN);
+#undef RUN
+
+    VX_SECTION("hex");
+#define RUN(C) test_float_tables_hex<C>()
+    FOR_EACH_CHAR(RUN);
+#undef RUN
+
+    VX_SECTION("fixed");
+#define RUN(C) test_float_tables_fixed<C>()
+    FOR_EACH_CHAR(RUN);
+#undef RUN
+
+    VX_SECTION("scientific");
+#define RUN(C) test_float_tables_scientific<C>()
+    FOR_EACH_CHAR(RUN);
+#undef RUN
+
+    VX_SECTION("format options");
+#define RUN(C) \
+    test_float_options<float, C>(float_to_string_test_cases, float_hex_to_string_test_cases, float_scientific_to_string_test_cases); \
+    test_float_options<double, C>(double_to_string_test_cases, double_hex_to_string_test_cases, double_scientific_to_string_test_cases_1)
+    FOR_EACH_CHAR(RUN);
+#undef RUN
+}
+
+//==============================================================================
+// string objects and overload resolution
+//==============================================================================
+
+VX_TEST_CASE(to_string_into_strings)
+{
+    const report_scope scope;
+
+    VX_SECTION("signed values");
+    {
+        std::string s;
+        strconv::to_string(-5, s);
+        EXPECT(s == "-5", "to_string(int, string)");
+
+        strconv::integer_to_string_format_options fmt;
+        fmt.force_sign = true;
+        strconv::to_string(5, s, fmt);
+        EXPECT(s == "+5", "to_string(int, string) force_sign");
+    }
+
+    VX_SECTION("integer limits");
+    {
+        std::string s;
+        strconv::to_string(std::numeric_limits<long long>::min(), s);
+        EXPECT(s == "-9223372036854775808", "to_string(long long min, string)");
+        strconv::to_string(std::numeric_limits<unsigned long long>::max(), s);
+        EXPECT(s == "18446744073709551615", "to_string(unsigned long long max, string)");
+    }
+
+    VX_SECTION("float longer than the first guess");
+    {
+        std::string s;
+        strconv::float_to_string_format_options<char> fmt{ strconv::float_format::fixed, 100 };
+        const auto res = strconv::to_string(0.5, s, fmt);
+        EXPECT(res.err == strconv::to_string_error::none, "to_string(double, string) precision 100");
+        EXPECT(s == "0.5" + std::string(99, '0'), "to_string(double, string) precision 100");
+
+        fmt.precision = strconv::detail::max_float_precision + 1;
+        EXPECT(strconv::to_string(0.5, s, fmt).err == strconv::to_string_error::precision_too_large, "precision limit");
+    }
+
+    VX_SECTION("allocation failure");
+    {
+        vx::test::small_string out;
+        EXPECT(strconv::to_string(123456, out).err == strconv::to_string_error::allocation_failed, "integer");
+        EXPECT(strconv::to_string(1.5, out).err == strconv::to_string_error::allocation_failed, "float");
+        EXPECT(strconv::to_hex_string("abc", 3, out).err == strconv::to_string_error::allocation_failed, "hex");
+        EXPECT(out.size() == 0, "string untouched");
+    }
 }
 
 // Detects whether from_string(ptr, size_variable, int_out) resolves to one overload
@@ -1738,62 +1754,57 @@ struct can_parse_with_size<T, std::void_t<decltype(strconv::from_string(
     std::declval<const char*&>(), std::declval<size_t&>(), std::declval<T&>()))>> : std::true_type
 {};
 
-// Must not be ambiguous with from_string(ptr, out, base)
-VX_TEST_CASE(test_from_string_with_size_variable_is_callable)
+VX_TEST_CASE(from_string_overloads)
 {
-    VX_CHECK(can_parse_with_size<int>::value);
-    VX_CHECK(can_parse_with_size<unsigned>::value);
-    VX_CHECK(can_parse_with_size<long long>::value);
-    VX_CHECK(can_parse_with_size<size_t>::value);
-    VX_CHECK(can_parse_with_size<double>::value);
-}
+    const report_scope scope;
 
-VX_TEST_CASE(test_from_string_size_and_base_overloads)
-{
+    // must not be ambiguous with from_string(ptr, out, base)
+    VX_STATIC_CHECK(can_parse_with_size<int>::value);
+    VX_STATIC_CHECK(can_parse_with_size<unsigned>::value);
+    VX_STATIC_CHECK(can_parse_with_size<long long>::value);
+    VX_STATIC_CHECK(can_parse_with_size<size_t>::value);
+    VX_STATIC_CHECK(can_parse_with_size<double>::value);
+
     const char* s = "1234";
     int out = 0;
 
     // only the first `size` characters are read, and size is left alone
     size_t size = 2;
-    VX_CHECK(strconv::from_string(s, size, out).err == strconv::from_string_error::none);
-    VX_CHECK(out == 12 && size == 2);
+    EXPECT(strconv::from_string(s, size, out).err == fse_none, "(ptr, size, out)");
+    EXPECT(out == 12 && size == 2, "(ptr, size, out)");
 
     const size_t const_size = 3;
-    VX_CHECK(strconv::from_string(s, const_size, out).err == strconv::from_string_error::none);
-    VX_CHECK(out == 123);
+    EXPECT(strconv::from_string(s, const_size, out).err == fse_none, "(ptr, const size, out)");
+    EXPECT(out == 123, "(ptr, const size, out)");
 
-    VX_CHECK(strconv::from_string(s, size, out, 16).err == strconv::from_string_error::none);
-    VX_CHECK(out == 0x12);
+    EXPECT(strconv::from_string(s, size, out, 16).err == fse_none, "(ptr, size, out, base)");
+    EXPECT(out == 0x12, "(ptr, size, out, base)");
 
-    // null-terminated forms
+    // null terminated forms
     int base = 16;
-    VX_CHECK(strconv::from_string(s, out).err == strconv::from_string_error::none);
-    VX_CHECK(out == 1234);
-    VX_CHECK(strconv::from_string(s, out, base).err == strconv::from_string_error::none);
-    VX_CHECK(out == 0x1234 && base == 16);
+    EXPECT(strconv::from_string(s, out).err == fse_none, "(ptr, out)");
+    EXPECT(out == 1234, "(ptr, out)");
+    EXPECT(strconv::from_string(s, out, base).err == fse_none, "(ptr, out, base)");
+    EXPECT(out == 0x1234 && base == 16, "(ptr, out, base)");
 
     // a constant base after a size_t output is still a base
     const int const_base = 16;
     size_t big = 0;
-    VX_CHECK(strconv::from_string(s, big, 16).err == strconv::from_string_error::none);
-    VX_CHECK(big == 0x1234);
+    EXPECT(strconv::from_string(s, big, 16).err == fse_none, "(ptr, size_t out, base)");
+    EXPECT(big == 0x1234, "(ptr, size_t out, base)");
     big = 0;
-    VX_CHECK(strconv::from_string(s, big, const_base).err == strconv::from_string_error::none);
-    VX_CHECK(big == 0x1234);
-}
+    EXPECT(strconv::from_string(s, big, const_base).err == fse_none, "(ptr, size_t out, const base)");
+    EXPECT(big == 0x1234, "(ptr, size_t out, const base)");
 
-VX_TEST_CASE(test_to_string_allocation_failure)
-{
-    vx::test::small_string out;
-    VX_CHECK(strconv::to_string(123456, out).err == strconv::to_string_error::allocation_failed);
-    VX_CHECK(strconv::to_string(1.5, out).err == strconv::to_string_error::allocation_failed);
-    VX_CHECK(strconv::to_hex_string("abc", 3, out).err == strconv::to_string_error::allocation_failed);
-    VX_CHECK(out.size() == 0);
+    // string objects
+    double d = 0.0;
+    EXPECT(strconv::from_string(std::string("2.5"), d).err == fse_none && d == 2.5, "(string, double)");
+    EXPECT(strconv::from_string(std::string_view("-77"), out).err == fse_none && out == -77, "(string_view, int)");
 }
 
 //==============================================================================
 
-int main()
+int main(int argc, char** argv)
 {
-    return VX_RUN_TESTS();
+    return VX_RUN_TESTS(argc, argv);
 }

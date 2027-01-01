@@ -1,14 +1,10 @@
 #pragma once
 
 #include "vertex/config/attributes.hpp"
-#include "vertex/core/algorithm/copy.hpp"
-#include "vertex/core/algorithm/fill.hpp"
 #include "vertex/core/bit.hpp"
-#include "vertex/core/error/assert.hpp"
-#include "vertex/core/float/float_traits.hpp"
-#include "vertex/core/hex.hpp"
-#include "vertex/core/string/character.hpp"
 #include "vertex/core/types.hpp"
+
+// Internals shared by to_string.hpp and from_string.hpp.
 
 namespace vx {
 namespace strconv {
@@ -23,526 +19,352 @@ enum class float_format : char
 
 namespace detail {
 
+// `lower` is a lowercase letter
 template <typename C>
-constexpr C make_case_mask(bool uppercase) noexcept
+constexpr C cased(char lower, bool uppercase) noexcept
 {
-    return uppercase ? static_cast<C>(~0x20) : static_cast<C>(~0);
+    return static_cast<C>(uppercase ? lower - ('a' - 'A') : lower);
 }
 
+// digit for a value below 36. A table, so that it takes no branches.
 template <typename C>
-constexpr C alnum_to_upper(C c) noexcept
+constexpr C digit_char(uint32_t d, bool uppercase) noexcept
 {
-    if (c <= static_cast<C>('9'))
-    {
-        return c;
-    }
-
-    return str::ascii::to_upper(c);
+    const char c = "0123456789abcdefghijklmnopqrstuvwxyz"[d];
+    return static_cast<C>(c - static_cast<char>((uppercase && d >= 10) ? 'a' - 'A' : 0));
 }
 
-inline constexpr size_t digit_count_unsigned(const uint8_t v) noexcept
+// bits needed for a non-zero value
+constexpr int width_nz(uint64_t v) noexcept
 {
-    // clang-format off
-    if (v >= 100) return 3;
-    if (v >= 10)  return 2;
-    return 1;
-    // clang-format on
+    return 64 - bit::countl_zero_nz(v);
 }
 
-inline constexpr size_t digit_count_unsigned(const uint16_t v) noexcept
+// IEEE 754 layout, as a value so one routine can serve float and double
+struct float_layout
 {
-    // clang-format off
-    if (v >= 10000) return 5;
-    if (v >= 1000)  return 4;
-    if (v >= 100)   return 3;
-    if (v >= 10)    return 2;
-    return 1;
-    // clang-format on
-}
+    int mantissa_bits; // stored bits
+    int exponent_bits;
 
-inline constexpr size_t digit_count_unsigned(const uint32_t v) noexcept
-{
-    // clang-format off
-    if (v >= 100000000UL) return 9;
-    if (v >= 10000000UL)  return 8;
-    if (v >= 1000000UL)   return 7;
-    if (v >= 100000UL)    return 6;
-    if (v >= 10000UL)     return 5;
-    if (v >= 1000UL)      return 4;
-    if (v >= 100UL)       return 3;
-    if (v >= 10UL)        return 2;
-    return 1;
-    // clang-format on
-}
-
-inline constexpr size_t digit_count_unsigned(const uint64_t v) noexcept
-{
-    // Fast path: reuse the uint32_t implementation.
-    if (v < 1000000000ULL)
-    {
-        return digit_count_unsigned(static_cast<uint32_t>(v));
-    }
-
-    // clang-format off
-    if (v >= 10000000000000000000ULL) return 20;
-    if (v >= 1000000000000000000ULL)  return 19;
-    if (v >= 100000000000000000ULL)   return 18;
-    if (v >= 10000000000000000ULL)    return 17;
-    if (v >= 1000000000000000ULL)     return 16;
-    if (v >= 100000000000000ULL)      return 15;
-    if (v >= 10000000000000ULL)       return 14;
-    if (v >= 1000000000000ULL)        return 13;
-    if (v >= 100000000000ULL)         return 12;
-    if (v >= 10000000000ULL)          return 11;
-    return 10;
-    // clang-format on
-}
-
-static constexpr uint32_t pow10_table[] = {
-    10u, 100u, 1000u, 10000u, 100000u, 1000000u, 10000000u, 100000000u
+    constexpr int bias() const noexcept { return (1 << (exponent_bits - 1)) - 1; }
+    constexpr uint64_t implicit_bit() const noexcept { return uint64_t{ 1 } << mantissa_bits; }
+    constexpr uint64_t quiet_bit() const noexcept { return implicit_bit() >> 1; }
+    constexpr uint64_t sign_bit() const noexcept { return uint64_t{ 1 } << (mantissa_bits + exponent_bits); }
+    constexpr uint64_t infinity() const noexcept { return ((uint64_t{ 1 } << exponent_bits) - 1) << mantissa_bits; }
 };
 
-inline constexpr uint32_t pow10_u32(size_t n) noexcept
+template <typename F>
+struct float_layout_of;
+
+template <>
+struct float_layout_of<float>
 {
-    VX_ASSERT(n > 0);
-    VX_ASSERT(n <= 9);
-    return pow10_table[n - 1];
-}
-
-template <typename I>
-constexpr size_t digit_count(I value, const I base) noexcept
-{
-    size_t n = 0;
-
-    do
-    {
-        value /= base;
-        ++n;
-
-    } while (value != 0);
-
-    return n;
-}
-
-#if defined(VX_STRING_CONVERT_BASE_36_SUPPORT)
-
-static constexpr const char base_36_digits[] = {
-    '0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
-    'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j',
-    'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't',
-    'u', 'v', 'w', 'x', 'y', 'z'
+    static constexpr float_layout value{ 23, 8 };
 };
 
-#endif
-
-template <typename U>
-inline constexpr char get_integer_digit(U x) noexcept
+template <>
+struct float_layout_of<double>
 {
-#if defined(VX_STRING_CONVERT_BASE_36_SUPPORT)
+    static constexpr float_layout value{ 52, 11 };
+};
 
-    return base_36_digits[x];
+//==============================================================================
+// 128 bit multiply
+//==============================================================================
+
+// NOTE: only string conversion uses this. If something else needs a 64x64 -> 128
+// multiply, move it into core and give every compiler its fast version. MSVC
+// currently takes the portable path below; it has _umul128 (x64) and __umulh
+// (x64, ARM64), which aren't usable in constant evaluation.
+
+struct uint128_parts
+{
+    uint64_t hi;
+    uint64_t lo;
+};
+
+constexpr uint128_parts multiply_128(uint64_t a, uint64_t b) noexcept
+{
+#if defined(__SIZEOF_INT128__)
+
+    __extension__ using wide = unsigned __int128;
+    const wide p = static_cast<wide>(a) * b;
+    return { static_cast<uint64_t>(p >> 64), static_cast<uint64_t>(p) };
 
 #else
 
-    return static_cast<char>(hex::digits[x]);
+    const uint64_t a_lo = static_cast<uint32_t>(a);
+    const uint64_t a_hi = a >> 32;
+    const uint64_t b_lo = static_cast<uint32_t>(b);
+    const uint64_t b_hi = b >> 32;
 
-#endif // VX_STRING_CONVERT_BASE_36_SUPPORT
+    const uint64_t low = a_lo * b_lo;
+    const uint64_t mid1 = a_hi * b_lo + (low >> 32);
+    const uint64_t mid2 = a_lo * b_hi + static_cast<uint32_t>(mid1);
+
+    return { a_hi * b_hi + (mid1 >> 32) + (mid2 >> 32), (mid2 << 32) | static_cast<uint32_t>(low) };
+
+#endif
 }
 
-enum : uint32_t
-{
-    precision_unspecified = static_cast<uint32_t>(-1),
+//==============================================================================
+// powers of 5
+//==============================================================================
 
-    float_fixed_default_precision = 6,
-    float_scientific_default_precision = 6,
-
-    float_hex_default_precision = 6,
-    double_hex_default_precision = 13,
-
-    max_float_precision = 1'000'000
+// 5^(27 * i) for i in [-13, 13], as the top 128 bits rounded down
+inline constexpr uint64_t pow5_coarse[27][2] = { // { low, high }
+    { 0x205b896d777d6278u, 0x8049a4ac0c5811aeu },
+    { 0x52064cac828675b9u, 0xcf42894a5dce35eau },
+    { 0xaf2af2b80af6f24eu, 0xa76c582338ed2621u },
+    { 0x5a7744a6e804a291u, 0x873e4f75e2224e68u },
+    { 0xaf39a475506a899eu, 0xda7f5bf590966848u },
+    { 0xbd8d794d96aacfb3u, 0xb080392cc4349decu },
+    { 0x547eb47b7282ee9cu, 0x8e938662882af53eu },
+    { 0x0cb4a5a3112a5112u, 0xe65829b3046b0afau },
+    { 0x92f34d62616ce413u, 0xba121a4650e4ddebu },
+    { 0x3a6a07f8d510f86fu, 0x964e858c91ba2655u },
+    { 0xfae27299423fb9c3u, 0xf2d56790ab41c2a2u },
+    { 0xaa97e14c3c26b886u, 0xc428d05aa4751e4cu },
+    { 0x775ea264cf55347du, 0x9e74d1b791e07e48u },
+    { 0x0000000000000000u, 0x8000000000000000u },
+    { 0x0000000000000000u, 0xcecb8f27f4200f3au },
+    { 0x999090b65f67d924u, 0xa70c3c40a64e6c51u },
+    { 0x69a028bb3ded71a3u, 0x86f0ac99b4e8dafdu },
+    { 0xe80e6f4820cc9495u, 0xda01ee641a708de9u },
+    { 0x5ec05dcff72e7f8fu, 0xb01ae745b101e9e4u },
+    { 0x14588f13be847307u, 0x8e41ade9fbebc27du },
+    { 0x8f1668c8a86da5fau, 0xe5d3ef282a242e81u },
+    { 0x6d953e2bd7173692u, 0xb9a74a0637ce2ee1u },
+    { 0x4abdaf101564f98eu, 0x95f83d0a1fb69cd9u },
+    { 0xbc633b39673c8cecu, 0xf24a01a73cf2dccfu },
+    { 0x0a862f80ec4700c8u, 0xc3b8358109e84f07u },
+    { 0x6c07a2c26a8346d1u, 0x9e19db92b4e31ba9u },
+    { 0x9798278aea58efffu, 0xff6d0b3492801150u },
 };
 
-constexpr size_t digit_count_max3(const int value) noexcept
-{
-    // clang-format off
-    if (value < 10)     return 1;
-    if (value < 100)    return 2;
-    return 3;
-    // clang-format on
-}
+inline constexpr uint64_t pow5_fine[27] = {
+    1u, 5u, 25u, 125u, 625u,
+    3125u, 15625u, 78125u, 390625u, 1953125u,
+    9765625u, 48828125u, 244140625u, 1220703125u, 6103515625u,
+    30517578125u, 152587890625u, 762939453125u, 3814697265625u, 19073486328125u,
+    95367431640625u, 476837158203125u, 2384185791015625u, 11920928955078125u, 59604644775390625u,
+    298023223876953125u, 1490116119384765625u
+};
 
-constexpr size_t digit_count_max4(const int value) noexcept
+// 5^q is approximately (hi:lo) * 2^(exponent - 127), with the top bit of hi set.
+// The true value is at least (hi:lo) and less than (hi:lo) + 4.
+struct pow5_approx
 {
-    // clang-format off
-    if (value < 10)     return 1;
-    if (value < 100)    return 2;
-    if (value < 1000)   return 3;
-    return 4;
-    // clang-format on
-}
+    uint64_t hi;
+    uint64_t lo;
+    int exponent;
+};
 
-template <typename F>
-struct base2_exp_digit_counter;
-
-template <>
-struct base2_exp_digit_counter<float>
+// q in [-351, 377]
+constexpr pow5_approx pow5_128(int q) noexcept
 {
-    static constexpr size_t count(const int e2) noexcept
+    const int a = (q + 351) / 27;
+    const int b = (q + 351) % 27;
+
+    const int shift = bit::countl_zero_nz(pow5_fine[b]);
+    const uint64_t fine = pow5_fine[b] << shift;
+
+    const uint128_parts low = multiply_128(pow5_coarse[a][0], fine);
+    const uint128_parts high = multiply_128(pow5_coarse[a][1], fine);
+
+    uint64_t lo = high.lo + low.hi;
+    uint64_t hi = high.hi + (lo < low.hi);
+
+    if (!(hi >> 63))
     {
-        return digit_count_max3(e2);
+        hi = (hi << 1) | (lo >> 63);
+        lo = (lo << 1) | (low.lo >> 63);
     }
+
+    return { hi, lo, (q * 1217359) >> 19 }; // floor(q * log2(5))
+}
+
+// top 128 bits of m * p
+constexpr uint128_parts multiply_high(uint64_t m, const pow5_approx& p) noexcept
+{
+    const uint128_parts low = multiply_128(m, p.lo);
+    const uint128_parts high = multiply_128(m, p.hi);
+
+    const uint64_t lo = high.lo + low.hi;
+    return { high.hi + (lo < low.hi), lo };
+}
+
+//==============================================================================
+// decimal digits
+//==============================================================================
+
+inline constexpr uint64_t pow10_table[20] = {
+    1u, 10u, 100u, 1000u, 10000u,
+    100000u, 1000000u, 10000000u, 100000000u, 1000000000u,
+    10000000000u, 100000000000u, 1000000000000u, 10000000000000u, 100000000000000u,
+    1000000000000000u, 10000000000000000u, 100000000000000000u, 1000000000000000000u, 10000000000000000000u
 };
 
-template <>
-struct base2_exp_digit_counter<double>
+// number of decimal digits, 1 for zero
+constexpr size_t digit_count10(uint64_t v) noexcept
 {
-    static constexpr size_t count(const int e2) noexcept
-    {
-        return digit_count_max4(e2);
-    }
-};
-
-template <typename F>
-constexpr size_t base2_exp_digit_count(const int e2) noexcept
-{
-    return base2_exp_digit_counter<F>::count(e2);
+    v |= 1;
+    const size_t t = static_cast<size_t>(width_nz(v) * 1233) >> 12;
+    return t + (v >= pow10_table[t]);
 }
 
-inline constexpr int log10_pow2(int e) noexcept
-{
-    VX_ASSERT(e >= 0);
-    VX_ASSERT(e <= 1650);
-    return static_cast<int>((static_cast<uint64_t>(e) * uint64_t{ 0x13441350fbd }) >> 42);
-}
-
-inline constexpr int log10_pow5(int e) noexcept
-{
-    VX_ASSERT(e >= 0);
-    VX_ASSERT(e <= 2620);
-    return static_cast<int>((static_cast<uint32_t>(e) * 732923u) >> 20);
-}
-
-inline constexpr size_t ceil_log10_pow2(size_t bits) noexcept
-{
-    return (bits * 30103 + 99999) / 100000;
-}
-
-inline constexpr uint32_t pow10_bit_width(uint32_t e)
-{
-    // should be exact for all pow 10 through at least 5000
-    return static_cast<uint32_t>((static_cast<uint64_t>(e) * 14267572527ULL) >> 32) + 1;
-}
-
-template <typename F>
-constexpr int subnormal_pow10(const typename float_traits<F>::uint_type m_bits) noexcept
-{
-    // this estimate may be 1 less than the actual power of 10
-    using traits = float_traits<F>;
-    using uint_type = typename traits::uint_type;
-    constexpr size_t uint_bits = sizeof(uint_type) * CHAR_BIT;
-
-    const int leading = bit::countl_zero(m_bits) - static_cast<int>(uint_bits - traits::mantissa_bits);
-    const int e2 = 1 - traits::exponent_bias - leading;
-    const int e10 = -(log10_pow5(-e2) + e2);
-    return e10;
-}
-
-template <typename F>
-constexpr int normal_pow10(const int e2) noexcept
-{
-    // this estimate may be 1 greater than the actual power of 10
-    const int e10 = -(log10_pow5(-e2) + e2) - (e2 > 3);
-    return e10;
-}
-
-template <typename F>
-constexpr int large_integer_pow10(const int e2) noexcept
-{
-    // this estimate may be 1 less than the actual power of 10
-    const int e10 = log10_pow2(e2);
-    return e10;
-}
-
+// writes the digits of v so that they end at p, returns the first one
 template <typename C>
-constexpr void fill_n_zeros(C* buf, size_t n) noexcept
+constexpr C* write_decimal_backward(C* p, uint64_t v) noexcept
 {
-    range::fill(buf, n, C('0'));
+    while (v >= 100)
+    {
+        const uint64_t q = v / 100;
+        const uint32_t r = static_cast<uint32_t>(v - q * 100);
+        const uint32_t tens = (r * 103) >> 10; // r / 10 for r < 100
+
+        *--p = static_cast<C>('0' + (r - tens * 10));
+        *--p = static_cast<C>('0' + tens);
+        v = q;
+    }
+
+    uint32_t r = static_cast<uint32_t>(v);
+    if (r >= 10)
+    {
+        *--p = static_cast<C>('0' + r % 10);
+        r /= 10;
+    }
+    *--p = static_cast<C>('0' + r);
+
+    return p;
 }
 
-template <typename F>
-struct float_bits
-{
-    using traits = float_traits<F>;
-    using uint_type = typename traits::uint_type;
+//==============================================================================
+// big integer
+//==============================================================================
 
-    constexpr float_bits(const F value) noexcept
-    {
-        const auto bits = bit::bit_cast<uint_type>(value);
-        m_bits = (bits & traits::mantissa_field_mask);
-        e_bits = (bits & traits::exponent_field_mask) >> traits::mantissa_bits;
-        sign_bit = (bits & traits::sign_bit_mask) != 0;
-    }
-
-    uint_type m_bits;
-    uint_type e_bits;
-    bool sign_bit;
-};
-
-// shifts only when the value is wider than a limb (shifting by the full width is UB)
-template <bool Wider>
-struct limb_shifter
-{
-    template <typename U>
-    static VX_FORCE_INLINE constexpr void shift(U& value, size_t bits) noexcept
-    {
-        value <<= bits;
-    }
-};
-
-template <>
-struct limb_shifter<false>
-{
-    template <typename U>
-    static VX_FORCE_INLINE constexpr void shift(U&, size_t) noexcept {}
-};
-
-// sign and magnitude of an integer, without negating unsigned types
-template <bool Signed>
-struct integer_sign
-{
-    template <typename I, typename U>
-    static VX_FORCE_INLINE constexpr void apply(I value, U& magnitude, char& sign) noexcept
-    {
-        if (value < 0)
-        {
-            // cast through unsigned to avoid UB on min value (-value would overflow)
-            magnitude = ~magnitude + 1;
-            sign = '-';
-        }
-    }
-};
-
-template <>
-struct integer_sign<false>
-{
-    template <typename I, typename U>
-    static VX_FORCE_INLINE constexpr void apply(I, U&, char&) noexcept {}
-};
-
-template <typename limb_type_, uint32_t limb_count_, typename wide_type_>
+// Only used when 128 bits are not enough to decide the result, so it is written
+// for size. Large enough for any float or double conversion.
 struct big_int
 {
-    using limb_type = limb_type_;
-    using wide_type = wide_type_;
-    static constexpr uint32_t limb_count = limb_count_;
-    static constexpr size_t limb_bits = sizeof(limb_type) * CHAR_BIT;
-    static constexpr size_t bit_count = limb_count * limb_bits;
+    static constexpr uint32_t capacity = 128;
 
-    limb_type bits[limb_count_];
+    uint32_t used = 0;
+    uint32_t limbs[capacity] = {};
 
-    constexpr big_int() noexcept
-        : bits{}
+    constexpr void trim() noexcept
     {
-    }
-
-    constexpr big_int(const wide_type x) noexcept
-        : bits{ static_cast<limb_type>(x), static_cast<limb_type>(x >> limb_bits) }
-    {
-    }
-
-    constexpr big_int(wide_type m, int shift) noexcept
-        : bits{}
-    {
-        const size_t base_limb = static_cast<size_t>(shift) / limb_bits;
-        const uint32_t bit_offset = static_cast<uint32_t>(static_cast<size_t>(shift) % limb_bits);
-
-        // 1. Store into the first limb
-        bits[base_limb] = static_cast<limb_type>(m << bit_offset);
-        // 2. Overflow into the second limb
-        bits[base_limb + 1] = static_cast<limb_type>(m >> (limb_bits - bit_offset));
-
-        // Total bits available in the first two limbs starting from our current bit_offset
-        constexpr uint32_t two_limbs_bits = limb_bits * 2;
-
-        // 3. Overflow into the third limb (Optimized away at compile-time for 32-bit floats)
-        if (bit_offset)
+        while (used && !limbs[used - 1])
         {
-            bits[base_limb + 2] = static_cast<limb_type>(m >> (two_limbs_bits - bit_offset));
+            --used;
         }
     }
 
-    constexpr limb_type mul(limb_type x) noexcept
+    // this = this * m + a
+    constexpr void multiply_add(uint32_t m, uint32_t a) noexcept
     {
-        limb_type carry = 0;
-        for (size_t j = 0; j < limb_count; ++j)
+        uint64_t carry = a;
+        for (uint32_t i = 0; i < used; ++i)
         {
-            const wide_type product = (static_cast<wide_type>(bits[j]) * static_cast<wide_type>(x)) + static_cast<wide_type>(carry);
-            bits[j] = static_cast<limb_type>(product);
-            carry = static_cast<limb_type>(product >> limb_bits);
+            carry += static_cast<uint64_t>(limbs[i]) * m;
+            limbs[i] = static_cast<uint32_t>(carry);
+            carry >>= 32;
         }
 
-        return carry;
-    }
-
-    constexpr limb_type extract_digit(size_t top_limb, limb_type lower_bits) const noexcept
-    {
-        const limb_type lo = bits[top_limb] >> lower_bits;
-        const limb_type hi = lower_bits ? bits[top_limb + 1] << (limb_bits - lower_bits) : 0;
-        return lo | hi;
-    }
-
-    constexpr limb_type mul_extract(limb_type x, size_t top_limb, limb_type lower_bits) noexcept
-    {
-        mul_low(x, top_limb + 2 < limb_count ? top_limb + 2 : limb_count);
-        return extract_digit(top_limb, lower_bits);
-    }
-
-    constexpr limb_type mul_extract_clear(limb_type x, size_t top_limb, limb_type lower_bits, limb_type upper_mask) noexcept
-    {
-        const limb_type digit = mul_extract(x, top_limb, lower_bits);
-        bits[top_limb] &= upper_mask;
-        bits[top_limb + 1] = 0;
-        return digit;
-    }
-
-    //=========================================================================
-
-    constexpr void mul_pow10(size_t count) noexcept
-    {
-        while (count >= 9)
+        if (carry && used < capacity)
         {
-            mul(1000000000u);
-            count -= 9;
-        }
-
-        if (count)
-        {
-            mul(pow10_u32(count));
+            limbs[used++] = static_cast<uint32_t>(carry);
         }
     }
 
-    constexpr bool mul_pow10_safe(size_t count) noexcept
+    constexpr void multiply_pow5(int n) noexcept
     {
-        limb_type carry_bits = 0;
-
-        while (count >= 9)
+        for (; n >= 13; n -= 13)
         {
-            carry_bits |= mul(1000000000u);
-            count -= 9;
+            multiply_add(1220703125u, 0);
         }
-
-        if (count)
-        {
-            carry_bits |= mul(pow10_u32(count));
-        }
-
-        return carry_bits == 0;
+        multiply_add(static_cast<uint32_t>(pow5_fine[n]), 0);
     }
 
-    //=========================================================================
-
-    constexpr limb_type div_extract(limb_type x, size_t start_index) noexcept
+    constexpr void shift_left(int bits) noexcept
     {
-        limb_type remainder = 0;
-
-        for (size_t i = start_index + 1; i-- > 0;)
+        if (!used)
         {
-            const wide_type d = (static_cast<wide_type>(remainder) << limb_bits) | bits[i];
-            bits[i] = static_cast<limb_type>(d / x);
-            remainder = static_cast<limb_type>(d % x);
+            return;
         }
 
-        return remainder;
-    }
+        const uint32_t words = static_cast<uint32_t>(bits) / 32;
+        const uint32_t rest = static_cast<uint32_t>(bits) % 32;
+        const uint32_t top = used + words;
 
-    //=========================================================================
-
-    // this = this * mul + add, touching only the limbs in use
-    constexpr void mul_add(limb_type m, limb_type add, size_t& used) noexcept
-    {
-        limb_type carry = add;
-
-        for (size_t j = 0; j < used; ++j)
+        for (uint32_t i = top + 1; i-- > words;)
         {
-            const wide_type product = static_cast<wide_type>(bits[j]) * m + carry;
-            bits[j] = static_cast<limb_type>(product);
-            carry = static_cast<limb_type>(product >> limb_bits);
-        }
-
-        if (carry && used < limb_count)
-        {
-            bits[used++] = carry;
-        }
-    }
-
-    // multiply only the first n limbs (the rest are known to be zero)
-    constexpr void mul_low(limb_type x, size_t n) noexcept
-    {
-        limb_type carry = 0;
-        for (size_t j = 0; j < n; ++j)
-        {
-            const wide_type product = static_cast<wide_type>(bits[j]) * x + carry;
-            bits[j] = static_cast<limb_type>(product);
-            carry = static_cast<limb_type>(product >> limb_bits);
-        }
-    }
-
-    constexpr void shl(uint32_t shift) noexcept
-    {
-        const uint32_t limbshift = shift / limb_bits;
-        const uint32_t bitshift = shift % limb_bits;
-
-        if (bitshift == 0)
-        {
-            range::move_backward(bits + limb_count, bits, limb_count - limbshift);
-        }
-        else
-        {
-            const uint32_t rshift = limb_bits - bitshift;
-
-            size_t src = limb_count - limbshift;
-            size_t dst = limb_count;
-
-            while (--src > 0)
+            const uint32_t src = i - words;
+            const uint64_t pair =
+                (static_cast<uint64_t>(src < used ? limbs[src] : 0) << 32) | (src ? limbs[src - 1] : 0);
+            if (i < capacity)
             {
-                bits[--dst] = (bits[src] << bitshift) | (bits[src - 1] >> rshift);
+                limbs[i] = static_cast<uint32_t>(pair >> (32 - rest));
             }
-
-            bits[limbshift] = bits[0] << bitshift;
         }
 
-        for (size_t i = 0; i < limbshift; ++i)
+        for (uint32_t i = 0; i < words; ++i)
         {
-            bits[i] = 0;
+            limbs[i] = 0;
         }
+
+        used = top < capacity ? top + 1 : capacity;
+        trim();
     }
 
-    constexpr uint32_t bit_width() const noexcept
+    // returns the remainder
+    constexpr uint32_t divide(uint32_t d) noexcept
     {
-        for (size_t i = limb_count; i-- > 0;)
+        uint64_t r = 0;
+        for (uint32_t i = used; i-- > 0;)
         {
-            if (bits[i] != 0)
+            r = (r << 32) | limbs[i];
+            limbs[i] = static_cast<uint32_t>(r / d);
+            r %= d;
+        }
+
+        trim();
+        return static_cast<uint32_t>(r);
+    }
+
+    // removes and returns everything from bit `position` up, which must fit in 32 bits
+    constexpr uint32_t take_above(uint32_t position) noexcept
+    {
+        const uint32_t word = position / 32;
+        const uint32_t rest = position % 32;
+
+        const uint64_t pair = (static_cast<uint64_t>(limbs[word + 1]) << 32) | limbs[word];
+        const uint32_t result = static_cast<uint32_t>(pair >> rest);
+
+        limbs[word] &= (uint32_t{ 1 } << rest) - 1;
+        limbs[word + 1] = 0;
+        used = used < word + 1 ? used : word + 1;
+        trim();
+
+        return result;
+    }
+
+    constexpr int compare(const big_int& other) const noexcept
+    {
+        if (used != other.used)
+        {
+            return used < other.used ? -1 : 1;
+        }
+
+        for (uint32_t i = used; i-- > 0;)
+        {
+            if (limbs[i] != other.limbs[i])
             {
-                return static_cast<uint32_t>(i * limb_bits + static_cast<size_t>(bit::bit_width(bits[i])));
+                return limbs[i] < other.limbs[i] ? -1 : 1;
             }
         }
 
         return 0;
-    }
-
-    template <typename U>
-    constexpr auto extract_low_bits() const noexcept
-    {
-        constexpr size_t limbs_needed = (sizeof(U) + sizeof(limb_type) - 1) / sizeof(limb_type);
-
-        U result = 0;
-        for (size_t i = limbs_needed; i-- > 0;)
-        {
-            limb_shifter<(sizeof(U) > sizeof(limb_type))>::shift(result, limb_bits);
-            result |= static_cast<U>(bits[i]);
-        }
-
-        return result;
     }
 };
 
