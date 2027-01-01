@@ -1,6 +1,6 @@
 #pragma once
 
-#include <string>
+#include <cstring>
 #include <cwchar>
 
 #include "vertex/core/string/_backends/msvc/caps.hpp"

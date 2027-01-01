@@ -32,7 +32,7 @@
 #vx_add_test(test_core_utf "core" utf.cpp)
 
 # Memory & object lifetime
-#vx_add_test(test_core_memory "core" memory.cpp)
+vx_add_test(test_core_memory "core" memory.cpp)
 #vx_add_test(test_core_object_lifetime "core" object_lifetime.cpp)
 #vx_add_test(test_core_launder "core" launder.cpp)
 #vx_add_test(test_core_aligned_storage "core" aligned_storage.cpp)
@@ -53,7 +53,8 @@
 #vx_add_test(test_core_datetime "core" datetime.cpp)
 
 # Profiles
-vx_add_test(test_core_profile_algorithm "core" profile_algorithm.cpp)
+vx_add_test(test_core_profile_memory "core" profile_memory.cpp)
+#vx_add_test(test_core_profile_algorithm "core" profile_algorithm.cpp)
 #vx_add_test(test_core_profile_datetime "core" profile_datetime.cpp)
 #vx_add_test(test_core_profile_utf "core" profile_utf.cpp)
 #vx_add_test(test_core_profile_expected "core" profile_expected.cpp)

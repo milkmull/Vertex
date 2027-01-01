@@ -13,6 +13,7 @@ target_sources(Vertex PRIVATE
     default_allocator.hpp
     aligned_allocator.hpp
     offsetof.hpp
+    reorder.hpp
 
     # Configuration
     _config/platform.hpp

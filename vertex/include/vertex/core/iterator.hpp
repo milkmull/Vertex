@@ -524,7 +524,7 @@ constexpr IT rewrap(IT, IT p)
 template <typename IT1, typename IT2>
 constexpr void iter_swap(IT1 a, IT2 b)
 {
-    swap(*a, *b);
+    vx::swap(*a, *b);
 }
 
 //==============================================================================

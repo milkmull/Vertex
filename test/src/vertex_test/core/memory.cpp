@@ -1,7 +1,11 @@
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
+#include <vector>
 
 #include "vertex/core/memory.hpp"
+#include "vertex/core/memory/reorder.hpp"
 #include "vertex_test/test.hpp"
 
 namespace {
@@ -409,6 +413,122 @@ VX_TEST_CASE(mem_find)
         const unsigned char high[3] = { 0x01, 0xFE, 0xFF };
         VX_CHECK(mem::find(high, 0xFF, sizeof(high)) == high + 2);
     }
+}
+
+//=========================================================================
+// swap / reverse_bytes / rotate
+//=========================================================================
+
+namespace {
+
+// 1, 2, 3, ... in a buffer with a guard byte before and after the used part
+struct guarded
+{
+    explicit guarded(size_t n, unsigned char first = 1)
+        : bytes(n + 2)
+    {
+        for (size_t i = 0; i < n; ++i)
+        {
+            bytes[i + 1] = static_cast<unsigned char>(first + i * 7);
+        }
+
+        bytes.front() = 0xEE;
+        bytes.back() = 0xEE;
+    }
+
+    unsigned char* data()
+    {
+        return bytes.data() + 1;
+    }
+
+    std::vector<unsigned char> bytes;
+};
+
+template <size_t Size>
+bool check_swap(size_t n)
+{
+    guarded a(n, 1);
+    guarded b(n, 100);
+    const auto old_a = a.bytes;
+    const auto old_b = b.bytes;
+    mem::swap<Size>(a.data(), b.data(), n);
+    return a.bytes == old_b && b.bytes == old_a;
+}
+
+} // namespace
+
+VX_TEST_CASE(mem_swap)
+{
+    VX_SECTION("all small sizes, with every size of element");
+    for (size_t n = 0; n <= 200; ++n)
+    {
+        VX_CHECK(check_swap<1>(n));
+        VX_CHECK(check_swap<2>(n * 2));
+        VX_CHECK(check_swap<3>(n * 3));
+        VX_CHECK(check_swap<4>(n * 4));
+        VX_CHECK(check_swap<8>(n * 8));
+        VX_CHECK(check_swap<12>(n * 12));
+        VX_CHECK(check_swap<24>(n * 24));
+    }
+
+    VX_SECTION("regions next to each other");
+    {
+        unsigned char v[6] = { 1, 2, 3, 4, 5, 6 };
+        const unsigned char expected[6] = { 4, 5, 6, 1, 2, 3 };
+        mem::swap(v, v + 3, 3);
+        VX_CHECK(std::memcmp(v, expected, sizeof(v)) == 0);
+    }
+
+    VX_SECTION("null with zero bytes");
+    mem::swap(nullptr, nullptr, 0);
+}
+
+VX_TEST_CASE(mem_reverse_bytes)
+{
+    VX_SECTION("all small sizes");
+    for (size_t n = 0; n <= 200; ++n)
+    {
+        guarded a(n);
+        auto expected = a.bytes;
+        std::reverse(expected.begin() + 1, expected.end() - 1);
+        mem::reverse_bytes(a.data(), n);
+        VX_CHECK(a.bytes == expected);
+    }
+
+    VX_SECTION("null with zero bytes");
+    mem::reverse_bytes(nullptr, 0);
+}
+
+VX_TEST_CASE(mem_rotate)
+{
+    // around the size of the internal buffer (512) too
+    const size_t sizes[] = { 0, 1, 2, 3, 16, 17, 100, 511, 512, 513, 1024, 1025, 1026, 1500, 2048, 3000, 5001 };
+
+    VX_SECTION("result, return value and guards");
+    for (const size_t n : sizes)
+    {
+        for (size_t middle = 0; middle <= n; middle += (n > 200 && middle > 3 && middle + 70 < n) ? 61 : 1)
+        {
+            guarded a(n);
+            auto expected = a.bytes;
+            std::rotate(expected.begin() + 1, expected.begin() + 1 + static_cast<std::ptrdiff_t>(middle), expected.end() - 1);
+            void* const r = mem::rotate(a.data(), n, middle);
+            VX_CHECK(r == a.data() + (n - middle));
+            VX_CHECK(a.bytes == expected);
+        }
+    }
+
+    VX_SECTION("equal halves that do not fit the buffer");
+    {
+        guarded a(4096);
+        auto expected = a.bytes;
+        std::rotate(expected.begin() + 1, expected.begin() + 1 + 2048, expected.end() - 1);
+        mem::rotate(a.data(), 4096, 2048);
+        VX_CHECK(a.bytes == expected);
+    }
+
+    VX_SECTION("null with zero bytes");
+    VX_CHECK(mem::rotate(nullptr, 0, 0) == nullptr);
 }
 
 int main(int argc, char** argv)

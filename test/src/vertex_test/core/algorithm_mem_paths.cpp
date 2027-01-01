@@ -355,8 +355,8 @@ VX_TEST_CASE(test_trivial_move_takes_memmove)
     VX_CHECK_FAST(move, rng::move_backward(b + 1, a, 1));
     VX_CHECK_FAST(move, rng::move_uninitialized(b, a, 1));
     VX_CHECK_FAST(move, rng::relocate(b, a, 1));
-    VX_CHECK_FAST(copy, rng::swap(a, b, 1));
-    VX_CHECK_FAST(move, rng::rotate(a, 2, 1));
+    VX_CHECK_FAST(swap, rng::swap(a, b, 1));
+    VX_CHECK_FAST(rotate, rng::rotate(a, 2, 1));
 
     VX_CHECK_LOOP(rng::copy(b, a, 1));
     VX_SOFT_CHECK(b[0].value == a[0].value + 100);
@@ -384,10 +384,15 @@ VX_TEST_CASE(test_shift_swap_rotate_take_mem_paths)
     VX_CHECK_FAST(move, rng::shift_backward(a + 2, a + 4, 2));
     VX_CHECK_FAST(move, rng::shift_forward_uninitialized(a, a + 2, 2));
     VX_CHECK_FAST(move, rng::shift_backward_uninitialized(a + 2, a + 4, 2));
-    VX_CHECK_FAST(copy, rng::swap(a, b, 4));
-    VX_CHECK_FAST(copy, rng::swap(a, a + 4, b));
-    VX_CHECK_FAST(move, rng::rotate(a, 4, 1));
-    VX_CHECK_FAST(move, rng::rotate(a, a + 1, a + 4));
+    VX_CHECK_FAST(swap, rng::swap(a, b, 4));
+    VX_CHECK_FAST(swap, rng::swap(a, a + 4, b));
+    VX_CHECK_FAST(rotate, rng::rotate(a, 4, 1));
+    VX_CHECK_FAST(rotate, rng::rotate(a, a + 1, a + 4));
+
+    char c[4] = { 1, 2, 3, 4 };
+    VX_CHECK_FAST(reverse_bytes, rng::reverse(c, 4));
+    VX_CHECK_FAST(reverse_bytes, rng::reverse(c, c + 4));
+    VX_CHECK_LOOP(rng::reverse(a, 4)); // would also reverse the bytes of each int
 }
 
 VX_TEST_CASE(test_volatile_takes_loops)
@@ -418,8 +423,8 @@ VX_TEST_CASE(test_container_iterators_take_mem_paths)
     VX_CHECK_FAST(copy, rng::copy_uninitialized(b.begin(), a.begin(), a.end()));
     VX_CHECK_FAST(compare, rng::equal(a.begin(), a.end(), b.begin()));
     VX_CHECK_FAST(compare, rng::equal(ca.begin(), ca.end(), b.begin(), b.end()));
-    VX_CHECK_FAST(copy, rng::swap(a.begin(), a.end(), b.begin()));
-    VX_CHECK_FAST(move, rng::rotate(a.begin(), a.begin() + 1, a.end()));
+    VX_CHECK_FAST(swap, rng::swap(a.begin(), a.end(), b.begin()));
+    VX_CHECK_FAST(rotate, rng::rotate(a.begin(), a.begin() + 1, a.end()));
     VX_CHECK_FAST(set, rng::fill(a.begin(), a.end(), 0));
     VX_CHECK_FAST(set, rng::fill_n(a.begin(), 4, 0));
 

@@ -1,6 +1,7 @@
 #pragma once
 
-// Counts calls to vx::mem::copy / move / set / compare / find, so tests can check
+// Counts calls to vx::mem::copy / move / set / compare / find / swap / reverse_bytes /
+// rotate, so tests can check
 // which path an algorithm took. Must be included before any vertex header.
 
 #if defined(VX_DETAIL_MEM_ON_CALL)
@@ -17,9 +18,12 @@ struct mem_call_counts
     int set;
     int compare;
     int find;
+    int swap;
+    int reverse_bytes;
+    int rotate;
 
     int total() const
-    { return copy + move + set + compare + find; }
+    { return copy + move + set + compare + find + swap + reverse_bytes + rotate; }
 };
 
 inline mem_call_counts& mem_calls()

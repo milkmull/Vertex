@@ -14,7 +14,8 @@
     #include VX_MEM_USER_CONFIG
 #endif
 
-// Called with copy, move, set, compare or find at the start of each mem function.
+// Called with copy, move, set, compare or find at the start of each mem function, and
+// with swap, reverse_bytes or rotate in memory/reorder.hpp.
 // Lets tests check that an algorithm took its fast path. Does nothing by default.
 #if !defined(VX_DETAIL_MEM_ON_CALL)
     #define VX_DETAIL_MEM_ON_CALL(op) static_cast<void>(0)
@@ -287,12 +288,16 @@ inline void* set(void* dst, const int value, const size_t bytes) noexcept
 inline int compare(const void* a, const void* b, const size_t bytes) noexcept
 {
     VX_DETAIL_MEM_ON_CALL(compare);
+
+    VX_ASSERT(bytes == 0 || (a != nullptr && b != nullptr));
     return (bytes == 0) ? 0 : detail::mem_ops::compare(a, b, bytes);
 }
 
 inline const void* find(const void* src, const int value, const size_t bytes) noexcept
 {
     VX_DETAIL_MEM_ON_CALL(find);
+
+    VX_ASSERT(bytes == 0 || src != nullptr);
     return (bytes == 0) ? nullptr : detail::mem_ops::find(src, value, bytes);
 }
 
