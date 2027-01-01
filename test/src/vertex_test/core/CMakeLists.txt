@@ -50,8 +50,10 @@ vx_add_test(test_core_bit "core" bit.cpp)
 # Time
 #vx_add_test(test_core_duration "core" duration.cpp)
 #vx_add_test(test_core_time_point "core" time_point.cpp)
+vx_add_test(test_core_datetime "core" datetime.cpp)
 
 # Profiles
+vx_add_test(test_core_profile_datetime "core" profile_datetime.cpp)
 #vx_add_test(test_core_profile_utf "core" profile_utf.cpp)
 #vx_add_test(test_core_profile_expected "core" profile_expected.cpp)
 #vx_add_test(test_core_profile_bit "core" profile_bit.cpp)

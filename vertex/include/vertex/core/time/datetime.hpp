@@ -25,56 +25,90 @@ struct civil
     uint32_t day;
 };
 
-constexpr uint32_t day_of_year(int32_t month, int32_t day) noexcept
+// The calendar starts on March 1 here, so that the leap day is the last day of a year.
+// Months are [3, 14], and January and February belong to the year before.
+
+// Days since March 1, [0, 365]
+constexpr int32_t day_of_year(int32_t month, int32_t day) noexcept
 {
-    return static_cast<uint32_t>(
-        (153 * (month > 2 ? month - 3 : month + 9) + 2) / 5 + day - 1 // [0, 365]
-    );
+    return (979 * (month > 2 ? month : month + 12) - 2919) / 32 + day - 1;
 }
 
-// http://howardhinnant.github.io/date_algorithms.html#days_from_civil
+// Years are shifted by this to make them positive. It is a multiple of 400, after which
+// the calendar repeats, and covers every year that fits into 16 bits.
+constexpr int32_t year_shift = 400 * 82;
+constexpr int32_t day_shift = 146097 * 82 + 719468; // from there to 1970-01-01
+
+// Neri and Schneider, "Euclidean affine functions and their application to calendar
+// algorithms". Divides by constants only once per step, and multiplies for the rest.
+// https://onlinelibrary.wiley.com/doi/full/10.1002/spe.3172
 
 constexpr int32_t civil_to_days(int32_t year, int32_t month, int32_t day) noexcept
 {
-    year -= month <= 2;
-    const int32_t era = (year >= 0 ? year : year - 399) / 400;
-    const uint32_t yoe = static_cast<uint32_t>(year - era * 400); // [0, 399]
-    const uint32_t doy = day_of_year(month, day);                 // [0, 365]
-    const uint32_t doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;   // [0, 146096]
-    const int32_t days = era * 146097 + static_cast<int32_t>(doe) - 719468;
+    const uint32_t y = static_cast<uint32_t>(year + year_shift - (month <= 2));
+    const uint32_t century = y / 100;
+    const uint32_t days = 1461 * y / 4 - century + century / 4;
 
-    return days;
+    return static_cast<int32_t>(days) + day_of_year(month, day) - day_shift;
 }
-
-// https://howardhinnant.github.io/date_algorithms.html#civil_from_days
 
 constexpr civil civil_from_days(int32_t days) noexcept
 {
-    days += 719468;
-    const int32_t era = (days >= 0 ? days : days - 146096) / 146097;
-    const uint32_t doe = static_cast<uint32_t>(days - era * 146097);            // [0, 146096]
-    const uint32_t yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365; // [0, 399]
-    const int32_t y = static_cast<int32_t>(yoe) + era * 400;
-    const uint32_t doy = doe - (365 * yoe + yoe / 4 - yoe / 100); // [0, 365]
-    const uint32_t mp = (5 * doy + 2) / 153;                      // [0, 11]
-    const uint32_t d = doy - (153 * mp + 2) / 5 + 1;              // [1, 31]
-    const uint32_t m = mp < 10 ? mp + 3 : mp - 9;                 // [1, 12]
+    // century, and the day in it
+    const uint32_t n1 = 4 * static_cast<uint32_t>(days + day_shift) + 3;
+    const uint32_t century = n1 / 146097;
+    const uint32_t n2 = (n1 % 146097) | 3;
 
-    return civil{ y + (m <= 2), m, d };
+    // year, and the day in it
+    const uint64_t p2 = static_cast<uint64_t>(2939745) * n2;
+    const uint32_t year = 100 * century + static_cast<uint32_t>(p2 >> 32);
+    const uint32_t doy = static_cast<uint32_t>(p2) / 2939745 / 4;
+
+    // month, and the day in it
+    const uint32_t n3 = 2141 * doy + 197913;
+    const uint32_t month = n3 >> 16;
+    const uint32_t day = (n3 & 0xFFFF) / 2141;
+
+    const bool next_year = doy >= 306; // January and February
+    return civil{ static_cast<int32_t>(year) - year_shift + next_year, next_year ? month - 12 : month, day + 1 };
 }
 
-// Writes `value` as exactly `Width` zero-padded decimal
-// digits and returns the pointer past the last digit
-template <typename C, int Width>
-constexpr C* write_uint(C* p, uint32_t value) noexcept
-{
-    for (int i = Width - 1; i >= 0; --i)
-    {
-        p[i] = static_cast<C>('0' + value % 10);
-        value /= 10;
-    }
+// Outside of the functions that use them, so that they are never built on the stack
+inline constexpr uint8_t days_in_month[] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
 
-    return p + Width;
+inline constexpr const char* weekday_names[] = {
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday"
+};
+
+inline constexpr const char* month_names[] = {
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December"
+};
+
+// Writes two digits, for a value below 100
+template <typename C>
+constexpr C* write_2(C* p, uint32_t value) noexcept
+{
+    const uint32_t tens = value / 10;
+    p[0] = static_cast<C>('0' + tens);
+    p[1] = static_cast<C>('0' + (value - 10 * tens));
+    return p + 2;
 }
 
 } // namespace detail
@@ -122,7 +156,9 @@ constexpr bool is_leap_year(int32_t year) noexcept
     // divisible by 4...
     // but not divisible by 100...
     // unless it is also divisible by 400
-    return !(year % 4) && ((year % 100) || !(year % 400));
+    //
+    // Given the first, a multiple of 25 is one of 100, and a multiple of 16 is one of 400.
+    return (year & 3) == 0 && (year % 25 != 0 || (year & 15) == 0);
 }
 
 constexpr int32_t get_days_in_year(int32_t year) noexcept
@@ -132,11 +168,11 @@ constexpr int32_t get_days_in_year(int32_t year) noexcept
 
 constexpr int32_t get_days_in_month(int32_t year, month month) noexcept
 {
-    constexpr uint8_t dim[] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
-    const int32_t days = dim[static_cast<int32_t>(month) - 1];
+    const int32_t days = detail::days_in_month[static_cast<int32_t>(month) - 1];
     return (month == month::february) ? (days + is_leap_year(year)) : days;
 }
 
+// Days since January 1, [0, 365]
 constexpr int32_t get_day_of_year(int32_t year, month month, int32_t day) noexcept
 {
     const int32_t doy = static_cast<int32_t>(detail::day_of_year(static_cast<int32_t>(month), day));
@@ -144,12 +180,11 @@ constexpr int32_t get_day_of_year(int32_t year, month month, int32_t day) noexce
     return (doy > 305) ? (doy - 306) : (doy + 59 + static_cast<int32_t>(is_leap_year(year)));
 }
 
-// https://howardhinnant.github.io/date_algorithms.html#weekday_from_days
-
 constexpr weekday get_day_of_week(int32_t year, month month, int32_t day) noexcept
 {
     const int32_t days = detail::civil_to_days(year, static_cast<int32_t>(month), day);
-    return static_cast<weekday>(days >= -4 ? (days + 4) % 7 : (days + 5) % 7 + 6);
+    // 1970-01-01 is a Thursday. The multiple of 7 makes it positive.
+    return static_cast<weekday>(static_cast<uint32_t>(days + 4 + 7 * 2000000) % 7);
 }
 
 //=============================================================================
@@ -257,31 +292,31 @@ struct datetime : datetime_fields
     // https://dateutil.readthedocs.io/en/stable/parser.html#dateutil.parser.isoparse
 
     template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
-    constexpr expected<size_t, error> to_string(C* out, size_t out_size) const noexcept
+    expected<size_t, error> to_string(C* out, size_t out_size) const noexcept
     {
         VX_ASSERT(is_valid());
 
         const bool is_utc = (utc_offset_seconds == 0);
         if (out_size < (is_utc ? iso8601_utc_size : iso8601_max_size))
         {
-            return make_unexpected(err::size_error);
+            return make_unexpected(error(err::size_error));
         }
 
         // is_valid() guarantees every field fits its width below
         C* p = out;
 
-        // array maybe to reduce code size?
-        p = detail::write_uint<C, 4>(p, static_cast<uint32_t>(year));
+        p = detail::write_2(p, static_cast<uint32_t>(year) / 100);
+        p = detail::write_2(p, static_cast<uint32_t>(year) % 100);
         *p++ = static_cast<C>('-');
-        p = detail::write_uint<C, 2>(p, static_cast<uint32_t>(month));
+        p = detail::write_2(p, static_cast<uint32_t>(month));
         *p++ = static_cast<C>('-');
-        p = detail::write_uint<C, 2>(p, static_cast<uint32_t>(day));
+        p = detail::write_2(p, static_cast<uint32_t>(day));
         *p++ = static_cast<C>('T');
-        p = detail::write_uint<C, 2>(p, static_cast<uint32_t>(hour));
+        p = detail::write_2(p, static_cast<uint32_t>(hour));
         *p++ = static_cast<C>(':');
-        p = detail::write_uint<C, 2>(p, static_cast<uint32_t>(minute));
+        p = detail::write_2(p, static_cast<uint32_t>(minute));
         *p++ = static_cast<C>(':');
-        p = detail::write_uint<C, 2>(p, static_cast<uint32_t>(second));
+        p = detail::write_2(p, static_cast<uint32_t>(second));
 
         if (is_utc)
         {
@@ -293,79 +328,77 @@ struct datetime : datetime_fields
             const int32_t abs_offset = (utc_offset_seconds < 0) ? -utc_offset_seconds : utc_offset_seconds;
 
             *p++ = static_cast<C>((utc_offset_seconds < 0) ? '-' : '+');
-            p = detail::write_uint<C, 2>(p, static_cast<uint32_t>(abs_offset / seconds_per_hour));
+            p = detail::write_2(p, static_cast<uint32_t>(abs_offset / seconds_per_hour));
             *p++ = static_cast<C>(':');
-            p = detail::write_uint<C, 2>(p, static_cast<uint32_t>((abs_offset % seconds_per_hour) / seconds_per_minute));
+            p = detail::write_2(p, static_cast<uint32_t>((abs_offset % seconds_per_hour) / seconds_per_minute));
         }
 
         return static_cast<size_t>(p - out);
     }
 
     template <size_t N, typename C, VX_REQUIRES(traits::is_char<C>::value)>
-    constexpr expected<size_t, error> to_string(C (&out)[N]) const noexcept
+    expected<size_t, error> to_string(C (&out)[N]) const noexcept
     {
         return to_string(out, N);
     }
 
     constexpr datetime to_utc() const noexcept
     {
-        const int32_t total_days = detail::civil_to_days(year, static_cast<int32_t>(month), day);
+        const int64_t total_seconds = utc_seconds();
 
-        // Convert local time to seconds, adjust by utc offset
-        const int64_t total_seconds = (static_cast<int64_t>(total_days) * seconds_per_day +
-                                          hour * seconds_per_hour +
-                                          minute * seconds_per_minute +
-                                          second) -
-            utc_offset_seconds;
-
-        // Convert back to UTC date and time
-        int32_t new_days = static_cast<int32_t>(total_seconds / seconds_per_day);
-        int32_t remaining_seconds = static_cast<int32_t>(total_seconds % seconds_per_day);
-        if (remaining_seconds < 0)
+        int32_t days = static_cast<int32_t>(total_seconds / seconds_per_day);
+        int32_t rest = static_cast<int32_t>(total_seconds % seconds_per_day);
+        if (rest < 0)
         {
-            --new_days;
-            remaining_seconds += seconds_per_day;
+            --days;
+            rest += static_cast<int32_t>(seconds_per_day);
         }
 
-        datetime utc_dt{};
+        const detail::civil civil = detail::civil_from_days(days);
+        const int32_t minutes = rest / 60;
 
-        // Convert days since epoch back to year, month, and day
-        const detail::civil civil = detail::civil_from_days(new_days);
-        utc_dt.year = civil.year;
-        utc_dt.month = civil.month;
-        utc_dt.day = static_cast<int32_t>(civil.day);
-        utc_dt.hour = remaining_seconds / seconds_per_hour;
-        remaining_seconds %= seconds_per_hour;
-        utc_dt.minute = remaining_seconds / seconds_per_minute;
-        utc_dt.second = remaining_seconds % seconds_per_minute;
-        utc_dt.nanosecond = nanosecond; // nanoseconds remain unchanged
-
-        return utc_dt;
+        return datetime(
+            civil.year,
+            static_cast<int32_t>(civil.month),
+            static_cast<int32_t>(civil.day),
+            minutes / 60,
+            minutes % 60,
+            rest % 60,
+            nanosecond);
     }
 
+    // A time_point can only hold the years 1678 to 2261. What is outside of that overflows.
     constexpr time_point to_time_point() const noexcept
     {
-        // Days since the Unix epoch (1970-01-01)
-        const int32_t days_since_epoch = detail::civil_to_days(year, static_cast<int32_t>(month), day);
+        const int64_t total_seconds = utc_seconds();
+        VX_ASSERT(-9223372036 <= total_seconds && total_seconds < 9223372036);
 
-        // Local wall-clock time as seconds since the epoch
-        const int64_t local_seconds = (static_cast<int64_t>(days_since_epoch) * seconds_per_day +
-            hour * seconds_per_hour +
-            minute * seconds_per_minute +
-            second);
-
-        // Subtract the UTC offset to get the UTC instant, then add the sub-second part
-        return time_point(seconds(local_seconds - utc_offset_seconds) + nanoseconds(nanosecond));
+        return time_point(seconds(total_seconds) + nanoseconds(nanosecond));
     }
 
+    // The same instant, also if the utc offsets are different
     constexpr bool operator==(const datetime& rhs) const noexcept
     {
-        return to_time_point() == rhs.to_time_point();
+        // not through time_point, whose range is smaller
+        return utc_seconds() == rhs.utc_seconds() && nanosecond == rhs.nanosecond;
     }
 
     constexpr bool operator!=(const datetime& rhs) const noexcept
     {
         return !(*this == rhs);
+    }
+
+private:
+
+    // Seconds from the Unix epoch to this, in utc
+    constexpr int64_t utc_seconds() const noexcept
+    {
+        const int64_t days = detail::civil_to_days(year, month, day);
+
+        return days * seconds_per_day +
+            hour * seconds_per_hour +
+            minute * seconds_per_minute +
+            second - utc_offset_seconds;
     }
 };
 
@@ -373,39 +406,14 @@ struct datetime : datetime_fields
 // String Helpers
 //=============================================================================
 
-constexpr const char* weekday_to_string(weekday weekday)
+constexpr const char* weekday_to_string(weekday weekday) noexcept
 {
-    constexpr const char* conversion_table[] = {
-        "Sunday",
-        "Monday",
-        "Tuesday",
-        "Wednesday",
-        "Thursday",
-        "Friday",
-        "Saturday"
-    };
-
-    return conversion_table[static_cast<int>(weekday)];
+    return detail::weekday_names[static_cast<int>(weekday)];
 }
 
-constexpr const char* month_to_string(month month)
+constexpr const char* month_to_string(month month) noexcept
 {
-    constexpr const char* conversion_table[] = {
-        "January",
-        "February",
-        "March",
-        "April",
-        "May",
-        "June",
-        "July",
-        "August",
-        "September",
-        "October",
-        "November",
-        "December"
-    };
-
-    return conversion_table[static_cast<int>(month) - 1];
+    return detail::month_names[static_cast<int>(month) - 1];
 }
 
 } // namespace time
