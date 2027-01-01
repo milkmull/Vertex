@@ -1,7 +1,10 @@
 #pragma once
 
 #include "vertex/core/memory/object_lifetime.hpp"
+#include "vertex/core/requires.hpp"
 #include "vertex/core/traits/bool_constant.hpp"
+#include "vertex/core/traits/decay.hpp"
+#include "vertex/core/traits/is_same.hpp"
 #include "vertex/core/utility.hpp"
 
 namespace vx {
@@ -40,11 +43,12 @@ public:
     aligned_storage& operator=(const aligned_storage&) = delete;
     aligned_storage& operator=(aligned_storage&&) noexcept = delete;
 
-    template <typename T>
+    // T is a reference for an lvalue, so what gets stored is the decayed type. Never
+    // another aligned_storage: that would be a copy, which is deleted.
+    template <typename T, VX_REQUIRES(!traits::is_same<aligned_storage, typename traits::decay<T>::type>::value)>
     explicit aligned_storage(T&& value) noexcept
     {
-        VX_DETAIL_ALIGNED_STORAGE_TYPE_CHECK();
-        construct<T>(vx::move(value));
+        construct<typename traits::decay<T>::type>(vx::forward<T>(value));
     }
 
     template <typename T, typename... Args>

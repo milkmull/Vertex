@@ -144,6 +144,13 @@ VX_STATIC_CHECK((std::is_constructible<store8, int>::value));
 VX_STATIC_CHECK((std::is_nothrow_constructible<store8, int>::value));
 VX_STATIC_CHECK((!std::is_convertible<int, store8>::value)); // explicit
 
+// an lvalue is copied in, but the storage itself never is, const or not
+VX_STATIC_CHECK((std::is_constructible<store8, int&>::value));
+VX_STATIC_CHECK((std::is_constructible<store8, const int&>::value));
+VX_STATIC_CHECK((!std::is_constructible<store8, store8&>::value));
+VX_STATIC_CHECK((!std::is_constructible<store8, const store8&>::value));
+VX_STATIC_CHECK((!std::is_constructible<store8, store8>::value));
+
 // accessor signatures
 VX_STATIC_CHECK((std::is_same<decltype(std::declval<store8&>().ptr<int>()), int*>::value));
 VX_STATIC_CHECK((std::is_same<decltype(std::declval<const store8&>().ptr<int>()), const int*>::value));
@@ -540,6 +547,24 @@ VX_TEST_CASE(aligned_storage_converting_ctor)
         VX_CHECK(src.value == -2);
 
         s.destroy<tracked>();
+    }
+
+    VX_SECTION("lvalue is copied, and left alone");
+    {
+        tracked src(9);
+        const tracked const_src(10);
+        g_counts.reset();
+
+        tracked_store a(src);
+        tracked_store b(const_src);
+        VX_CHECK(g_counts.copy == 2);
+        VX_CHECK(g_counts.move == 0);
+        VX_CHECK(a.get<tracked>().value == 9);
+        VX_CHECK(b.get<tracked>().value == 10);
+        VX_CHECK(src.value == 9);
+
+        a.destroy<tracked>();
+        b.destroy<tracked>();
     }
 
     VX_SECTION("move-only type");
