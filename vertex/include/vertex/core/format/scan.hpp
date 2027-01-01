@@ -302,24 +302,24 @@ private:
         return n;
     }
 
-    // The common case is neither alignment nor width: the value takes what it
-    // needs, and there is nothing to do.
+    // The two sides of a field, the same for every type. With neither alignment
+    // nor width, which is the common case, the value takes what it needs.
 
-    constexpr void begin_field(field& f, const basic_scan_spec<C>& spec, alignment default_align) noexcept
+    // Limits the input to the field and skips the fill on the left. Whitespace
+    // in front belongs to fields without a width, if skip_space is set.
+    VX_NO_INLINE constexpr void begin_field(field& f, const basic_scan_spec<C>& spec, alignment default_align, bool skip_space = false) noexcept
     {
         if (spec.width != 0 || spec.align != alignment::none)
         {
             begin_aligned_field(f, spec, default_align);
         }
+        if (skip_space && spec.width == 0)
+        {
+            consume_whitespace();
+        }
     }
 
-    constexpr scan_error end_field(const field& f, const basic_scan_spec<C>& spec, scan_error err) noexcept
-    {
-        return f.align == alignment::none ? err : end_aligned_field(f, spec, err);
-    }
-
-    // Limits the input to the field and skips the fill on the left.
-    VX_NO_INLINE constexpr void begin_aligned_field(field& f, const basic_scan_spec<C>& spec, alignment default_align) noexcept
+    constexpr void begin_aligned_field(field& f, const basic_scan_spec<C>& spec, alignment default_align) noexcept
     {
         f.align = spec.align == alignment::none ? default_align : spec.align;
         f.end = m_end;
@@ -338,8 +338,13 @@ private:
     }
 
     // Checks the fill around the value. err is the result of reading the value.
-    VX_NO_INLINE constexpr scan_error end_aligned_field(const field& f, const basic_scan_spec<C>& spec, scan_error err) noexcept
+    VX_NO_INLINE constexpr scan_error end_field(const field& f, const basic_scan_spec<C>& spec, scan_error err) noexcept
     {
+        if (f.align == alignment::none)
+        {
+            return err;
+        }
+
         m_end = f.end;
         m_short = f.outer_short;
 
@@ -415,11 +420,7 @@ struct scan_access
     static constexpr scan_error in_field(basic_scan_context<C>& ctx, const basic_scan_spec<C>& spec, alignment default_align, bool skip_space, const Read& read) noexcept
     {
         typename basic_scan_context<C>::field f;
-        ctx.begin_field(f, spec, default_align);
-        if (skip_space && spec.width == 0)
-        {
-            ctx.consume_whitespace();
-        }
+        ctx.begin_field(f, spec, default_align, skip_space);
         return ctx.end_field(f, spec, read());
     }
 };
@@ -687,8 +688,9 @@ VX_NO_INLINE constexpr scan_error scan_text_spec(basic_scan_context<C>& ctx, con
     return err;
 }
 
+// Force inlined into its only caller, because MSVC keeps a second copy otherwise.
 template <typename C>
-scan_error scan_pointer_spec(basic_scan_context<C>& ctx, const basic_scan_spec<C>& spec, uint64_t& address) noexcept
+VX_FORCE_INLINE scan_error scan_pointer_spec(basic_scan_context<C>& ctx, const basic_scan_spec<C>& spec, uint64_t& address) noexcept
 {
     if (spec.type != C('\0') && spec.type != C('p'))
     {

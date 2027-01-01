@@ -86,7 +86,7 @@ vx_add_test(test_core_hash_map "core" hash_map.cpp)
 #add_subdirectory(string)
 
 # String conversion
-#add_subdirectory(string_convert)
+add_subdirectory(string_convert)
 
 # Format & scan
 add_subdirectory(format)

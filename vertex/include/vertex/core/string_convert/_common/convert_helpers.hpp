@@ -319,6 +319,16 @@ constexpr C* write_decimal_backward(C* p, uint64_t v) noexcept
     return p;
 }
 
+// The same, as one copy for everything that isn't an integer conversion. Floats
+// need it in several places, where a call is smaller. write_base10_core uses the
+// one above, and leaves it to the compiler: GCC and Clang inline it there, which
+// is faster, and MSVC makes it a call, which is smaller and just as fast.
+template <typename C>
+VX_NO_INLINE constexpr C* write_decimal_shared(C* p, uint64_t v) noexcept
+{
+    return write_decimal_backward(p, v);
+}
+
 //==============================================================================
 // big integer
 //==============================================================================
@@ -346,8 +356,17 @@ struct big_int
         }
     }
 
+    // this = v * 2^(32 * word), for a number that was 0 before
+    constexpr void assign(uint64_t v, uint32_t word = 0) noexcept
+    {
+        limbs[word] = static_cast<uint32_t>(v);
+        limbs[word + 1] = static_cast<uint32_t>(v >> 32);
+        used = word + 2;
+        trim();
+    }
+
     // this = this * m + a
-    constexpr void multiply_add(uint32_t m, uint32_t a) noexcept
+    VX_NO_INLINE constexpr void multiply_add(uint32_t m, uint32_t a) noexcept
     {
         uint64_t carry = a;
         for (uint32_t i = 0; i < used; ++i)
@@ -363,48 +382,22 @@ struct big_int
         }
     }
 
-    // 5^13 is the largest power of 5 that fits in a 32 bit multiplier
-    constexpr void multiply_pow5(int n) noexcept
+    // this = this * base^n, or unchanged if n is not positive. Joins as many
+    // factors into one multiplier as fit in 32 bits.
+    VX_NO_INLINE constexpr void multiply_power(uint32_t base, int n) noexcept
     {
-        for (; n >= 13; n -= 13)
-        {
-            multiply_add(1220703125u, 0);
-        }
-        multiply_add(static_cast<uint32_t>(pow5_64(n)), 0);
-    }
+        const uint32_t limit = ~uint32_t{ 0 } / base;
+        uint32_t factor = 1;
 
-    // multiplies by 2^bits
-    constexpr void shift_left(int bits) noexcept
-    {
-        if (!used)
+        for (; n > 0; --n)
         {
-            return;
-        }
-
-        const uint32_t words = static_cast<uint32_t>(bits) / 32;
-        const uint32_t rest = static_cast<uint32_t>(bits) % 32;
-        const uint32_t top = used + words;
-
-        // From the top down, so that limbs are read before they are overwritten.
-        // Each result limb is cut from a pair of neighbouring source limbs.
-        for (uint32_t i = top + 1; i-- > words;)
-        {
-            const uint32_t src = i - words;
-            const uint64_t pair =
-                (static_cast<uint64_t>(src < used ? limbs[src] : 0) << 32) | (src ? limbs[src - 1] : 0);
-            if (i < capacity)
+            factor *= base;
+            if (factor > limit || n == 1)
             {
-                limbs[i] = static_cast<uint32_t>(pair >> (32 - rest));
+                multiply_add(factor, 0);
+                factor = 1;
             }
         }
-
-        for (uint32_t i = 0; i < words; ++i)
-        {
-            limbs[i] = 0;
-        }
-
-        used = top < capacity ? top + 1 : capacity;
-        trim();
     }
 
     // returns the remainder
@@ -420,25 +413,6 @@ struct big_int
 
         trim();
         return static_cast<uint32_t>(r);
-    }
-
-    // Removes and returns everything from bit `position` up, which must fit in
-    // 32 bits. With the number read as a fixed point fraction with `position`
-    // fraction bits, this takes out the integer part.
-    constexpr uint32_t take_above(uint32_t position) noexcept
-    {
-        const uint32_t word = position / 32;
-        const uint32_t rest = position % 32;
-
-        const uint64_t pair = (static_cast<uint64_t>(limbs[word + 1]) << 32) | limbs[word];
-        const uint32_t result = static_cast<uint32_t>(pair >> rest);
-
-        limbs[word] &= (uint32_t{ 1 } << rest) - 1;
-        limbs[word + 1] = 0;
-        used = used < word + 1 ? used : word + 1;
-        trim();
-
-        return result;
     }
 
     // -1, 0 or 1. Relies on both being trimmed.

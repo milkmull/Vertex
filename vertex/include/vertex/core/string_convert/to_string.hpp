@@ -476,7 +476,7 @@ constexpr size_t write_float_hex(
     }
 
     // the exponent digits go at the very end, just after the sign written above
-    write_decimal_backward(buf + needed, abs_exponent);
+    write_decimal_shared(buf + needed, abs_exponent);
     return needed;
 }
 
@@ -543,101 +543,44 @@ constexpr bool try_scale(uint64_t m, int e2, int k, bool round, uint64_t& out) n
     return true;
 }
 
-// Writes the exact digits of m * 2^e2 (m != 0), starting at the first non-zero
-// one, until there are max_count of them or the place 10^last has been passed.
-// e10 is the place of digits[0], and more is set if anything non-zero follows.
+// Writes every digit of m * 2^e2 (m != 0) so that they end at p, and returns the
+// first one, which is not zero. A negative e2 leaves -e2 of them after the
+// decimal point, because
 //
-// The value is split at the binary point. The integer part (up to 1024 bits) is
-// turned into digits by dividing by 10^9 repeatedly, which gives 9 digits per
-// pass, last group first. The fraction part (up to 1074 bits) goes the other
-// way: multiply by 10^9 and whatever crosses the binary point is the next 9
-// digits. Every binary fraction terminates in decimal, so this ends with the
-// exact value.
-constexpr int exact_digits(uint64_t m, int e2, int max_count, int64_t last, char* digits, int& e10, bool& more) noexcept
+//     m * 2^e2  =  m * 5^-e2 * 10^e2
+//
+// so either way there is one integer (up to 2550 bits) to turn into digits, by
+// dividing by 10^9 repeatedly. Made for size: a tiny value takes a while, even
+// if only a few of its digits are needed.
+VX_NO_INLINE constexpr char* exact_digits(uint64_t m, int e2, char* p) noexcept
 {
-    int count = 0;
     big_int number{};
-    const int fraction_bits = e2 < 0 ? -e2 : 0;
-    const uint64_t integer = e2 >= 0 ? m : (fraction_bits < 64 ? m >> fraction_bits : 0);
 
-    // integer part, 9 digits at a time from the right
-    number.limbs[0] = static_cast<uint32_t>(integer);
-    number.limbs[1] = static_cast<uint32_t>(integer >> 32);
-    number.used = 2;
-    number.trim();
-
-    if (e2 > 0)
+    if (e2 < 0)
     {
-        number.shift_left(e2);
+        number.assign(m);
+        number.multiply_power(5, -e2);
     }
-
-    uint32_t chunks[36] = {}; // a double has at most 309 integer digits
-    int chunk_count = 0;
+    else
+    {
+        number.assign(m, static_cast<uint32_t>(e2) / 32);
+        number.multiply_add(uint32_t{ 1 } << (e2 % 32), 0);
+    }
 
     while (number.used)
     {
-        chunks[chunk_count++] = number.divide(1000000000u);
-    }
-
-    // most significant group first. Only it can be shorter than 9 digits, the
-    // others keep their leading zeros.
-    for (int i = chunk_count; i-- > 0;)
-    {
-        const int width = i == chunk_count - 1 ? static_cast<int>(digit_count10(chunks[i])) : 9;
-
-        for (int j = 0; j < width; ++j)
+        uint32_t chunk = number.divide(1000000000u);
+        for (int i = 0; i < 9; ++i, chunk /= 10)
         {
-            digits[count + j] = '0';
-        }
-        write_decimal_backward(digits + count + width, chunks[i]);
-        count += width;
-    }
-
-    e10 = count - 1;
-
-    // fraction, 9 digits at a time from the left
-    const uint64_t fraction = e2 >= 0 ? 0 : (fraction_bits < 64 ? m - (integer << fraction_bits) : m);
-
-    number.limbs[0] = static_cast<uint32_t>(fraction);
-    number.limbs[1] = static_cast<uint32_t>(fraction >> 32);
-    number.used = 2;
-    number.trim();
-
-    int64_t place = -1;
-
-    while (number.used && count < max_count && place >= last)
-    {
-        number.multiply_add(1000000000u, 0);
-        uint32_t chunk = number.take_above(static_cast<uint32_t>(fraction_bits));
-
-        char text[9] = {};
-        for (int j = 9; j-- > 0;)
-        {
-            text[j] = static_cast<char>('0' + chunk % 10);
-            chunk /= 10;
-        }
-
-        // skip zeros until the first significant digit, which fixes e10
-        for (int j = 0; j < 9; ++j, --place)
-        {
-            if (count || text[j] != '0')
-            {
-                if (!count)
-                {
-                    e10 = static_cast<int>(place);
-                }
-                digits[count++] = text[j];
-            }
+            *--p = static_cast<char>('0' + chunk % 10);
         }
     }
 
-    if (!count)
+    while (*p == '0') // the first group may be shorter
     {
-        e10 = static_cast<int>(last - 1); // everything is below the places asked for
+        ++p;
     }
-
-    more = number.used != 0;
-    return count;
+    return p;
 }
 
 // Writes the fixed or scientific text for the number whose digits[0, count)
@@ -645,7 +588,7 @@ constexpr int exact_digits(uint64_t m, int e2, int max_count, int64_t last, char
 // of places after the decimal point. No rounding happens here, the digits must
 // already be rounded. Returns the length, or 0 if it doesn't fit.
 template <typename C>
-constexpr size_t write_digits_as_decimal(
+VX_NO_INLINE constexpr size_t write_digits_as_decimal(
     const char* digits,
     int count,
     int e10,
@@ -696,7 +639,7 @@ constexpr size_t write_digits_as_decimal(
             *p = static_cast<C>(exponent_sign);
         }
 
-        write_decimal_backward(buf + needed, abs_exponent);
+        write_decimal_shared(buf + needed, abs_exponent);
     }
 
     return needed;
@@ -707,11 +650,11 @@ constexpr size_t write_digits_as_decimal(
 // ties or near ties.
 //
 // 800 digits is enough for any double: none has more than 767 significant
-// digits, and padding the last group of 9 adds at most 8. Digits past the end of
+// digits, and padding the first group of 9 adds at most 8. Digits past the end of
 // the value are zeros, which write_digits_as_decimal supplies.
 // https://www.exploringbinary.com/maximum-number-of-decimal-digits-in-binary-floating-point-numbers/
 template <typename C>
-VX_NO_INLINE constexpr size_t write_float_exact(
+VX_COLD VX_NO_INLINE constexpr size_t write_float_exact(
     uint64_t m,
     int e2,
     bool scientific,
@@ -720,15 +663,17 @@ VX_NO_INLINE constexpr size_t write_float_exact(
     const size_t buf_size,
     const float_to_string_format_options<C>& fmt) noexcept
 {
-    char digits[800] = {};
+    char buffer[800] = {};
+    char* const end = buffer + sizeof(buffer);
 
-    // how far to generate: one digit past the last one printed, for rounding
-    const int64_t last = scientific ? -2000 : -static_cast<int64_t>(precision) - 1;
-    const int max_count = scientific && precision < 798 ? static_cast<int>(precision) + 2 : 800;
+    // without the trailing zero bits, so that ties, which have few bits, are fast
+    const int zeros = bit::countr_zero_nz(m);
+    m >>= zeros;
+    e2 += zeros;
 
-    int e10 = 0;
-    bool more = false;
-    int count = exact_digits(m, e2, max_count, last, digits, e10, more);
+    char* const digits = exact_digits(m, e2, end);
+    int count = static_cast<int>(end - digits);
+    int e10 = count - 1 + (e2 < 0 ? e2 : 0);
 
     // number of leading digits that survive
     const int64_t keep = static_cast<int64_t>(precision) + 1 + (scientific ? 0 : e10);
@@ -742,18 +687,18 @@ VX_NO_INLINE constexpr size_t write_float_exact(
 
         if (fmt.round && keep >= 0)
         {
-            const char next = digits[keep];
-            up = next > '5';
+            const char* rest = digits + keep;
+            up = *rest > '5';
 
-            if (next == '5')
+            if (*rest == '5')
             {
-                for (int64_t i = keep + 1; i < count && !more; ++i)
+                do
                 {
-                    more = digits[i] != '0';
-                }
+                    ++rest;
+                } while (rest != end && *rest == '0');
 
-                // exact tie goes to even
-                up = more || (keep && (digits[keep - 1] & 1));
+                // an exact tie goes to even
+                up = rest != end || (keep && (digits[keep - 1] & 1));
             }
         }
 
@@ -811,95 +756,89 @@ constexpr size_t write_float_decimal(
     const char* first = digits;
     int count = 1;
     int e10 = 0;
+    bool ok = true;
 
     if (m == 0)
     {
-        return write_digits_as_decimal(first, count, e10, scientific, precision, buf, buf_size, fmt);
+        // the lone '0'
     }
-
-    if (!scientific)
+    else if (!scientific)
     {
         // The integer part is printed as it is, and only the fraction is scaled,
         // so values up to 2^64 work with up to 17 places. The integer part must
         // fit in 64 bits: m < 2^53, so m << 11 still does.
-        if (precision > 17 || e2 > 11)
-        {
-            return write_float_exact(m, e2, scientific, precision, buf, buf_size, fmt);
-        }
+        ok = precision <= 17 && e2 <= 11;
 
-        uint64_t integer = e2 >= 0 ? m << e2 : (e2 > -64 ? m >> -e2 : 0);
-        const uint64_t fraction = e2 >= 0 ? 0 : (e2 > -64 ? m - (integer << -e2) : m);
-        uint64_t scaled = 0;
-
-        if (fraction != 0)
+        if (ok)
         {
-            // Gives up on exact ties. Those go to write_float_exact, which sees
-            // the whole number and so knows which neighbour is even (with no
-            // places, that depends on the integer part).
-            if (!try_scale(fraction, e2, static_cast<int>(precision), fmt.round, scaled))
+            uint64_t integer = e2 >= 0 ? m << e2 : (e2 > -64 ? m >> -e2 : 0);
+            const uint64_t fraction = e2 >= 0 ? 0 : (e2 > -64 ? m - (integer << -e2) : m);
+            uint64_t scaled = 0;
+
+            if (fraction != 0)
             {
-                return write_float_exact(m, e2, scientific, precision, buf, buf_size, fmt);
+                // Gives up on exact ties. Those go to write_float_exact, which sees
+                // the whole number and so knows which neighbour is even (with no
+                // places, that depends on the integer part).
+                ok = try_scale(fraction, e2, static_cast<int>(precision), fmt.round, scaled);
+
+                // the fraction rounded up to a whole 1, as in 0.999 -> 1.00
+                if (scaled == pow10_table[precision])
+                {
+                    ++integer;
+                    scaled = 0;
+                }
             }
 
-            // the fraction rounded up to a whole 1, as in 0.999 -> 1.00
-            if (scaled == (precision ? pow10_table[precision] : 1))
-            {
-                ++integer;
-                scaled = 0;
-            }
-        }
+            // join the two parts into one digit string, zero padding the fraction
+            char* p = write_decimal_shared(end, scaled);
 
-        // join the two parts into one digit string, zero padding the fraction
-        char* p = write_decimal_backward(end, scaled);
-
-        if (integer != 0)
-        {
-            while (static_cast<size_t>(end - p) < precision)
+            if (integer != 0)
             {
-                *--p = '0';
+                while (static_cast<size_t>(end - p) < precision)
+                {
+                    *--p = '0';
+                }
+
+                // with no fraction digits, the lone '0' of scaled is not wanted
+                p = write_decimal_shared(precision ? p : end, integer);
             }
 
-            // with no fraction digits, the lone '0' of scaled is not wanted
-            p = write_decimal_backward(precision ? p : end, integer);
+            first = p;
+            count = static_cast<int>(end - p);
+            e10 = count - 1 - static_cast<int>(precision);
         }
-
-        first = p;
-        count = static_cast<int>(end - p);
-        e10 = count - 1 - static_cast<int>(precision);
     }
     else
     {
-        if (precision > 16)
-        {
-            return write_float_exact(m, e2, scientific, precision, buf, buf_size, fmt);
-        }
+        ok = precision <= 16;
 
-        // We want precision + 1 significant digits, so we need the decimal
-        // exponent of the value. From its binary exponent, floor(log10(value))
-        // is estimate or estimate + 1 (315653 / 2^20 approximates log10(2)).
-        // If the result has a digit too many, it was + 1, so scale again.
-        const int estimate = ((e2 + width_nz(m) - 1) * 315653) >> 20;
-        int k = static_cast<int>(precision) - estimate;
-        uint64_t scaled = 0;
-        bool ok = try_scale(m, e2, k, fmt.round, scaled);
-
-        if (ok && scaled >= pow10_table[precision + 1])
+        if (ok)
         {
-            --k;
+            // We want precision + 1 significant digits, so we need the decimal
+            // exponent of the value. From its binary exponent, floor(log10(value))
+            // is estimate or estimate + 1 (315653 / 2^20 approximates log10(2)).
+            // If the result has a digit too many, it was + 1, so scale again.
+            const int estimate = ((e2 + width_nz(m) - 1) * 315653) >> 20;
+            int k = static_cast<int>(precision) - estimate;
+            uint64_t scaled = 0;
             ok = try_scale(m, e2, k, fmt.round, scaled);
-        }
 
-        if (!ok)
-        {
-            return write_float_exact(m, e2, scientific, precision, buf, buf_size, fmt);
-        }
+            if (ok && scaled >= pow10_table[precision + 1])
+            {
+                --k;
+                ok = try_scale(m, e2, k, fmt.round, scaled);
+            }
 
-        first = write_decimal_backward(end, scaled);
-        count = static_cast<int>(end - first);
-        e10 = count - 1 - k;
+            first = write_decimal_shared(end, scaled);
+            count = static_cast<int>(end - first);
+            e10 = count - 1 - k;
+        }
     }
 
-    return write_digits_as_decimal(first, count, e10, scientific, precision, buf, buf_size, fmt);
+    return ok
+        ? write_digits_as_decimal(first, count, e10, scientific, precision, buf, buf_size, fmt)
+        : write_float_exact(m, e2, scientific, precision, buf, buf_size, fmt);
 }
 
 // Takes the raw bits: splits off sign, exponent and mantissa, writes the sign

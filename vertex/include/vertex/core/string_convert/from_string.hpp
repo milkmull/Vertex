@@ -634,10 +634,10 @@ constexpr rounded_float decimal_to_float(uint64_t w, int q, const float_layout& 
 //
 //     input * 10^q    against    half_way * 2^(k - 1)
 //
-// Negative powers are moved to the other side as positive ones, the 5s by
-// multiplying and the 2s by shifting, so nothing is ever divided.
+// Negative powers are moved to the other side as positive ones, the 5s
+// and the 2s alike, so nothing is ever divided.
 template <typename C>
-VX_NO_INLINE constexpr uint64_t round_exactly(
+VX_COLD VX_NO_INLINE constexpr uint64_t round_exactly(
     const C* first,
     const C* last,
     int e10,
@@ -700,32 +700,15 @@ VX_NO_INLINE constexpr uint64_t round_exactly(
     const int k = (e_field ? e_field : 1) - layout.bias() - layout.mantissa_bits;
 
     big_int half_way{};
-    const uint64_t odd = 2 * m + 1;
-    half_way.limbs[0] = static_cast<uint32_t>(odd);
-    half_way.limbs[1] = static_cast<uint32_t>(odd >> 32);
-    half_way.used = 2;
-    half_way.trim();
+    half_way.assign(2 * m + 1);
 
     // compare input * 10^q with half_way * 2^(k - 1), moving negative powers across
     const int twos = q - (k - 1);
 
-    if (q >= 0)
-    {
-        input.multiply_pow5(q);
-    }
-    else
-    {
-        half_way.multiply_pow5(-q);
-    }
-
-    if (twos >= 0)
-    {
-        input.shift_left(twos);
-    }
-    else
-    {
-        half_way.shift_left(-twos);
-    }
+    input.multiply_power(5, q); // these do nothing if n is negative
+    half_way.multiply_power(5, -q);
+    input.multiply_power(2, twos);
+    half_way.multiply_power(2, -twos);
 
     const int order = input.compare(half_way);
     return down + (order > 0 || (order == 0 && (down & 1)));

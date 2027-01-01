@@ -94,8 +94,10 @@ def build(cxx, cpp, include, output, flags, link):
     includes = [include, ROOT / "test" / "src"]
     folder = Path(output).parent
     if is_msvc(cxx):
+        # Zc:inline leaves out functions that nothing calls, mostly because every call got inlined. The linker
+        # drops them from a release build too, so they would only distort the sizes.
         run(cxx, "/nologo", *([] if link else ["/c"]), "/O2", "/DNDEBUG", "/DVX_TESTING", "/EHsc", "/std:c++17",
-            "/permissive-", "/Zc:__cplusplus", *["/I{}".format(i) for i in includes], *flags,
+            "/permissive-", "/Zc:__cplusplus", "/Zc:inline", *["/I{}".format(i) for i in includes], *flags,
             *(["/Fe{}".format(output), "/Fo{}.obj".format(output)] if link else ["/Fo{}".format(output)]), cpp,
             cwd=folder)
     else:
