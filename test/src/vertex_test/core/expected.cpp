@@ -4,6 +4,7 @@
 #include <type_traits>
 #include <utility>
 
+#include "vertex/core/error/error_code.hpp"
 #include "vertex/core/error/expected.hpp"
 #include "vertex_test/test.hpp"
 
@@ -67,6 +68,30 @@ struct move_only
     move_only& operator=(const move_only&) = delete;
 };
 
+// can be moved with memcpy, but not copied
+struct trivial_move_only
+{
+    int value;
+    explicit trivial_move_only(const int v) : value(v)
+    {}
+    trivial_move_only(trivial_move_only&&) = default;
+    trivial_move_only& operator=(trivial_move_only&&) = default;
+};
+
+// trivially copyable, but can't be assigned. expected assigns by constructing, so it can
+struct const_member
+{
+    const int value;
+};
+
+struct bytes65
+{
+    char c[65];
+};
+
+struct empty
+{};
+
 struct two_ints
 {
     int a;
@@ -103,9 +128,11 @@ VX_STATIC_CHECK((std::is_same<detail::storage_traits<tracked>::stored_type, trac
 VX_STATIC_CHECK((std::is_same<detail::storage_traits<int&>::stored_type, int*>::value));
 VX_STATIC_CHECK((std::is_same<detail::storage_traits<const int&>::stored_type, const int*>::value));
 
-// expected_storage: variant of the stored types
-VX_STATIC_CHECK((std::is_same<detail::expected_storage<int, short>::type, mem::variant_storage<int, short>>::value));
-VX_STATIC_CHECK((std::is_same<detail::expected_storage<int&, short>::type, mem::variant_storage<int*, short>>::value));
+// expected_storage: trivially copyable if both stored types are, a variant of them if not
+VX_STATIC_CHECK((std::is_same<detail::expected_storage<int, short>::type, detail::trivial_expected_storage<int, short>>::value));
+VX_STATIC_CHECK((std::is_same<detail::expected_storage<int&, short>::type, detail::trivial_expected_storage<int*, short>>::value));
+VX_STATIC_CHECK((std::is_same<detail::expected_storage<tracked, short>::type, mem::variant_storage<tracked, short>>::value));
+VX_STATIC_CHECK((std::is_same<detail::expected_storage<int&, tracked>::type, mem::variant_storage<int*, tracked>>::value));
 
 // is_trivial selects the destructor strategy
 VX_STATIC_CHECK((detail::expected_storage_traits<int, short>::is_trivial));
@@ -169,6 +196,100 @@ VX_STATIC_CHECK(noexcept(std::declval<const ok_t&>().value()));
 VX_STATIC_CHECK(noexcept(std::declval<ok_t&&>().value()));
 VX_STATIC_CHECK(noexcept(std::declval<ok_t&>().error()));
 VX_STATIC_CHECK(noexcept(std::declval<const ok_t&>().error()));
+
+//=========================================================================
+// triviality
+//=========================================================================
+
+template <typename X>
+struct all_trivial
+{
+    static constexpr bool value = std::is_trivially_copyable<X>::value &&
+        std::is_trivially_copy_constructible<X>::value &&
+        std::is_trivially_move_constructible<X>::value &&
+        std::is_trivially_copy_assignable<X>::value &&
+        std::is_trivially_move_assignable<X>::value &&
+        std::is_trivially_destructible<X>::value;
+};
+
+// trivial contents, trivial expected
+VX_STATIC_CHECK((all_trivial<ok_t>::value));
+VX_STATIC_CHECK((all_trivial<same_t>::value));
+VX_STATIC_CHECK((all_trivial<ref_t>::value));
+VX_STATIC_CHECK((all_trivial<expected<int, int&>>::value));
+VX_STATIC_CHECK((all_trivial<expected<two_ints, int>>::value));
+VX_STATIC_CHECK((all_trivial<expected<void*, error>>::value));
+VX_STATIC_CHECK((all_trivial<expected<size_t, error>>::value));
+VX_STATIC_CHECK((all_trivial<expected<bytes65, error>>::value));
+VX_STATIC_CHECK((all_trivial<expected<empty, empty>>::value));
+
+// one non-trivial alternative is enough to lose it
+VX_STATIC_CHECK((!std::is_trivially_copyable<val_tracked>::value));
+VX_STATIC_CHECK((!std::is_trivially_copyable<err_tracked>::value));
+VX_STATIC_CHECK((!std::is_trivially_copyable<both_tracked>::value));
+VX_STATIC_CHECK((!std::is_trivially_copyable<mo_t>::value));
+
+// the copy is gone if an alternative has none, and the move stays
+VX_STATIC_CHECK((!std::is_copy_constructible<mo_t>::value));
+VX_STATIC_CHECK((!std::is_copy_assignable<mo_t>::value));
+VX_STATIC_CHECK((std::is_nothrow_move_constructible<mo_t>::value));
+VX_STATIC_CHECK((std::is_nothrow_move_assignable<mo_t>::value));
+VX_STATIC_CHECK((!std::is_copy_constructible<expected<int, move_only>>::value));
+
+using tmo_t = expected<trivial_move_only, int>;
+VX_STATIC_CHECK((!std::is_copy_constructible<tmo_t>::value));
+VX_STATIC_CHECK((!std::is_copy_assignable<tmo_t>::value));
+VX_STATIC_CHECK((std::is_trivially_move_constructible<tmo_t>::value));
+VX_STATIC_CHECK((std::is_trivially_move_assignable<tmo_t>::value));
+VX_STATIC_CHECK((std::is_trivially_copyable<tmo_t>::value));
+
+// assignment only needs construction
+using const_t = expected<const_member, int>;
+VX_STATIC_CHECK((std::is_nothrow_copy_constructible<const_t>::value));
+VX_STATIC_CHECK((std::is_nothrow_copy_assignable<const_t>::value));
+
+//=========================================================================
+// size: the larger alternative and a flag, nothing else
+//=========================================================================
+
+VX_WARNING_PUSH()
+VX_WARNING_DISABLE_MSVC(4324) // padding added from explicit alignment
+
+template <typename T, typename E>
+struct smallest
+{
+    union
+    {
+        alignas(T) unsigned char t[sizeof(T)];
+        alignas(E) unsigned char e[sizeof(E)];
+    } storage;
+    bool flag;
+};
+
+VX_WARNING_POP()
+
+template <typename T, typename E>
+struct is_smallest
+{
+    static constexpr bool value = sizeof(expected<T, E>) == sizeof(smallest<T, E>) &&
+        alignof(expected<T, E>) == alignof(smallest<T, E>);
+};
+
+VX_STATIC_CHECK((is_smallest<char, char>::value));
+VX_STATIC_CHECK((is_smallest<int, short>::value));
+VX_STATIC_CHECK((is_smallest<char, int>::value));
+VX_STATIC_CHECK((is_smallest<double, error>::value));
+VX_STATIC_CHECK((is_smallest<void*, error>::value));
+VX_STATIC_CHECK((is_smallest<bytes65, char>::value));
+VX_STATIC_CHECK((is_smallest<bytes65, double>::value));
+VX_STATIC_CHECK((is_smallest<empty, empty>::value));
+VX_STATIC_CHECK((is_smallest<tracked, int>::value));
+VX_STATIC_CHECK((is_smallest<move_only, char>::value)); // the base that removes the copy is free
+VX_STATIC_CHECK((sizeof(expected<int&, error>) == sizeof(expected<int*, error>)));
+
+VX_STATIC_CHECK((sizeof(expected<char, char>) == 2));
+VX_STATIC_CHECK((sizeof(expected<bool, error>) == 8));
+VX_STATIC_CHECK((sizeof(expected<int, error>) == 8));
 
 } // namespace
 
@@ -868,6 +989,83 @@ VX_TEST_CASE(expected_lifetime)
             }
         }
         VX_CHECK(live() == 0);
+    }
+}
+
+//=========================================================================
+// triviality
+//=========================================================================
+
+VX_TEST_CASE(expected_triviality)
+{
+    VX_SECTION("memcpy of a value");
+    {
+        const ok_t a(5);
+        ok_t b(vx::unexpected<short>{ 1 });
+        std::memcpy(static_cast<void*>(&b), &a, sizeof(a));
+        VX_CHECK(b.has_value());
+        VX_CHECK(b.value() == 5);
+    }
+
+    VX_SECTION("memcpy of an error");
+    {
+        const ok_t a(vx::unexpected<short>{ 9 });
+        ok_t b(1);
+        std::memcpy(static_cast<void*>(&b), &a, sizeof(a));
+        VX_CHECK(!b.has_value());
+        VX_CHECK(b.error() == 9);
+    }
+
+    VX_SECTION("array assignment, mixed values and errors");
+    {
+        ok_t a[3] = { ok_t(1), ok_t(vx::unexpected<short>{ 2 }), ok_t(3) };
+        ok_t b[3] = { ok_t(vx::unexpected<short>{ 0 }), ok_t(0), ok_t(0) };
+        for (int i = 0; i < 3; ++i)
+        {
+            b[i] = a[i];
+        }
+        VX_CHECK(b[0].has_value() && b[0].value() == 1);
+        VX_CHECK(!b[1].has_value() && b[1].error() == 2);
+        VX_CHECK(b[2].has_value() && b[2].value() == 3);
+    }
+
+    VX_SECTION("self assignment");
+    {
+        ok_t a(4);
+        ok_t& alias = a;
+        a = alias;
+        VX_CHECK(a.has_value() && a.value() == 4);
+
+        val_tracked t(5);
+        val_tracked& t_alias = t;
+        t = t_alias;
+        VX_CHECK(t.has_value() && t.value().value == 5);
+    }
+
+    VX_SECTION("trivially movable, not copyable");
+    {
+        tmo_t a(trivial_move_only(6));
+        tmo_t b(std::move(a));
+        VX_CHECK(b.has_value() && b.value().value == 6);
+        b = tmo_t(vx::unexpected<int>{ 7 });
+        VX_CHECK(!b.has_value() && b.error() == 7);
+    }
+
+    VX_SECTION("value that can't be assigned");
+    {
+        const_t a(const_member{ 1 });
+        const const_t b(const_member{ 2 });
+        a = b;
+        VX_CHECK(a.has_value() && a.value().value == 2);
+    }
+
+    VX_SECTION("move of a reference error");
+    {
+        int code = 3;
+        expected<int, int&> a(vx::unexpected<int&>{ code });
+        const expected<int, int&> b(std::move(a));
+        VX_CHECK(!b.has_value());
+        VX_CHECK(&b.error() == &code);
     }
 }
 

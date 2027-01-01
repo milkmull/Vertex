@@ -45,13 +45,14 @@ vx_add_test(test_core_bit "core" bit.cpp)
 
 # Error handling
 #vx_add_test(test_core_error_code "core" error_code.cpp)
-#vx_add_test(test_core_expected "core" expected.cpp)
+vx_add_test(test_core_expected "core" expected.cpp)
 
 # Time
 #vx_add_test(test_core_duration "core" duration.cpp)
 #vx_add_test(test_core_time_point "core" time_point.cpp)
 
 # Profiles
+vx_add_test(test_core_profile_expected "core" profile_expected.cpp)
 vx_add_test(test_core_profile_bit "core" profile_bit.cpp)
 #vx_add_test(test_core_profile_vector "core" profile_vector.cpp)
 #vx_add_test(test_core_profile_string "core" profile_string.cpp)
