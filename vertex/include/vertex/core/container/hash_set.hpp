@@ -1,8 +1,8 @@
 #pragma once
 
-#include "vertex/core/container/_common/flat_hash_table.hpp"
-#include "vertex/core/container/_common/hash_table_base.hpp"
-#include "vertex/core/container/_common/node_hash_table.hpp"
+#include "vertex/core/container/_hash/flat_hash_table.hpp"
+#include "vertex/core/container/_hash/hash_table_base.hpp"
+#include "vertex/core/container/_hash/node_hash_table.hpp"
 #include "vertex/core/functional/functional.hpp"
 #include "vertex/core/memory/default_allocator.hpp"
 

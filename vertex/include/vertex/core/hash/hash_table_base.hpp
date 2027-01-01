@@ -2,12 +2,12 @@
 
 // The interface shared by hash_set and hash_map, on top of either table.
 
-#include "vertex/core/container/_common/hash_common.hpp"
 #include "vertex/core/error/assert.hpp"
 #include "vertex/core/error/error_code.hpp"
 #include "vertex/core/error/expected.hpp"
 #include "vertex/core/error/return_macros.hpp"
 #include "vertex/core/error/verify.hpp"
+#include "vertex/core/hash/hash_common.hpp"
 #include "vertex/core/initializer_list.hpp"
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/requires.hpp"

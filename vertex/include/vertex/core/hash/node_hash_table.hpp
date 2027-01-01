@@ -11,11 +11,11 @@
 #include <iterator> // forward_iterator_tag
 
 #include "vertex/config/attributes.hpp"
-#include "vertex/core/container/_common/hash_common.hpp"
 #include "vertex/core/error/assert.hpp"
 #include "vertex/core/error/error_code.hpp"
 #include "vertex/core/error/expected.hpp"
 #include "vertex/core/error/return_macros.hpp"
+#include "vertex/core/hash/hash_common.hpp"
 #include "vertex/core/memory/allocator_traits.hpp"
 #include "vertex/core/requires.hpp"
 #include "vertex/core/traits/is_same.hpp"

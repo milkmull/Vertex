@@ -1,8 +1,8 @@
 #pragma once
 
-#include "vertex/core/container/_common/flat_hash_table.hpp"
-#include "vertex/core/container/_common/hash_table_base.hpp"
-#include "vertex/core/container/_common/node_hash_table.hpp"
+#include "vertex/core/container/_hash/flat_hash_table.hpp"
+#include "vertex/core/container/_hash/hash_table_base.hpp"
+#include "vertex/core/container/_hash/node_hash_table.hpp"
 #include "vertex/core/functional/functional.hpp"
 #include "vertex/core/memory/default_allocator.hpp"
 
@@ -43,8 +43,8 @@ public:
     template <typename Q = key_type>
     mapped_type* get(const key_arg<Q>& key) noexcept
     {
-        const iterator it = m_table.find(key);
-        return it != m_table.end() ? mem::addressof(it->value) : nullptr;
+        auto* element = m_table.find_value(key);
+        return element ? mem::addressof(element->value) : nullptr;
     }
 
     template <typename Q = key_type>

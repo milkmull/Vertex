@@ -70,13 +70,13 @@ struct lane_mask
     // the first match. There must be one.
     size_t first() const noexcept
     {
-        return static_cast<size_t>(bit::countr_zero(bits)) >> Shift;
+        return static_cast<size_t>(bit::countr_zero_nz(bits)) >> Shift;
     }
 
     // number of bytes after the last match. There must be one.
     size_t after_last() const noexcept
     {
-        return (static_cast<size_t>(bit::countl_zero(bits)) - Unused) >> Shift;
+        return (static_cast<size_t>(bit::countl_zero_nz(bits)) - Unused) >> Shift;
     }
 
     void remove_first() noexcept
