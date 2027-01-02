@@ -1,17 +1,18 @@
 #pragma once
 
+#include "vertex/base/memory/object_lifetime.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/base/traits/value_type.hpp"
+#include "vertex/base/types.hpp"
+#include "vertex/base/utility.hpp"
+#include "vertex/config/attributes.hpp"
 #include "vertex/core/algorithm/_common/temp_buffer.hpp"
 #include "vertex/core/algorithm/copy.hpp"
 #include "vertex/core/algorithm/find.hpp"
 #include "vertex/core/algorithm/lifetime.hpp"
 #include "vertex/core/algorithm/reorder.hpp"
 #include "vertex/core/iterator.hpp"
-#include "vertex/core/memory/object_lifetime.hpp"
-#include "vertex/core/requires.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
-#include "vertex/core/traits/value_type.hpp"
-#include "vertex/core/types.hpp"
-#include "vertex/core/utility.hpp"
 
 namespace vx {
 namespace range {
@@ -137,6 +138,7 @@ IT stable_partition(IT first, IT last, Pred pred)
     }
 
     const size_t len = static_cast<size_t>(last - first);
+    VX_ASSUME(len != 0); // stops a false out of bounds warning from GCC for large T
     detail::temp_buffer<T> buf(len);
 
     if (buf.cap < len)

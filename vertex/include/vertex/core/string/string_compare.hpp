@@ -1,13 +1,13 @@
 #pragma once
 
+#include "vertex/base/memory.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/base/string/_common/str_common.hpp"
+#include "vertex/base/string/character.hpp"
+#include "vertex/base/string/cstring.hpp"
+#include "vertex/base/traits/is_character.hpp"
+#include "vertex/base/traits/is_constant_evaluated.hpp"
 #include "vertex/core/algorithm/compare.hpp"
-#include "vertex/core/memory.hpp"
-#include "vertex/core/requires.hpp"
-#include "vertex/core/string/_common/str_common.hpp"
-#include "vertex/core/string/character.hpp"
-#include "vertex/core/string/cstring.hpp"
-#include "vertex/core/traits/is_character.hpp"
-#include "vertex/core/traits/is_constant_evaluated.hpp"
 #include "vertex/core/traits/string_traits.hpp"
 
 // Ranged comparisons. Nulls are ordinary characters and char is ordered as

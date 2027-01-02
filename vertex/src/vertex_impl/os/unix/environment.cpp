@@ -1,5 +1,5 @@
 #include "vertex/os/env.hpp"
-#include "vertex/core/string/cstring.hpp"
+#include "vertex/base/string/cstring.hpp"
 
 #include <stdlib.h> // getenv, setenv, unsetenv
 

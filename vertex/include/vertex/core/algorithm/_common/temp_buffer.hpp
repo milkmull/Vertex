@@ -1,7 +1,7 @@
 #pragma once
 
+#include "vertex/base/types.hpp"
 #include "vertex/core/memory.hpp"
-#include "vertex/core/types.hpp"
 
 namespace vx {
 namespace range {

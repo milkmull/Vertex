@@ -1,9 +1,9 @@
 #pragma once
 
-#include "vertex/core/memory/addressof.hpp"
+#include "vertex/base/memory/addressof.hpp"
 #include "vertex/core/functional/invoke.hpp"
 #include "vertex/core/traits/reference_traits.hpp"
-#include "vertex/core/type_traits.hpp"
+#include "vertex/base/type_traits.hpp"
 
 namespace vx {
 

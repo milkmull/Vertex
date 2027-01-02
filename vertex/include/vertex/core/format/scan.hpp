@@ -114,7 +114,7 @@
 // used.
 //==============================================================================
 
-#include "vertex/core/float/float_traits.hpp"
+#include "vertex/base/float/float_traits.hpp"
 #include "vertex/core/format/_common/format_scan_common.hpp"
 #include "vertex/core/string_convert/from_string.hpp"
 

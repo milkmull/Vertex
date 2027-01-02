@@ -1,11 +1,11 @@
 #pragma once
 
 #include "vertex/config/attributes.hpp"
-#include "vertex/core/error/assert.hpp"
-#include "vertex/core/bit.hpp"
+#include "vertex/base/error/assert.hpp"
+#include "vertex/base/bit.hpp"
 #include "vertex/core/memory/default_allocator.hpp"
 #include "vertex/core/memory.hpp"
-#include "vertex/core/type_traits.hpp"
+#include "vertex/base/type_traits.hpp"
 
 namespace vx {
 namespace mem {

@@ -1,20 +1,20 @@
 #pragma once
 
+#include "vertex/base/error/error_code.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/base/string/_common/str_common.hpp"
+#include "vertex/base/string/cstring.hpp"
+#include "vertex/base/traits/bool_constant.hpp"
+#include "vertex/base/traits/is_convertible.hpp"
+#include "vertex/base/traits/is_same.hpp"
+#include "vertex/base/traits/make_void.hpp"
+#include "vertex/base/utility.hpp"
 #include "vertex/core/algorithm/remove.hpp"
-#include "vertex/core/error/error_code.hpp"
-#include "vertex/core/requires.hpp"
 #include "vertex/core/string/_common/char_ranges.hpp"
 #include "vertex/core/string/_common/str_access.hpp"
-#include "vertex/core/string/_common/str_common.hpp"
-#include "vertex/core/string/cstring.hpp"
 #include "vertex/core/string/string_utils.hpp"
 #include "vertex/core/string/string_view.hpp"
-#include "vertex/core/traits/bool_constant.hpp"
-#include "vertex/core/traits/is_convertible.hpp"
-#include "vertex/core/traits/is_same.hpp"
-#include "vertex/core/traits/make_void.hpp"
 #include "vertex/core/traits/string_traits.hpp"
-#include "vertex/core/utility.hpp"
 
 namespace vx {
 namespace str {

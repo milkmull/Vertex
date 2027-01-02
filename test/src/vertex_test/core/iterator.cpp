@@ -19,11 +19,12 @@
     #endif
 #endif
 
+#include "vertex/base/type_traits.hpp"
 #include "vertex/core/container/_common/pointer_iterator.hpp"
 #include "vertex/core/iterator.hpp"
+#include "vertex/core/traits/is_character_iterator.hpp"
 #include "vertex/core/traits/range_traits.hpp"
 #include "vertex_test/test.hpp"
-#include "vertex/core/type_traits.hpp"
 
 namespace {
 
@@ -2063,6 +2064,24 @@ VX_TEST_CASE(traits_contiguous_iterator)
     }
 #endif
 }
+
+//=============================================================================
+// character, contiguous pair and volatile iterator traits
+//=============================================================================
+
+VX_STATIC_CHECK(vx::traits::is_character_iterator<const char*>::value);
+VX_STATIC_CHECK(vx::traits::is_char_iter<std::wstring::iterator>::value);
+VX_STATIC_CHECK(!vx::traits::is_character_iterator<int*>::value);
+VX_STATIC_CHECK(!vx::traits::is_character_iterator<int>::value);
+VX_STATIC_CHECK(vx::traits::is_character_forward_iterator<std::list<char>::iterator>::value);
+VX_STATIC_CHECK(vx::traits::is_char_forward_iter<char16_t*>::value);
+VX_STATIC_CHECK(vx::traits::is_character_iterator<std::istreambuf_iterator<char>>::value);
+VX_STATIC_CHECK(!vx::traits::is_character_forward_iterator<std::istreambuf_iterator<char>>::value);
+
+VX_STATIC_CHECK(vx::traits::iterators_are_contiguous<int*, const char*>::value);
+VX_STATIC_CHECK(!vx::traits::iterators_are_contiguous<int*, std::list<int>::iterator>::value);
+VX_STATIC_CHECK(vx::traits::iterator_is_volatile<volatile int*>::value);
+VX_STATIC_CHECK(!vx::traits::iterator_is_volatile<const int*>::value);
 
 //=============================================================================
 // Range traits

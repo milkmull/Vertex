@@ -1,15 +1,15 @@
 #pragma once
 
-#include "vertex/core/error/error_code.hpp"
-#include "vertex/core/error/expected.hpp"
-#include "vertex/core/requires.hpp"
+#include "vertex/base/error/error_code.hpp"
+#include "vertex/base/error/expected.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/base/string/_common/str_common.hpp"
+#include "vertex/base/string/cstring.hpp"
+#include "vertex/base/traits/is_character.hpp"
+#include "vertex/base/types.hpp"
 #include "vertex/core/string/_common/str_access.hpp"
-#include "vertex/core/string/_common/str_common.hpp"
-#include "vertex/core/string/cstring.hpp"
 #include "vertex/core/string/transcode.hpp"
-#include "vertex/core/traits/is_character.hpp"
 #include "vertex/core/traits/string_traits.hpp"
-#include "vertex/core/types.hpp"
 
 namespace vx {
 namespace str {

@@ -5,6 +5,21 @@
 vx_add_test(test_config "config" config.cpp)
 
 #--------------------------------------------------------------------
+# Layer check
+#--------------------------------------------------------------------
+
+# Fails the build if a layer includes a header from a layer above it. The rules
+# are at the top of check_layers.cmake.
+add_custom_target(test_layers ALL
+    COMMAND "${CMAKE_COMMAND}"
+        "-DVX_ROOT=${PROJECT_SOURCE_DIR}/vertex"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/check_layers.cmake"
+    COMMENT "Checking layer dependencies"
+    VERBATIM
+)
+set_target_properties(test_layers PROPERTIES FOLDER "Tests/config")
+
+#--------------------------------------------------------------------
 # Header checks
 #--------------------------------------------------------------------
 
@@ -59,6 +74,6 @@ set_target_properties(test_headers PROPERTIES FOLDER "Tests/config")
 
 foreach(STANDARD IN ITEMS 17 20 23)
     if("cxx_std_${STANDARD}" IN_LIST CMAKE_CXX_COMPILE_FEATURES)
-        vx_add_header_check(${STANDARD} config core cpu)
+        vx_add_header_check(${STANDARD} config base cpu core)
     endif()
 endforeach()

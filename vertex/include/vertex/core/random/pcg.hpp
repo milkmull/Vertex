@@ -1,8 +1,8 @@
 #pragma once
 
-#include "vertex/core/bit.hpp"
-#include "vertex/core/limits.hpp"
-#include "vertex/core/types.hpp"
+#include "vertex/base/bit.hpp"
+#include "vertex/base/limits.hpp"
+#include "vertex/base/types.hpp"
 
 namespace vx {
 namespace random {

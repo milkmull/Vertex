@@ -1,8 +1,8 @@
 #pragma once
 
+#include "vertex/base/types.hpp"
 #include "vertex/config/export.hpp"
 #include "vertex/config/os.hpp"
-#include "vertex/core/types.hpp"
 #include "vertex/os/error_info.hpp"
 #include "vertex/os/thread_id.hpp"
 

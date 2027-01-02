@@ -1,10 +1,10 @@
 #pragma once
 
+#include "vertex/base/error/assert.hpp"
+#include "vertex/base/memory.hpp"
+#include "vertex/base/type_traits.hpp"
+#include "vertex/base/types.hpp"
 #include "vertex/config/attributes.hpp"
-#include "vertex/core/error/assert.hpp"
-#include "vertex/core/memory.hpp"
-#include "vertex/core/type_traits.hpp"
-#include "vertex/core/types.hpp"
 #include "vertex/cpu/atomic/_common/core_ops.hpp"
 #include "vertex/cpu/atomic/memory_order.hpp"
 #include "vertex/cpu/atomic/storage_traits.hpp"

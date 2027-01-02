@@ -13,10 +13,10 @@
 // Include chain: utf.hpp <- transcode.hpp <- string_cast.hpp
 //==============================================================================
 
-#include "vertex/core/requires.hpp"
-#include "vertex/core/string/cstring.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/base/string/cstring.hpp"
+#include "vertex/base/types.hpp"
 #include "vertex/core/transcode.hpp"
-#include "vertex/core/types.hpp"
 
 namespace vx {
 namespace str {

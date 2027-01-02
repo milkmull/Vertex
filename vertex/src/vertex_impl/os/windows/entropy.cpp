@@ -1,6 +1,6 @@
+#include "vertex/base/limits.hpp"
 #include "vertex/core/algorithm.hpp"
 #include "vertex/core/assert.hpp"
-#include "vertex/core/limits.hpp"
 #include "vertex/os/error_info.hpp"
 #include "vertex/os/native_string.hpp"
 #include "vertex/os/shared_library.hpp"

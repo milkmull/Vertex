@@ -95,6 +95,45 @@ static void test_compare_cases()
     }
 }
 
+// Pointers with sizes, where nulls are ordinary characters. Returns the number of the first
+// check that fails, so that it can also run when compiling.
+#define VX_COMPARE_CHECK(number, cond) \
+    do \
+    { \
+        if (!(cond)) \
+        { \
+            return number; \
+        } \
+    } while (0)
+
+template <typename C>
+constexpr int ranged_compare()
+{
+    const C a[3] = { static_cast<C>('a'), C{}, static_cast<C>('b') };
+    const C b[3] = { static_cast<C>('a'), C{}, static_cast<C>('c') };
+
+    VX_COMPARE_CHECK(1, str::compare(a, 3, a, 3) == 0);
+    VX_COMPARE_CHECK(2, str::compare(a, 3, b, 3) == -1); // differs after a null
+    VX_COMPARE_CHECK(3, str::compare(b, 3, a, 3) == 1);
+    VX_COMPARE_CHECK(4, str::compare(a, 2, b, 2) == 0);
+    VX_COMPARE_CHECK(5, str::compare(a, 2, a, 3) == -1); // a prefix sorts first
+    VX_COMPARE_CHECK(6, str::compare(a, 3, a, 2) == 1);
+    VX_COMPARE_CHECK(7, str::compare(a, 0, b, 0) == 0);
+
+    const C hi[1] = { static_cast<C>(0xE9) };
+    VX_COMPARE_CHECK(8, str::compare(hi, 1, a, 1) == 1); // char orders as unsigned
+    return 0;
+}
+
+template <typename C>
+static void test_ranged_compare()
+{
+    static_assert(ranged_compare<C>() == 0, "");
+    VX_CHECK(ranged_compare<C>() == 0);
+}
+
+VX_TEST_CASE(compare_ranged) { VX_TEST_FOR_ALL_CHARS(test_ranged_compare); }
+
 //=============================================================================
 // trim and replace tables
 //=============================================================================

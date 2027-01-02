@@ -10,11 +10,11 @@
 // Include chain: utf.hpp <- transcode.hpp <- string_cast.hpp
 //==============================================================================
 
+#include "vertex/base/requires.hpp"
+#include "vertex/base/types.hpp"
 #include "vertex/core/assert.hpp"
 #include "vertex/core/iterator.hpp"
-#include "vertex/core/requires.hpp"
 #include "vertex/core/traits/is_character_iterator.hpp"
-#include "vertex/core/types.hpp"
 #include "vertex/core/utf.hpp"
 
 namespace vx {

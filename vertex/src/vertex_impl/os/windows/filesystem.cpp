@@ -2,7 +2,7 @@
 #include "vertex/core/character.hpp"
 #include "vertex/core/memory.hpp"
 #include "vertex/core/offsetof.hpp"
-#include "vertex/core/string/cstring.hpp"
+#include "vertex/base/string/cstring.hpp"
 #include "vertex/os/error_code.hpp"
 #include "vertex/os/io.hpp" // set_file_size
 

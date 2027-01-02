@@ -1,6 +1,6 @@
 #include "vertex/os/error_format.hpp"
 #include "vertex/core/memory.hpp"
-#include "vertex/core/string/cstring.hpp"
+#include "vertex/base/string/cstring.hpp"
 
 #include <string.h>
 

@@ -1,17 +1,17 @@
 #pragma once
 
+#include "vertex/base/error/assert.hpp"
+#include "vertex/base/error/error_code.hpp"
+#include "vertex/base/error/expected.hpp"
+#include "vertex/base/error/return_macros.hpp"
+#include "vertex/base/memory.hpp"
+#include "vertex/base/traits/is_constant_evaluated.hpp"
+#include "vertex/base/traits/requires.hpp"
+#include "vertex/base/utility.hpp"
 #include "vertex/core/algorithm/compare.hpp"
 #include "vertex/core/algorithm/fill.hpp"
 #include "vertex/core/container/_common/pointer_iterator.hpp"
-#include "vertex/core/error/assert.hpp"
-#include "vertex/core/error/error_code.hpp"
-#include "vertex/core/error/expected.hpp"
-#include "vertex/core/error/return_macros.hpp"
 #include "vertex/core/functional/hash.hpp"
-#include "vertex/core/memory.hpp"
-#include "vertex/core/traits/is_constant_evaluated.hpp"
-#include "vertex/core/traits/requires.hpp"
-#include "vertex/core/utility.hpp"
 
 namespace vx {
 

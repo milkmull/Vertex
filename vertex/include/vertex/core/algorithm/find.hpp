@@ -1,20 +1,20 @@
 #pragma once
 
+#include "vertex/base/memory.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/base/traits/bool_constant.hpp"
+#include "vertex/base/traits/is_constant_evaluated.hpp"
+#include "vertex/base/traits/is_integral.hpp"
+#include "vertex/base/traits/is_same.hpp"
+#include "vertex/base/traits/is_volatile.hpp"
+#include "vertex/base/traits/remove_cv.hpp"
+#include "vertex/base/traits/remove_reference.hpp"
+#include "vertex/base/types.hpp"
 #include "vertex/core/algorithm/_common/memcmp_equal.hpp"
 #include "vertex/core/algorithm/_common/plain_enum.hpp"
 #include "vertex/core/algorithm/compare.hpp"
 #include "vertex/core/iterator.hpp"
-#include "vertex/core/memory.hpp"
-#include "vertex/core/requires.hpp"
-#include "vertex/core/traits/bool_constant.hpp"
-#include "vertex/core/traits/is_constant_evaluated.hpp"
-#include "vertex/core/traits/is_integral.hpp"
-#include "vertex/core/traits/is_same.hpp"
-#include "vertex/core/traits/is_volatile.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
-#include "vertex/core/traits/remove_cv.hpp"
-#include "vertex/core/traits/remove_reference.hpp"
-#include "vertex/core/types.hpp"
 
 namespace vx {
 namespace range {

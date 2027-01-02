@@ -1,10 +1,10 @@
 #pragma once
 
-#include "vertex/core/bit.hpp"
-#include "vertex/core/memory.hpp"
-#include "vertex/core/requires.hpp"
-#include "vertex/core/type_traits.hpp"
-#include "vertex/core/types.hpp"
+#include "vertex/base/bit.hpp"
+#include "vertex/base/memory.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/base/type_traits.hpp"
+#include "vertex/base/types.hpp"
 
 namespace vx {
 namespace cpu {

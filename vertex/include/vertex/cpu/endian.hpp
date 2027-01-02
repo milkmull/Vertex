@@ -1,7 +1,7 @@
 #pragma once
 
+#include "vertex/base/bit.hpp"
 #include "vertex/config/endian.hpp"
-#include "vertex/core/bit.hpp"
 
 namespace vx {
 namespace cpu {

@@ -1,12 +1,12 @@
 #pragma once
 
-#include "vertex/core/error/assert.hpp"
-#include "vertex/core/limits.hpp"
+#include "vertex/base/error/assert.hpp"
+#include "vertex/base/limits.hpp"
+#include "vertex/base/traits/common_type.hpp"
+#include "vertex/base/traits/is_integral.hpp"
+#include "vertex/base/traits/is_unsigned.hpp"
+#include "vertex/base/traits/make_unsigned.hpp"
 #include "vertex/core/random/generate_canonical.hpp"
-#include "vertex/core/traits/common_type.hpp"
-#include "vertex/core/traits/is_integral.hpp"
-#include "vertex/core/traits/is_unsigned.hpp"
-#include "vertex/core/traits/make_unsigned.hpp"
 
 namespace vx {
 namespace random {

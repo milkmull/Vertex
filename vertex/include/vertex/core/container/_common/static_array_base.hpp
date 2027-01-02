@@ -1,15 +1,15 @@
 #pragma once
 
+#include "vertex/base/memory/launder.hpp"
+#include "vertex/base/traits/conditional.hpp"
+#include "vertex/base/traits/is_copy_assignable.hpp"
+#include "vertex/base/traits/is_copy_constructible.hpp"
+#include "vertex/base/traits/is_trivially_copyable.hpp"
+#include "vertex/base/traits/is_trivially_destructible.hpp"
+#include "vertex/base/types.hpp"
+#include "vertex/base/utility.hpp"
 #include "vertex/core/algorithm/copy.hpp"
 #include "vertex/core/algorithm/lifetime.hpp"
-#include "vertex/core/memory/launder.hpp"
-#include "vertex/core/traits/conditional.hpp"
-#include "vertex/core/traits/is_copy_assignable.hpp"
-#include "vertex/core/traits/is_copy_constructible.hpp"
-#include "vertex/core/traits/is_trivially_copyable.hpp"
-#include "vertex/core/traits/is_trivially_destructible.hpp"
-#include "vertex/core/types.hpp"
-#include "vertex/core/utility.hpp"
 
 // Storage for the fixed capacity containers.
 

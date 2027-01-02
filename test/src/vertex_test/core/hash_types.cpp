@@ -8,13 +8,13 @@
 #include <type_traits>
 #include <vector>
 
+#include "vertex/base/flags.hpp"
+#include "vertex/base/scoped_enum.hpp"
 #include "vertex/core/container/array.hpp"
 #include "vertex/core/container/bitset.hpp"
 #include "vertex/core/container/hash_map.hpp"
 #include "vertex/core/container/hash_set.hpp"
-#include "vertex/core/flags.hpp"
 #include "vertex/core/memory/aligned_allocator.hpp"
-#include "vertex/core/scoped_enum.hpp"
 #include "vertex/core/string/cstring_view.hpp"
 #include "vertex/core/string/static_string.hpp"
 #include "vertex/core/string/string.hpp"

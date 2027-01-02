@@ -10,9 +10,9 @@
 
 #pragma once
 
+#include "vertex/base/types.hpp"
 #include "vertex/config/attributes.hpp"
 #include "vertex/config/compiler.hpp"
-#include "vertex/core/types.hpp"
 #include "vertex/cpu/atomic/_config/capabilities.hpp"
 #include "vertex/cpu/atomic/_config/interlocked.hpp"
 #include "vertex/cpu/atomic/memory_order.hpp"

@@ -1,19 +1,19 @@
 #pragma once
 
+#include "vertex/base/bit.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/base/traits/value_type.hpp"
+#include "vertex/base/types.hpp"
+#include "vertex/base/utility.hpp"
 #include "vertex/core/algorithm/_common/heap_pop_to.hpp"
 #include "vertex/core/algorithm/_common/make_heap_impl.hpp"
 #include "vertex/core/algorithm/_common/merge_adaptive.hpp"
 #include "vertex/core/algorithm/_common/sort_heap_impl.hpp"
 #include "vertex/core/algorithm/_common/temp_buffer.hpp"
 #include "vertex/core/algorithm/copy.hpp"
-#include "vertex/core/bit.hpp"
 #include "vertex/core/functional/functional.hpp"
 #include "vertex/core/iterator.hpp"
-#include "vertex/core/requires.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
-#include "vertex/core/traits/value_type.hpp"
-#include "vertex/core/types.hpp"
-#include "vertex/core/utility.hpp"
 
 namespace vx {
 namespace range {

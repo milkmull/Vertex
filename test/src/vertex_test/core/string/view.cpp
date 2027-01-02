@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "vertex/core/string/cstring_view.hpp"
-#include "vertex_test/core/string/test_common.hpp"
+#include "vertex_test/base/string/test_common.hpp"
 
 // string_view, cstring_view, the string traits and the helpers in string/_common.
 

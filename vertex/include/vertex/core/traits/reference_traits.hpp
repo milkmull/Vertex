@@ -1,7 +1,7 @@
 #pragma once
 
-#include "vertex/core/traits/bool_constant.hpp"
-#include "vertex/core/traits/decay.hpp"
+#include "vertex/base/traits/bool_constant.hpp"
+#include "vertex/base/traits/decay.hpp"
 
 namespace vx {
 

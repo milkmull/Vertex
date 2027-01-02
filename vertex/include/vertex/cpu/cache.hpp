@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vertex/core/types.hpp"
+#include "vertex/base/types.hpp"
 
 // There are two different sizes here, and they are not always equal:
 //

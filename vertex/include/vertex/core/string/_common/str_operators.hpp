@@ -1,11 +1,11 @@
 #pragma once
 
-#include "vertex/core/error/error_code.hpp"
-#include "vertex/core/error/verify.hpp"
-#include "vertex/core/memory.hpp"
-#include "vertex/core/requires.hpp"
+#include "vertex/base/error/error_code.hpp"
+#include "vertex/base/error/verify.hpp"
+#include "vertex/base/memory.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/base/string/_common/str_common.hpp"
 #include "vertex/core/string/_common/str_access.hpp"
-#include "vertex/core/string/_common/str_common.hpp"
 #include "vertex/core/string/string_compare.hpp"
 #include "vertex/core/traits/string_traits.hpp"
 

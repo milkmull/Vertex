@@ -6,8 +6,8 @@
 #include "vertex/core/string_convert/from_string.hpp"
 #include "vertex/core/string_convert/to_string.hpp"
 #include <random>
-#include "vertex/core/float/float_traits.hpp"
-#include "vertex/core/bit.hpp"
+#include "vertex/base/float/float_traits.hpp"
+#include "vertex/base/bit.hpp"
 
 #if VX_HAS_BUILTIN(__builtin_nanf)
 #define VX_HAS_NAN_PAYLOAD

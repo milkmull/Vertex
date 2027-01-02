@@ -1,14 +1,14 @@
 #pragma once
 
-#include "vertex/core/error/assert.hpp"
-#include "vertex/core/error/error_code.hpp"
-#include "vertex/core/error/expected.hpp"
+#include "vertex/base/error/assert.hpp"
+#include "vertex/base/error/error_code.hpp"
+#include "vertex/base/error/expected.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/base/traits/is_character.hpp"
+#include "vertex/base/types.hpp"
 #include "vertex/core/functional/hash.hpp"
-#include "vertex/core/requires.hpp"
 #include "vertex/core/time/duration.hpp"
 #include "vertex/core/time/time_point.hpp"
-#include "vertex/core/traits/is_character.hpp"
-#include "vertex/core/types.hpp"
 
 namespace vx {
 namespace time {

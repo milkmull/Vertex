@@ -1,5 +1,5 @@
 #include "vertex/os/environment.hpp"
-#include "vertex/core/string/cstring.hpp"
+#include "vertex/base/string/cstring.hpp"
 
 #include "vertex_impl/os/failure.hpp"
 #include "vertex_impl/os/windows/windows.hpp"

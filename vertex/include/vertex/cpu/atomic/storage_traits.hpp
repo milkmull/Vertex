@@ -1,8 +1,8 @@
 #pragma once
 
+#include "vertex/base/memory.hpp"
+#include "vertex/base/types.hpp"
 #include "vertex/config/attributes.hpp"
-#include "vertex/core/memory.hpp"
-#include "vertex/core/types.hpp"
 
 namespace vx {
 namespace cpu {

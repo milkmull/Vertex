@@ -2,23 +2,23 @@
 
 #include <iterator>
 
+#include "vertex/base/error/assert.hpp"
+#include "vertex/base/error/error_result.hpp"
+#include "vertex/base/error/verify.hpp"
+#include "vertex/base/memory/addressof.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/base/traits/conditional.hpp"
+#include "vertex/base/traits/declval.hpp"
+#include "vertex/base/traits/is_assignable.hpp"
+#include "vertex/base/traits/is_base_of.hpp"
+#include "vertex/base/traits/is_convertible.hpp"
+#include "vertex/base/traits/is_object.hpp"
+#include "vertex/base/traits/is_pointer.hpp"
+#include "vertex/base/traits/remove_cv_ref.hpp"
+#include "vertex/base/utility.hpp"
 #include "vertex/config/attributes.hpp"
-#include "vertex/core/error/assert.hpp"
-#include "vertex/core/error/error_result.hpp"
-#include "vertex/core/error/verify.hpp"
-#include "vertex/core/memory/addressof.hpp"
 #include "vertex/core/memory/to_address.hpp"
-#include "vertex/core/requires.hpp"
-#include "vertex/core/traits/conditional.hpp"
-#include "vertex/core/traits/declval.hpp"
-#include "vertex/core/traits/is_assignable.hpp"
-#include "vertex/core/traits/is_base_of.hpp"
-#include "vertex/core/traits/is_convertible.hpp"
-#include "vertex/core/traits/is_object.hpp"
-#include "vertex/core/traits/is_pointer.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
-#include "vertex/core/traits/remove_cv_ref.hpp"
-#include "vertex/core/utility.hpp"
 
 namespace vx {
 

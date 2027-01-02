@@ -19,11 +19,11 @@
 #define VX_STRING_CONVERT_IND_NAN_SUPPORT
 #define VX_STRING_CONVERT_SNAN_SUPPORT
 
-#include "vertex/core/float/float_bits.hpp"
+#include "vertex/base/float/float_bits.hpp"
 #include "vertex/core/string/static_string.hpp"
 #include "vertex/core/string_convert/from_string.hpp"
 #include "vertex/core/string_convert/to_string.hpp"
-#include "vertex_test/core/string/test_common.hpp"
+#include "vertex_test/base/string/test_common.hpp"
 #include "vertex_test/test.hpp"
 
 #include "vertex_test/core/string_convert/test_base.hpp"

@@ -1,14 +1,14 @@
 #pragma once
 
-#include "vertex/core/error/error_code.hpp"
-#include "vertex/core/error/error_result.hpp"
-#include "vertex/core/requires.hpp"
-#include "vertex/core/traits/bool_constant.hpp"
-#include "vertex/core/traits/declval.hpp"
-#include "vertex/core/traits/is_same.hpp"
-#include "vertex/core/traits/is_void.hpp"
-#include "vertex/core/traits/make_void.hpp"
-#include "vertex/core/types.hpp"
+#include "vertex/base/error/error_code.hpp"
+#include "vertex/base/error/error_result.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/base/traits/bool_constant.hpp"
+#include "vertex/base/traits/declval.hpp"
+#include "vertex/base/traits/is_same.hpp"
+#include "vertex/base/traits/is_void.hpp"
+#include "vertex/base/traits/make_void.hpp"
+#include "vertex/base/types.hpp"
 
 namespace vx {
 namespace str {

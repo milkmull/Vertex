@@ -1,7 +1,7 @@
 #pragma once
 
 #include "vertex/config/os.hpp"
-#include "vertex/core/types.hpp"
+#include "vertex/base/types.hpp"
 #include "vertex/core/character.hpp"
 #include "vertex/os/native_string.hpp"
 

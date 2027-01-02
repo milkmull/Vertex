@@ -6,10 +6,10 @@
     #include <memory> // std::to_address
 #endif
 
-#include "vertex/core/traits/bool_constant.hpp"
-#include "vertex/core/traits/decay.hpp"
-#include "vertex/core/traits/declval.hpp"
-#include "vertex/core/traits/is_function.hpp"
+#include "vertex/base/traits/bool_constant.hpp"
+#include "vertex/base/traits/decay.hpp"
+#include "vertex/base/traits/declval.hpp"
+#include "vertex/base/traits/is_function.hpp"
 
 namespace vx {
 namespace mem {

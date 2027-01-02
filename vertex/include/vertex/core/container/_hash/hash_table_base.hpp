@@ -2,22 +2,22 @@
 
 // The interface shared by hash_set and hash_map, on top of either table.
 
+#include "vertex/base/error/assert.hpp"
+#include "vertex/base/error/error_code.hpp"
+#include "vertex/base/error/expected.hpp"
+#include "vertex/base/error/return_macros.hpp"
+#include "vertex/base/error/verify.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/base/traits/bool_constant.hpp"
+#include "vertex/base/traits/is_convertible.hpp"
+#include "vertex/base/traits/is_same.hpp"
+#include "vertex/base/traits/make_void.hpp"
+#include "vertex/base/traits/remove_cv_ref.hpp"
+#include "vertex/base/utility.hpp"
 #include "vertex/core/container/_hash/hash_common.hpp"
-#include "vertex/core/error/assert.hpp"
-#include "vertex/core/error/error_code.hpp"
-#include "vertex/core/error/expected.hpp"
-#include "vertex/core/error/return_macros.hpp"
-#include "vertex/core/error/verify.hpp"
 #include "vertex/core/initializer_list.hpp"
 #include "vertex/core/iterator.hpp"
-#include "vertex/core/requires.hpp"
-#include "vertex/core/traits/bool_constant.hpp"
-#include "vertex/core/traits/is_convertible.hpp"
-#include "vertex/core/traits/is_same.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
-#include "vertex/core/traits/make_void.hpp"
-#include "vertex/core/traits/remove_cv_ref.hpp"
-#include "vertex/core/utility.hpp"
 
 namespace vx {
 namespace detail {

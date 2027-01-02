@@ -1,5 +1,15 @@
 #pragma once
 
+#include "vertex/base/error/assert.hpp"
+#include "vertex/base/error/error_code.hpp"
+#include "vertex/base/error/expected.hpp"
+#include "vertex/base/error/return_macros.hpp"
+#include "vertex/base/error/verify.hpp"
+#include "vertex/base/memory.hpp"
+#include "vertex/base/memory/object_lifetime.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/base/traits/value_type.hpp"
+#include "vertex/base/utility.hpp"
 #include "vertex/core/algorithm/compare.hpp"
 #include "vertex/core/algorithm/copy.hpp"
 #include "vertex/core/algorithm/fill.hpp"
@@ -8,19 +18,9 @@
 #include "vertex/core/container/_common/dynamic_array_base.hpp"
 #include "vertex/core/container/_common/pointer_iterator.hpp"
 #include "vertex/core/container/_common/static_array_base.hpp"
-#include "vertex/core/error/assert.hpp"
-#include "vertex/core/error/error_code.hpp"
-#include "vertex/core/error/expected.hpp"
-#include "vertex/core/error/return_macros.hpp"
-#include "vertex/core/error/verify.hpp"
 #include "vertex/core/initializer_list.hpp"
 #include "vertex/core/iterator.hpp"
-#include "vertex/core/memory.hpp"
-#include "vertex/core/memory/object_lifetime.hpp"
-#include "vertex/core/requires.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
-#include "vertex/core/traits/value_type.hpp"
-#include "vertex/core/utility.hpp"
 
 namespace vx {
 namespace detail {

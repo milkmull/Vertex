@@ -2,16 +2,16 @@
 
 #include <functional> // std::less, std::greater
 
+#include "vertex/base/traits/bool_constant.hpp"
+#include "vertex/base/traits/is_integral.hpp"
+#include "vertex/base/traits/is_same.hpp"
+#include "vertex/base/traits/is_void.hpp"
+#include "vertex/base/traits/remove_cv.hpp"
+#include "vertex/base/traits/unwrap_enum.hpp"
 #include "vertex/core/algorithm/_common/memcmp_equal.hpp"
 #include "vertex/core/algorithm/_common/plain_enum.hpp"
 #include "vertex/core/functional/functional.hpp"
-#include "vertex/core/traits/bool_constant.hpp"
-#include "vertex/core/traits/is_integral.hpp"
-#include "vertex/core/traits/is_same.hpp"
-#include "vertex/core/traits/is_void.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
-#include "vertex/core/traits/remove_cv.hpp"
-#include "vertex/core/traits/unwrap_enum.hpp"
 
 namespace vx {
 namespace traits {

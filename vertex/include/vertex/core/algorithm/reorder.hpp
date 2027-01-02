@@ -1,16 +1,16 @@
 #pragma once
 
+#include "vertex/base/error/assert.hpp"
+#include "vertex/base/memory/reorder.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/base/traits/is_constant_evaluated.hpp"
+#include "vertex/base/types.hpp"
+#include "vertex/base/utility.hpp"
 #include "vertex/core/algorithm/_common/trivial_copy.hpp"
 #include "vertex/core/algorithm/copy.hpp"
-#include "vertex/core/error/assert.hpp"
 #include "vertex/core/iterator.hpp"
-#include "vertex/core/memory/reorder.hpp"
 #include "vertex/core/memory/to_address.hpp"
-#include "vertex/core/requires.hpp"
-#include "vertex/core/traits/is_constant_evaluated.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
-#include "vertex/core/types.hpp"
-#include "vertex/core/utility.hpp"
 
 namespace vx {
 namespace range {

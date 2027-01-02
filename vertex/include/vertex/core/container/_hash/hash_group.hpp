@@ -2,11 +2,11 @@
 
 // Control bytes of the flat hash table, and the code that looks at several at once.
 
+#include "vertex/base/bit.hpp"
+#include "vertex/base/memory.hpp"
+#include "vertex/base/types.hpp"
 #include "vertex/config/endian.hpp"
 #include "vertex/config/simd.hpp"
-#include "vertex/core/bit.hpp"
-#include "vertex/core/memory.hpp"
-#include "vertex/core/types.hpp"
 
 #if defined(VX_SIMD_X86) && (VX_SIMD_X86 >= VX_SIMD_X86_SSE2_VERSION)
     #define VX_DETAIL_HASH_SSE2 1

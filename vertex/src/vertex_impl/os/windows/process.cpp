@@ -1,8 +1,8 @@
 #include "vertex/os/process.hpp"
 #include "vertex/core/assert.hpp"
 
+#include "vertex/base/string/cstring.hpp"
 #include "vertex/core/memory.hpp"
-#include "vertex/core/string/cstring.hpp"
 #include "vertex_impl/os/failure.hpp"
 #include "vertex_impl/os/windows/windows.hpp"
 

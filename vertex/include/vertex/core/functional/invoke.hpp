@@ -1,12 +1,12 @@
 #pragma once
 
-#include "vertex/core/traits/bool_constant.hpp"
-#include "vertex/core/traits/enable_if.hpp"
-#include "vertex/core/traits/invoke_result.hpp"
-#include "vertex/core/traits/is_invocable.hpp"
-#include "vertex/core/traits/is_nothrow_invocable.hpp"
-#include "vertex/core/traits/is_void.hpp"
-#include "vertex/core/traits/_common/invoke_helpers.hpp"
+#include "vertex/base/traits/bool_constant.hpp"
+#include "vertex/base/traits/enable_if.hpp"
+#include "vertex/base/traits/invoke_result.hpp"
+#include "vertex/base/traits/is_invocable.hpp"
+#include "vertex/base/traits/is_nothrow_invocable.hpp"
+#include "vertex/base/traits/is_void.hpp"
+#include "vertex/base/traits/_common/invoke_helpers.hpp"
 
 namespace vx {
 

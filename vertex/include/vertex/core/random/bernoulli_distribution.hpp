@@ -1,9 +1,9 @@
 #pragma once
 
-#include "vertex/core/error/assert.hpp"
-#include "vertex/core/limits.hpp"
+#include "vertex/base/error/assert.hpp"
+#include "vertex/base/limits.hpp"
+#include "vertex/base/types.hpp"
 #include "vertex/core/random/generate_canonical.hpp"
-#include "vertex/core/types.hpp"
 
 namespace vx {
 namespace random {

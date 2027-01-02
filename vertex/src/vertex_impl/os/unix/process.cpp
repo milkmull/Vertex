@@ -15,7 +15,7 @@
 extern char** environ;
 #endif
 
-#include "vertex/core/string/cstring.hpp"
+#include "vertex/base/string/cstring.hpp"
 #include "vertex_impl/os/failure.hpp"
 
 namespace vx {

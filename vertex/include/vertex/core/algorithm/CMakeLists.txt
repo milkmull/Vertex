@@ -24,7 +24,6 @@ target_sources(Vertex PRIVATE
     heap.hpp
     lifetime.hpp
     merge.hpp
-    min_max.hpp
     minmax.hpp
     numeric.hpp
     partition.hpp

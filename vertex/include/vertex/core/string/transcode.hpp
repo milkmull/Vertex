@@ -1,14 +1,14 @@
 #pragma once
 
-#include "vertex/core/error/assert.hpp"
+#include "vertex/base/error/assert.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/base/string/character.hpp"
+#include "vertex/base/traits/is_character.hpp"
+#include "vertex/base/traits/remove_cv.hpp"
+#include "vertex/base/types.hpp"
 #include "vertex/core/iterator.hpp"
-#include "vertex/core/requires.hpp"
-#include "vertex/core/string/character.hpp"
-#include "vertex/core/traits/is_character.hpp"
 #include "vertex/core/traits/is_character_iterator.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
-#include "vertex/core/traits/remove_cv.hpp"
-#include "vertex/core/types.hpp"
 #include "vertex/core/utf.hpp"
 
 namespace vx {

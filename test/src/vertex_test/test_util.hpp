@@ -2,9 +2,9 @@
 
 #include <cstdlib> // malloc, free
 
+#include "vertex/base/types.hpp"
 #include "vertex/config/cxx_features.hpp"
 #include "vertex/config/warnings.hpp"
-#include "vertex/core/types.hpp"
 
 namespace vx {
 namespace test {

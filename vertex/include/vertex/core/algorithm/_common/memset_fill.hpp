@@ -1,15 +1,15 @@
 #pragma once
 
+#include "vertex/base/traits/bool_constant.hpp"
+#include "vertex/base/traits/is_assignable.hpp"
+#include "vertex/base/traits/is_member_pointer.hpp"
+#include "vertex/base/traits/is_same.hpp"
+#include "vertex/base/traits/is_scalar.hpp"
+#include "vertex/base/traits/remove_cv.hpp"
+#include "vertex/base/traits/unwrap_enum.hpp"
+#include "vertex/base/types.hpp"
 #include "vertex/config/cxx_features.hpp"
-#include "vertex/core/traits/bool_constant.hpp"
-#include "vertex/core/traits/is_assignable.hpp"
-#include "vertex/core/traits/is_member_pointer.hpp"
-#include "vertex/core/traits/is_same.hpp"
-#include "vertex/core/traits/is_scalar.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
-#include "vertex/core/traits/remove_cv.hpp"
-#include "vertex/core/traits/unwrap_enum.hpp"
-#include "vertex/core/types.hpp"
 
 namespace vx {
 namespace traits {

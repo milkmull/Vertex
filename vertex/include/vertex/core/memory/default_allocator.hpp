@@ -2,11 +2,11 @@
 
 #include "vertex/config/attributes.hpp"
 #include "vertex/config/os.hpp"
-#include "vertex/core/error/assert.hpp"
-#include "vertex/core/bit.hpp"
+#include "vertex/base/error/assert.hpp"
+#include "vertex/base/bit.hpp"
 #include "vertex/core/memory.hpp"
 #include "vertex/core/memory/allocator_traits.hpp"
-#include "vertex/core/type_traits.hpp"
+#include "vertex/base/type_traits.hpp"
 
 // Allocator preconditions (see allocator_traits.hpp for the full contract)
 //   - allocate(0) is a precondition violation. Containers represent "empty" as a

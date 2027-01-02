@@ -8,7 +8,7 @@
 #include "vertex/core/string/string.hpp"
 #include "vertex/core/string/string_cast.hpp"
 #include "vertex/core/string/transcode.hpp"
-#include "vertex_test/core/string/test_common.hpp"
+#include "vertex_test/base/string/test_common.hpp"
 
 // transcode.hpp and string_cast.hpp.
 

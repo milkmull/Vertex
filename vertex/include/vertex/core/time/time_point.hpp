@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vertex/core/limits.hpp"
+#include "vertex/base/limits.hpp"
 #include "vertex/core/time/duration.hpp"
 
 namespace vx {

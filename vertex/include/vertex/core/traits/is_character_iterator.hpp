@@ -1,7 +1,7 @@
 #pragma once
 
+#include "vertex/base/traits/is_character.hpp"
 #include "vertex/core/iterator.hpp"
-#include "vertex/core/traits/is_character.hpp"
 
 namespace vx {
 namespace traits {

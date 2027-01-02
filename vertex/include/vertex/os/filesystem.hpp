@@ -1,10 +1,10 @@
 #pragma once
 
+#include "vertex/base/flags.hpp"
+#include "vertex/base/types.hpp"
 #include "vertex/config/export.hpp"
 #include "vertex/core/expected.hpp"
-#include "vertex/core/flags.hpp"
 #include "vertex/core/time/time_point.hpp"
-#include "vertex/core/types.hpp"
 #include "vertex/os/error_info.hpp"
 #include "vertex/os/handle.hpp"
 #include "vertex/os/native_string.hpp"

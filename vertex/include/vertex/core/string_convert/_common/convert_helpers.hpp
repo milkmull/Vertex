@@ -1,9 +1,9 @@
 #pragma once
 
 #include "vertex/config/attributes.hpp"
-#include "vertex/core/hex.hpp"
-#include "vertex/core/bit.hpp"
-#include "vertex/core/types.hpp"
+#include "vertex/base/hex.hpp"
+#include "vertex/base/bit.hpp"
+#include "vertex/base/types.hpp"
 
 // Internals shared by to_string.hpp and from_string.hpp.
 //

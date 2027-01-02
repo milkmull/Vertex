@@ -10,18 +10,18 @@
 
 #include <iterator> // forward_iterator_tag
 
+#include "vertex/base/error/assert.hpp"
+#include "vertex/base/error/error_code.hpp"
+#include "vertex/base/error/expected.hpp"
+#include "vertex/base/error/return_macros.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/base/traits/is_same.hpp"
+#include "vertex/base/traits/is_trivially_destructible.hpp"
+#include "vertex/base/traits/remove_const.hpp"
 #include "vertex/config/attributes.hpp"
 #include "vertex/core/container/_hash/hash_common.hpp"
 #include "vertex/core/container/_hash/hash_group.hpp"
-#include "vertex/core/error/assert.hpp"
-#include "vertex/core/error/error_code.hpp"
-#include "vertex/core/error/expected.hpp"
-#include "vertex/core/error/return_macros.hpp"
 #include "vertex/core/memory/allocator_traits.hpp"
-#include "vertex/core/requires.hpp"
-#include "vertex/core/traits/is_same.hpp"
-#include "vertex/core/traits/is_trivially_destructible.hpp"
-#include "vertex/core/traits/remove_const.hpp"
 
 namespace vx {
 

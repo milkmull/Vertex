@@ -1,11 +1,11 @@
 #pragma once
 
-#include "vertex/core/type_traits.hpp"
-#include "vertex/core/requires.hpp"
-#include "vertex/core/string/_common/str_common.hpp"
-#include "vertex/core/string/cstring.hpp"
+#include "vertex/base/type_traits.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/base/string/_common/str_common.hpp"
+#include "vertex/base/string/cstring.hpp"
 #include "vertex/core/string/string_compare.hpp"
-#include "vertex/core/traits/is_character.hpp"
+#include "vertex/base/traits/is_character.hpp"
 #include "vertex/core/traits/string_traits.hpp"
 
 namespace vx {

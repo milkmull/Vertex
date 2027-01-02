@@ -1,10 +1,10 @@
 #pragma once
 
+#include "vertex/base/error/assert.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/base/types.hpp"
 #include "vertex/config/attributes.hpp"
-#include "vertex/core/error/assert.hpp"
 #include "vertex/core/iterator.hpp"
-#include "vertex/core/requires.hpp"
-#include "vertex/core/types.hpp"
 
 namespace vx {
 namespace utf {

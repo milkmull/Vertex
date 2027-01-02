@@ -3,7 +3,7 @@
 #include "vertex/core/string/_common/char_ranges.hpp"
 #include "vertex/core/string/search.hpp"
 #include "vertex/core/string/string_compare.hpp"
-#include "vertex_test/core/string/test_common.hpp"
+#include "vertex_test/base/string/test_common.hpp"
 
 namespace vx {
 namespace test {

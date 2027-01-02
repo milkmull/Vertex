@@ -1,8 +1,7 @@
-#include "vertex_test/test.hpp"
 #include "vertex/base/traits/strip.hpp"
 #include "vertex/base/traits/unwrap_enum.hpp"
-#include "vertex/core/traits/is_character_iterator.hpp"
 #include "vertex/base/type_traits.hpp"
+#include "vertex_test/test.hpp"
 
 #include <array>
 #include <forward_list>
@@ -110,7 +109,7 @@ struct VirtualDtorBase
     {}
 };
 VX_WARNING_PUSH()
-VX_WARNING_DISABLE_GCC("-Wnon-virtual-dtor")
+VX_WARNING_DISABLE_GCC_CLANG("-Wnon-virtual-dtor")
 struct Poly
 {
     virtual void f()
@@ -2044,7 +2043,7 @@ VX_TEST_CASE(traits_value_type)
 }
 
 //=============================================================================
-// strip, unwrap_enum, character and iterator traits
+// strip, unwrap_enum
 //=============================================================================
 
 namespace {
@@ -2060,20 +2059,6 @@ VX_STATIC_CHECK(std::is_same<VX_TRAITS_STRIP_T(volatile int&&), int>::value);
 
 VX_STATIC_CHECK(std::is_same<traits::unwrap_enum<small_enum>::type, short>::value);
 VX_STATIC_CHECK(std::is_same<traits::unwrap_enum<long>::type, long>::value);
-
-VX_STATIC_CHECK(traits::is_character_iterator<const char*>::value);
-VX_STATIC_CHECK(traits::is_char_iter<std::wstring::iterator>::value);
-VX_STATIC_CHECK(!traits::is_character_iterator<int*>::value);
-VX_STATIC_CHECK(!traits::is_character_iterator<int>::value);
-VX_STATIC_CHECK(traits::is_character_forward_iterator<std::list<char>::iterator>::value);
-VX_STATIC_CHECK(traits::is_char_forward_iter<char16_t*>::value);
-VX_STATIC_CHECK(traits::is_character_iterator<std::istreambuf_iterator<char>>::value);
-VX_STATIC_CHECK(!traits::is_character_forward_iterator<std::istreambuf_iterator<char>>::value);
-
-VX_STATIC_CHECK(traits::iterators_are_contiguous<int*, const char*>::value);
-VX_STATIC_CHECK(!traits::iterators_are_contiguous<int*, std::list<int>::iterator>::value);
-VX_STATIC_CHECK(traits::iterator_is_volatile<volatile int*>::value);
-VX_STATIC_CHECK(!traits::iterator_is_volatile<const int*>::value);
 
 //=============================================================================
 // Entry point

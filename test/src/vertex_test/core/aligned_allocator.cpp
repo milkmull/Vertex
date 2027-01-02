@@ -287,7 +287,7 @@ VX_TEST_CASE(aligned_allocator_allocate)
 VX_TEST_CASE(aligned_allocator_failure)
 {
     // Only counts above max_size() are tested: those return nullptr before
-    // reaching allocate_aligned. See the notes on larger counts.
+    // reaching allocate_aligned. Running out of memory is in allocation_failure.cpp.
 
     VX_SECTION("count above max_size returns nullptr");
     {

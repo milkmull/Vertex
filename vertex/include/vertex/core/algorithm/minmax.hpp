@@ -1,13 +1,13 @@
 #pragma once
 
-#include "vertex/core/algorithm/min_max.hpp"
+#include "vertex/base/min_max.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/base/traits/is_arithmetic.hpp"
+#include "vertex/base/traits/is_scalar.hpp"
+#include "vertex/base/types.hpp"
 #include "vertex/core/functional/functional.hpp"
 #include "vertex/core/iterator.hpp"
-#include "vertex/core/requires.hpp"
-#include "vertex/core/traits/is_arithmetic.hpp"
-#include "vertex/core/traits/is_scalar.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
-#include "vertex/core/types.hpp"
 
 namespace vx {
 

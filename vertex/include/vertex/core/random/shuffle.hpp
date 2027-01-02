@@ -1,12 +1,12 @@
 #pragma once
 
+#include "vertex/base/requires.hpp"
+#include "vertex/base/traits/is_integral.hpp"
+#include "vertex/base/traits/is_unsigned.hpp"
+#include "vertex/base/types.hpp"
 #include "vertex/core/iterator.hpp"
 #include "vertex/core/random/uniform_int_distribution.hpp"
-#include "vertex/core/requires.hpp"
-#include "vertex/core/traits/is_integral.hpp"
-#include "vertex/core/traits/is_unsigned.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
-#include "vertex/core/types.hpp"
 
 namespace vx {
 namespace random {

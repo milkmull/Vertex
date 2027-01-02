@@ -2,11 +2,11 @@
 
 #include <iterator>
 
-#include "vertex/core/traits/bool_constant.hpp"
-#include "vertex/core/traits/declval.hpp"
+#include "vertex/base/traits/bool_constant.hpp"
+#include "vertex/base/traits/declval.hpp"
+#include "vertex/base/traits/make_void.hpp"
+#include "vertex/base/traits/remove_cv_ref.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
-#include "vertex/core/traits/make_void.hpp"
-#include "vertex/core/traits/remove_cv_ref.hpp"
 
 namespace vx {
 namespace traits {

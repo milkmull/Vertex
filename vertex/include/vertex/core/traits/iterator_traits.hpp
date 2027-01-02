@@ -2,18 +2,18 @@
 
 #include <iterator>
 
-#include "vertex/core/requires.hpp"
-#include "vertex/core/traits/bool_constant.hpp"
-#include "vertex/core/traits/conditional.hpp"
-#include "vertex/core/traits/is_base_of.hpp"
-#include "vertex/core/traits/is_convertible.hpp"
-#include "vertex/core/traits/is_object.hpp"
-#include "vertex/core/traits/is_pointer.hpp"
-#include "vertex/core/traits/is_same.hpp"
-#include "vertex/core/traits/is_volatile.hpp"
-#include "vertex/core/traits/make_void.hpp"
-#include "vertex/core/traits/remove_cv.hpp"
-#include "vertex/core/traits/remove_reference.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/base/traits/bool_constant.hpp"
+#include "vertex/base/traits/conditional.hpp"
+#include "vertex/base/traits/is_base_of.hpp"
+#include "vertex/base/traits/is_convertible.hpp"
+#include "vertex/base/traits/is_object.hpp"
+#include "vertex/base/traits/is_pointer.hpp"
+#include "vertex/base/traits/is_same.hpp"
+#include "vertex/base/traits/is_volatile.hpp"
+#include "vertex/base/traits/make_void.hpp"
+#include "vertex/base/traits/remove_cv.hpp"
+#include "vertex/base/traits/remove_reference.hpp"
 
 namespace vx {
 namespace traits {

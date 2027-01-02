@@ -1,14 +1,14 @@
 #pragma once
 
-#include "vertex/core/limits.hpp"
+#include "vertex/base/limits.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/base/traits/is_floating_point.hpp"
+#include "vertex/base/traits/is_integral.hpp"
 #include "vertex/core/random/bernoulli_distribution.hpp"
 #include "vertex/core/random/pcg.hpp"
 #include "vertex/core/random/seed_source.hpp"
 #include "vertex/core/random/uniform_int_distribution.hpp"
 #include "vertex/core/random/uniform_real_distribution.hpp"
-#include "vertex/core/requires.hpp"
-#include "vertex/core/traits/is_floating_point.hpp"
-#include "vertex/core/traits/is_integral.hpp"
 
 namespace vx {
 namespace random {

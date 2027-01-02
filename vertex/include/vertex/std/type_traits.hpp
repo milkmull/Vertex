@@ -1,3 +1,3 @@
 #pragma once
 
-#include "vertex/core/type_traits.hpp"
+#include "vertex/base/type_traits.hpp"

@@ -2,16 +2,16 @@
 
 #include <iterator>
 
+#include "vertex/base/memory/addressof.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/base/traits/bool_constant.hpp"
+#include "vertex/base/traits/is_convertible.hpp"
+#include "vertex/base/traits/is_same.hpp"
+#include "vertex/base/traits/remove_cv.hpp"
+#include "vertex/base/traits/strip.hpp"
 #include "vertex/config/language.hpp"
-#include "vertex/core/memory/addressof.hpp"
 #include "vertex/core/memory/to_address.hpp"
-#include "vertex/core/requires.hpp"
-#include "vertex/core/traits/bool_constant.hpp"
-#include "vertex/core/traits/is_convertible.hpp"
-#include "vertex/core/traits/is_same.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
-#include "vertex/core/traits/remove_cv.hpp"
-#include "vertex/core/traits/strip.hpp"
 
 namespace vx {
 namespace detail {

@@ -1,7 +1,7 @@
 #pragma once
 
-#include "vertex/core/type_traits.hpp"
-#include "vertex/core/types.hpp"
+#include "vertex/base/type_traits.hpp"
+#include "vertex/base/types.hpp"
 #include "vertex/cpu/atomic/_config/capabilities.hpp"
 
 namespace vx {

@@ -3,8 +3,8 @@
 
 #include "vertex/core/string/static_string.hpp"
 #include "vertex/core/string/string.hpp"
+#include "vertex_test/base/string/test_common.hpp"
 #include "vertex_test/core/string/range_cases.hpp"
-#include "vertex_test/core/string/test_common.hpp"
 
 namespace vx {
 namespace test {

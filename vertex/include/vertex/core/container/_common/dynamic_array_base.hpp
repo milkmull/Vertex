@@ -1,15 +1,15 @@
 #pragma once
 
+#include "vertex/base/error/assert.hpp"
+#include "vertex/base/memory.hpp"
+#include "vertex/base/memory/addressof.hpp"
+#include "vertex/base/traits/decay.hpp"
+#include "vertex/base/traits/is_pointer.hpp"
+#include "vertex/base/traits/is_same.hpp"
+#include "vertex/base/traits/value_type.hpp"
+#include "vertex/base/types.hpp"
+#include "vertex/base/utility.hpp"
 #include "vertex/core/container/_common/pointer_iterator.hpp"
-#include "vertex/core/error/assert.hpp"
-#include "vertex/core/memory.hpp"
-#include "vertex/core/memory/addressof.hpp"
-#include "vertex/core/traits/decay.hpp"
-#include "vertex/core/traits/is_pointer.hpp"
-#include "vertex/core/traits/is_same.hpp"
-#include "vertex/core/traits/value_type.hpp"
-#include "vertex/core/types.hpp"
-#include "vertex/core/utility.hpp"
 
 namespace vx {
 namespace detail {

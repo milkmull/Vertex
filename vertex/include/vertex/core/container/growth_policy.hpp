@@ -1,6 +1,6 @@
  #pragma once
 
-#include "vertex/core/types.hpp"
+#include "vertex/base/types.hpp"
 
 namespace vx {
 

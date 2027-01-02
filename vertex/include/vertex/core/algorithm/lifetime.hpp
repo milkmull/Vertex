@@ -1,14 +1,14 @@
 #pragma once
 
 #include "vertex/core/iterator.hpp"
-#include "vertex/core/memory/object_lifetime.hpp"
-#include "vertex/core/requires.hpp"
+#include "vertex/base/memory/object_lifetime.hpp"
+#include "vertex/base/requires.hpp"
 #include "vertex/core/memory/to_address.hpp"
-#include "vertex/core/traits/is_trivially_default_constructible.hpp"
-#include "vertex/core/traits/is_trivially_destructible.hpp"
+#include "vertex/base/traits/is_trivially_default_constructible.hpp"
+#include "vertex/base/traits/is_trivially_destructible.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
-#include "vertex/core/traits/value_type.hpp"
-#include "vertex/core/types.hpp"
+#include "vertex/base/traits/value_type.hpp"
+#include "vertex/base/types.hpp"
 
 namespace vx {
 namespace range {

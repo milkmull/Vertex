@@ -1,12 +1,12 @@
 #pragma once
 
+#include "vertex/base/error/assert.hpp"
+#include "vertex/base/limits.hpp"
+#include "vertex/base/traits/is_integral.hpp"
+#include "vertex/base/types.hpp"
 #include "vertex/core/algorithm/binary_search.hpp"
-#include "vertex/core/error/assert.hpp"
 #include "vertex/core/initializer_list.hpp"
-#include "vertex/core/limits.hpp"
 #include "vertex/core/random/generate_canonical.hpp"
-#include "vertex/core/traits/is_integral.hpp"
-#include "vertex/core/types.hpp"
 #include "vertex/cpu/optimizer.hpp"
 
 namespace vx {

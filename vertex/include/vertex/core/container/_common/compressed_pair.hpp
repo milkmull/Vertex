@@ -1,10 +1,10 @@
 #pragma once
 
-#include "vertex/core/traits/is_empty.hpp"
-#include "vertex/core/traits/is_final.hpp"
-#include "vertex/core/traits/is_nothrow_constructible.hpp"
-#include "vertex/core/traits/is_nothrow_default_constructible.hpp"
-#include "vertex/core/utility.hpp"
+#include "vertex/base/traits/is_empty.hpp"
+#include "vertex/base/traits/is_final.hpp"
+#include "vertex/base/traits/is_nothrow_constructible.hpp"
+#include "vertex/base/traits/is_nothrow_default_constructible.hpp"
+#include "vertex/base/utility.hpp"
 
 namespace vx {
 namespace detail {

@@ -1,8 +1,8 @@
 #pragma once
 
-#include "vertex/core/traits/conditional.hpp"
-#include "vertex/core/traits/is_scalar.hpp"
-#include "vertex/core/traits/is_volatile.hpp"
+#include "vertex/base/traits/conditional.hpp"
+#include "vertex/base/traits/is_scalar.hpp"
+#include "vertex/base/traits/is_volatile.hpp"
 
 namespace vx {
 namespace range {

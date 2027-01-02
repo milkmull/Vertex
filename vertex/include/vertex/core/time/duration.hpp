@@ -1,13 +1,13 @@
 #pragma once
 
-#include "vertex/core/error/expected.hpp"
+#include "vertex/base/error/expected.hpp"
+#include "vertex/base/limits.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/base/traits/is_arithmetic.hpp"
+#include "vertex/base/traits/is_floating_point.hpp"
+#include "vertex/base/traits/is_integral.hpp"
+#include "vertex/base/types.hpp"
 #include "vertex/core/functional/hash.hpp"
-#include "vertex/core/limits.hpp"
-#include "vertex/core/requires.hpp"
-#include "vertex/core/traits/is_arithmetic.hpp"
-#include "vertex/core/traits/is_floating_point.hpp"
-#include "vertex/core/traits/is_integral.hpp"
-#include "vertex/core/types.hpp"
 
 namespace vx {
 namespace time {

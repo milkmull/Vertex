@@ -2,9 +2,12 @@
 # vertex
 #--------------------------------------------------------------------
 
+# In dependency order: each one only depends on those above it, except that
+# core/memory.hpp includes os/heap.hpp.
 add_subdirectory(config)
-add_subdirectory(core)
+add_subdirectory(base)
 add_subdirectory(cpu)
+add_subdirectory(core)
 #add_subdirectory(os)
 #add_subdirectory(std)
 #add_subdirectory(system)

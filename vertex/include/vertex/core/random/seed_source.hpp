@@ -1,8 +1,8 @@
 #pragma once
 
+#include "vertex/base/types.hpp"
 #include "vertex/config/architecture.hpp"
 #include "vertex/config/compiler.hpp"
-#include "vertex/core/types.hpp"
 
 #if defined(VX_COMPILER_MSVC)
     #include <intrin.h>

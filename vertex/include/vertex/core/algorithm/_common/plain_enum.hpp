@@ -1,9 +1,9 @@
 #pragma once
 
-#include "vertex/core/traits/bool_constant.hpp"
-#include "vertex/core/traits/declval.hpp"
-#include "vertex/core/traits/is_enum.hpp"
-#include "vertex/core/traits/make_void.hpp"
+#include "vertex/base/traits/bool_constant.hpp"
+#include "vertex/base/traits/declval.hpp"
+#include "vertex/base/traits/is_enum.hpp"
+#include "vertex/base/traits/make_void.hpp"
 
 namespace vx {
 namespace traits {

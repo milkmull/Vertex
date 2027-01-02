@@ -1,16 +1,16 @@
 #pragma once
 
-#include "vertex/core/error/assert.hpp"
-#include "vertex/core/limits.hpp"
-#include "vertex/core/bit.hpp"
-#include "vertex/core/math/sqrt.hpp"
+#include "vertex/base/error/assert.hpp"
+#include "vertex/base/limits.hpp"
+#include "vertex/base/bit.hpp"
+#include "vertex/base/math/sqrt.hpp"
 #include "vertex/core/random/generate_canonical.hpp"
-#include "vertex/core/traits/conditional.hpp"
-#include "vertex/core/traits/is_same.hpp"
-#include "vertex/core/traits/is_floating_point.hpp"
-#include "vertex/core/traits/is_integral.hpp"
-#include "vertex/core/traits/is_unsigned.hpp"
-#include "vertex/core/types.hpp"
+#include "vertex/base/traits/conditional.hpp"
+#include "vertex/base/traits/is_same.hpp"
+#include "vertex/base/traits/is_floating_point.hpp"
+#include "vertex/base/traits/is_integral.hpp"
+#include "vertex/base/traits/is_unsigned.hpp"
+#include "vertex/base/types.hpp"
 #include "vertex/cpu/optimizer.hpp"
 
 namespace vx {

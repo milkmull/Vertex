@@ -1,19 +1,19 @@
 #pragma once
 
+#include "vertex/base/bit.hpp"
+#include "vertex/base/error/assert.hpp"
+#include "vertex/base/error/error_code.hpp"
+#include "vertex/base/error/expected.hpp"
+#include "vertex/base/error/return_macros.hpp"
+#include "vertex/base/limits.hpp"
+#include "vertex/base/memory.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/base/traits/conditional.hpp"
+#include "vertex/base/traits/is_constant_evaluated.hpp"
+#include "vertex/base/traits/is_same.hpp"
+#include "vertex/base/traits/is_unsigned.hpp"
 #include "vertex/config/warnings.hpp"
-#include "vertex/core/bit.hpp"
-#include "vertex/core/error/assert.hpp"
-#include "vertex/core/error/error_code.hpp"
-#include "vertex/core/error/expected.hpp"
-#include "vertex/core/error/return_macros.hpp"
 #include "vertex/core/functional/hash.hpp"
-#include "vertex/core/limits.hpp"
-#include "vertex/core/memory.hpp"
-#include "vertex/core/requires.hpp"
-#include "vertex/core/traits/conditional.hpp"
-#include "vertex/core/traits/is_constant_evaluated.hpp"
-#include "vertex/core/traits/is_same.hpp"
-#include "vertex/core/traits/is_unsigned.hpp"
 
 namespace vx {
 

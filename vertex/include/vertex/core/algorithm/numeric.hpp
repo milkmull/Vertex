@@ -1,10 +1,10 @@
 #pragma once
 
+#include "vertex/base/requires.hpp"
+#include "vertex/base/traits/value_type.hpp"
+#include "vertex/base/utility.hpp"
 #include "vertex/core/iterator.hpp"
-#include "vertex/core/requires.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
-#include "vertex/core/traits/value_type.hpp"
-#include "vertex/core/utility.hpp"
 
 namespace vx {
 namespace range {

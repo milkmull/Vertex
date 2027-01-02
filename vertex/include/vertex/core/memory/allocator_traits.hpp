@@ -1,11 +1,11 @@
 #pragma once
 
+#include "vertex/base/memory/object_lifetime.hpp"
+#include "vertex/base/type_traits.hpp"
+#include "vertex/base/types.hpp"
+#include "vertex/base/utility.hpp"
 #include "vertex/config/attributes.hpp"
 #include "vertex/core/memory.hpp"
-#include "vertex/core/memory/object_lifetime.hpp"
-#include "vertex/core/type_traits.hpp"
-#include "vertex/core/types.hpp"
-#include "vertex/core/utility.hpp"
 
 namespace vx {
 namespace mem {

@@ -1,6 +1,6 @@
 #include "vertex/os/io.hpp"
 #include "vertex/core/error_code.hpp"
-#include "vertex/core/types.hpp"
+#include "vertex/base/types.hpp"
 #include "vertex/os/error_info.hpp"
 #include "vertex/os/stream.hpp"
 #include "vertex_impl/os/failure.hpp"

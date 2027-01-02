@@ -1,8 +1,8 @@
 #pragma once
 
-#include "vertex/core/memory.hpp"
-#include "vertex/core/string/cstring.hpp"
-#include "vertex/core/traits/is_constant_evaluated.hpp"
+#include "vertex/base/memory.hpp"
+#include "vertex/base/string/cstring.hpp"
+#include "vertex/base/traits/is_constant_evaluated.hpp"
 
 // Ranged copy, move and fill used by the string types. Unlike the functions in
 // cstring.hpp these accept a count of zero with null pointers, treat nulls as

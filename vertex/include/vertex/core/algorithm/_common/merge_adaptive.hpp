@@ -6,8 +6,8 @@
 #include "vertex/core/algorithm/lifetime.hpp"
 #include "vertex/core/algorithm/reorder.hpp"
 #include "vertex/core/iterator.hpp"
-#include "vertex/core/types.hpp"
-#include "vertex/core/utility.hpp"
+#include "vertex/base/types.hpp"
+#include "vertex/base/utility.hpp"
 
 namespace vx {
 namespace range {

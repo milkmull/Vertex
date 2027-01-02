@@ -1,9 +1,9 @@
 #pragma once
 
+#include "vertex/base/types.hpp"
+#include "vertex/base/utility.hpp"
 #include "vertex/config/export.hpp"
 #include "vertex/config/os.hpp"
-#include "vertex/core/types.hpp"
-#include "vertex/core/utility.hpp"
 
 namespace vx {
 namespace os {

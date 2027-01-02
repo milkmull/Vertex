@@ -10,8 +10,8 @@
 
 #pragma once
 
+#include "vertex/base/types.hpp"
 #include "vertex/config/attributes.hpp"
-#include "vertex/core/types.hpp"
 #include "vertex/cpu/atomic/_backends/gcc_aarch64/common.hpp"
 #include "vertex/cpu/atomic/_common/core_arch_ops_fwd.hpp"
 #include "vertex/cpu/atomic/_config/capabilities.hpp"

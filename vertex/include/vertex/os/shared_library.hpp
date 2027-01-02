@@ -1,9 +1,9 @@
 #pragma once
 
+#include "vertex/base/utility.hpp"
 #include "vertex/config/export.hpp"
 #include "vertex/config/os.hpp"
 #include "vertex/core/assert.hpp"
-#include "vertex/core/utility.hpp"
 #include "vertex/os/error_info.hpp"
 #include "vertex/os/native_string.hpp"
 

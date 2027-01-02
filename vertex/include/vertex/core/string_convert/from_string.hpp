@@ -3,19 +3,19 @@
 #include <cfloat> // FLT_EVAL_METHOD
 
 #include "vertex/config/attributes.hpp"
-#include "vertex/core/float/float_traits.hpp"
-#include "vertex/core/hex.hpp"
-#include "vertex/core/requires.hpp"
-#include "vertex/core/string/cstring.hpp"
-#include "vertex/core/string/character.hpp"
+#include "vertex/base/float/float_traits.hpp"
+#include "vertex/base/hex.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/base/string/cstring.hpp"
+#include "vertex/base/string/character.hpp"
 #include "vertex/core/string_convert/_common/convert_helpers.hpp"
-#include "vertex/core/traits/is_character.hpp"
-#include "vertex/core/traits/is_const.hpp"
-#include "vertex/core/traits/is_floating_point.hpp"
-#include "vertex/core/traits/is_integral.hpp"
-#include "vertex/core/traits/is_signed.hpp"
+#include "vertex/base/traits/is_character.hpp"
+#include "vertex/base/traits/is_const.hpp"
+#include "vertex/base/traits/is_floating_point.hpp"
+#include "vertex/base/traits/is_integral.hpp"
+#include "vertex/base/traits/is_signed.hpp"
 #include "vertex/core/traits/string_traits.hpp"
-#include "vertex/core/types.hpp"
+#include "vertex/base/types.hpp"
 
 namespace vx {
 namespace strconv {

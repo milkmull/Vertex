@@ -20,7 +20,7 @@
 
 #include "vertex/config/feature_detection.hpp"
 #include "vertex/core/string/string_view.hpp"
-#include "vertex_test/core/string/test_common.hpp"
+#include "vertex_test/base/string/test_common.hpp"
 #include "vertex_test/test.hpp"
 
 // The line of the caller, when used as a default argument.

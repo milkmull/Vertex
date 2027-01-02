@@ -4,17 +4,17 @@
 
 #include <new>
 
+#include "vertex/base/bit.hpp"
+#include "vertex/base/memory.hpp"
+#include "vertex/base/memory/addressof.hpp"
+#include "vertex/base/memory/object_lifetime.hpp"
+#include "vertex/base/traits/is_trivially_copyable.hpp"
+#include "vertex/base/traits/make_void.hpp"
+#include "vertex/base/types.hpp"
+#include "vertex/base/utility.hpp"
 #include "vertex/config/attributes.hpp"
-#include "vertex/core/bit.hpp"
 #include "vertex/core/functional/functional.hpp"
 #include "vertex/core/functional/hash.hpp"
-#include "vertex/core/memory.hpp"
-#include "vertex/core/memory/addressof.hpp"
-#include "vertex/core/memory/object_lifetime.hpp"
-#include "vertex/core/traits/is_trivially_copyable.hpp"
-#include "vertex/core/traits/make_void.hpp"
-#include "vertex/core/types.hpp"
-#include "vertex/core/utility.hpp"
 
 namespace vx {
 

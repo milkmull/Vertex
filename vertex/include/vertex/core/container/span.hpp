@@ -1,21 +1,21 @@
 #pragma once
 
+#include "vertex/base/error/assert.hpp"
+#include "vertex/base/error/expected.hpp"
+#include "vertex/base/error/return_macros.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/base/traits/bool_constant.hpp"
+#include "vertex/base/traits/declval.hpp"
+#include "vertex/base/traits/enable_if.hpp"
+#include "vertex/base/traits/is_convertible.hpp"
+#include "vertex/base/traits/is_same.hpp"
+#include "vertex/base/traits/remove_cv.hpp"
+#include "vertex/base/traits/remove_reference.hpp"
 #include "vertex/core/container/_common/pointer_iterator.hpp"
 #include "vertex/core/container/array.hpp"
-#include "vertex/core/error/assert.hpp"
-#include "vertex/core/error/expected.hpp"
-#include "vertex/core/error/return_macros.hpp"
 #include "vertex/core/initializer_list.hpp"
 #include "vertex/core/memory/to_address.hpp"
-#include "vertex/core/requires.hpp"
-#include "vertex/core/traits/bool_constant.hpp"
-#include "vertex/core/traits/declval.hpp"
-#include "vertex/core/traits/enable_if.hpp"
-#include "vertex/core/traits/is_convertible.hpp"
-#include "vertex/core/traits/is_same.hpp"
 #include "vertex/core/traits/iterator_traits.hpp"
-#include "vertex/core/traits/remove_cv.hpp"
-#include "vertex/core/traits/remove_reference.hpp"
 
 namespace vx {
 

@@ -2,7 +2,7 @@
 
 #include "vertex/core/traits/iterator_traits.hpp"
 #include "vertex/core/algorithm/_common/heap_pop_to.hpp"
-#include "vertex/core/types.hpp"
+#include "vertex/base/types.hpp"
 
 namespace vx {
 namespace range {

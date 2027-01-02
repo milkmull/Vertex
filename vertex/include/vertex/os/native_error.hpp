@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vertex/core/traits/integer_by_size.hpp"
+#include "vertex/base/traits/integer_by_size.hpp"
 
 namespace vx {
 namespace os {

@@ -1,20 +1,20 @@
 #pragma once
 
+#include "vertex/base/error/assert.hpp"
+#include "vertex/base/error/error_code.hpp"
+#include "vertex/base/error/expected.hpp"
+#include "vertex/base/error/return_macros.hpp"
+#include "vertex/base/memory.hpp"
+#include "vertex/base/string/_common/str_common.hpp"
+#include "vertex/base/string/cstring.hpp"
+#include "vertex/base/traits/is_character.hpp"
+#include "vertex/base/traits/type_identity.hpp"
+#include "vertex/base/types.hpp"
 #include "vertex/config/cxx_features.hpp"
 #include "vertex/core/container/_common/pointer_iterator.hpp"
-#include "vertex/core/error/assert.hpp"
-#include "vertex/core/error/error_code.hpp"
-#include "vertex/core/error/expected.hpp"
-#include "vertex/core/error/return_macros.hpp"
-#include "vertex/core/memory.hpp"
-#include "vertex/core/string/_common/str_common.hpp"
 #include "vertex/core/string/_common/str_operators.hpp"
-#include "vertex/core/string/cstring.hpp"
 #include "vertex/core/string/search.hpp"
 #include "vertex/core/string/string_view.hpp"
-#include "vertex/core/traits/is_character.hpp"
-#include "vertex/core/traits/type_identity.hpp"
-#include "vertex/core/types.hpp"
 
 namespace vx {
 namespace str {
