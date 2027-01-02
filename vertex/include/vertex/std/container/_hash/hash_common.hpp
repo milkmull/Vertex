@@ -8,6 +8,7 @@
 #include "vertex/base/memory.hpp"
 #include "vertex/base/memory/addressof.hpp"
 #include "vertex/base/memory/object_lifetime.hpp"
+#include "vertex/base/traits/bool_constant.hpp"
 #include "vertex/base/traits/is_trivially_copyable.hpp"
 #include "vertex/base/traits/make_void.hpp"
 #include "vertex/base/types.hpp"
@@ -59,6 +60,46 @@ template <typename K, typename Hash>
 struct select_eq<K, Hash, traits::void_t<typename Hash::default_eq>>
 {
     using type = typename Hash::default_eq;
+};
+
+//=========================================================================
+// lookup key
+//=========================================================================
+
+template <typename T, typename = void>
+struct is_transparent : traits::false_type
+{};
+
+template <typename T>
+struct is_transparent<T, traits::void_t<typename T::is_transparent>> : traits::true_type
+{};
+
+// The key type of a lookup: K, or any type if the hasher and eq are transparent. A
+// transparent hasher can have a lookup_type, which all of them are converted to, so that
+// there is only one version of the code. Not std::conditional, because Q has to stay deducible.
+template <typename Hash, typename = void>
+struct transparent_key
+{
+    template <typename Q, typename K>
+    using type = Q;
+};
+
+template <typename Hash>
+struct transparent_key<Hash, traits::void_t<typename Hash::lookup_type>>
+{
+    template <typename Q, typename K>
+    using type = typename Hash::lookup_type;
+};
+
+template <bool Transparent, typename Hash>
+struct lookup_key : transparent_key<Hash>
+{};
+
+template <typename Hash>
+struct lookup_key<false, Hash>
+{
+    template <typename Q, typename K>
+    using type = K;
 };
 
 //=========================================================================

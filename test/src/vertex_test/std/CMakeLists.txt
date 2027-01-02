@@ -54,6 +54,7 @@ vx_add_test(test_std_atomic "std/atomic" atomic/atomic.cpp)
 # Containers
 #vx_add_test(test_std_vector "std" vector.cpp)
 #vx_add_test(test_std_static_vector "std" static_vector.cpp)
+vx_add_test(test_std_static_map "std" static_map.cpp)
 ##vx_add_test(test_std_array "std" array.cpp)
 #vx_add_test(test_std_bitset "std" bitset.cpp)
 #vx_add_test(test_std_list "std" list.cpp)
