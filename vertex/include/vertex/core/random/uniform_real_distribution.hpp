@@ -5,6 +5,7 @@
 #include "vertex/core/random/generate_canonical.hpp"
 #include "vertex/core/traits/is_floating_point.hpp"
 #include "vertex/core/types.hpp"
+#include "vertex/cpu/optimizer.hpp"
 
 namespace vx {
 namespace random {
@@ -153,8 +154,8 @@ typename uniform_real_distribution<T>::result_type uniform_real_distribution<T>:
 
         // Map [0, 1) to [a, b)
         ret = overflows
-            ? (detail::rounded(a * (static_cast<T>(1) - x)) + detail::rounded(b * x))
-            : (a + detail::rounded(x * range));
+            ? (cpu::fp_barrier(a * (static_cast<T>(1) - x)) + cpu::fp_barrier(b * x))
+            : (a + cpu::fp_barrier(x * range));
 
         // rounding can land on b, so draw again
     } while (ret >= b && a < b);

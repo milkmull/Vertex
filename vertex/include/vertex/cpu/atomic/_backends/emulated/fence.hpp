@@ -1,10 +1,10 @@
 #pragma once
 
 #include "vertex/config/attributes.hpp"
-#include "vertex/config/export.hpp"
 #include "vertex/cpu/atomic/_backends/emulated/lock_pool.hpp"
 #include "vertex/cpu/atomic/_config/capabilities.hpp"
 #include "vertex/cpu/atomic/memory_order.hpp"
+#include "vertex/cpu/barrier.hpp"
 
 namespace vx {
 namespace cpu {
@@ -13,31 +13,12 @@ namespace detail {
 
 struct fence_ops_emulated
 {
-private:
-
-#if VX_DETAIL_CPU_ATOMIC_HAVE_NATIVE_COMPILER_BARRIER
-
-    static void signal_fence_impl() noexcept
-    {
-        VX_DETAIL_CPU_ATOMIC_COMPILER_BARRIER();
-    }
-
-#else
-
-    // Opaque call the compiler must treat as a barrier. Note: LTO / whole-program
-    // optimization may inline the empty body and remove the barrier.
-    VX_API static void signal_fence_impl() noexcept;
-
-#endif // VX_DETAIL_CPU_ATOMIC_HAVE_NATIVE_COMPILER_BARRIER
-
-public:
-
     // Stops compiler reordering only; emits no CPU fence.
     static VX_FORCE_INLINE void signal_fence(memory_order order) noexcept
     {
         if (order != memory_order::relaxed)
         {
-            signal_fence_impl();
+            cpu::compiler_barrier();
         }
     }
 

@@ -30,11 +30,6 @@ function(vx_add_header_check STANDARD)
         )
         list(FILTER HEADERS EXCLUDE REGEX "/_")
 
-        # TODO: remove once the gcc_atomic backend is finished
-        if(NOT MSVC)
-            list(FILTER HEADERS EXCLUDE REGEX "cpu/atomic/(fence|operations)\\.hpp$")
-        endif()
-
         foreach(HEADER IN LISTS HEADERS)
 
             string(REGEX REPLACE "[/.]" "_" NAME "${HEADER}")

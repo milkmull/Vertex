@@ -6,48 +6,12 @@
 #include "vertex/core/traits/is_integral.hpp"
 #include "vertex/core/traits/is_unsigned.hpp"
 #include "vertex/core/types.hpp"
+#include "vertex/cpu/optimizer.hpp"
 
 namespace vx {
 namespace random {
 
 namespace detail {
-
-// The same seed must give the same values everywhere, so the compiler must not fuse a
-// multiply and an add into one instruction, which rounds differently. Passing a product
-// through this forces it to be rounded first. It emits no instructions. Only GCC and
-// Clang on targets with fused multiply-add need it: MSVC does not fuse under the
-// default /fp:precise (VS 2022 and newer).
-#if (defined(__GNUC__) || defined(__clang__)) && (defined(__FMA__) || defined(__aarch64__) || defined(__FP_FAST_FMA))
-
-template <typename T>
-inline T rounded(T x) noexcept
-{
-#if defined(__SSE2__)
-    __asm__("" : "+x"(x));
-#elif defined(__aarch64__)
-    __asm__("" : "+w"(x));
-#else
-    __asm__("" : "+m"(x));
-#endif
-    return x;
-}
-
-// the register constraints above do not take long double
-inline long double rounded(long double x) noexcept
-{
-    __asm__("" : "+m"(x));
-    return x;
-}
-
-#else
-
-template <typename T>
-inline T rounded(T x) noexcept
-{
-    return x;
-}
-
-#endif
 
 // floor(log2(x)), for x >= 1
 inline constexpr size_t generate_canonical_log2(uint64_t x) noexcept

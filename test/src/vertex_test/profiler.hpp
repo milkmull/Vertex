@@ -1,6 +1,6 @@
 #pragma once
 
-// Header only micro benchmark profiler for tests. Standard library only.
+// Header only micro benchmark profiler for tests.
 //
 // Writes a csv with the columns: name,start_time,elapsed_time (nanoseconds).
 // Each row is one sample. A sample times a whole batch of calls, and
@@ -46,25 +46,12 @@
 #include <utility>
 #include <vector>
 
-#if defined(_MSC_VER)
-    #include <intrin.h>
-#endif
+#include "vertex/cpu/optimizer.hpp"
 
 namespace vx {
 namespace test {
 
-// forces the compiler to treat value as used
-template <typename T>
-inline void do_not_optimize(const T& value)
-{
-#if defined(_MSC_VER)
-    static const void* volatile sink;
-    sink = &value;
-    _ReadWriteBarrier();
-#else
-    asm volatile("" : : "r"(&value) : "memory");
-#endif
-}
+using cpu::do_not_optimize;
 
 class profiler
 {

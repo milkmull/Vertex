@@ -1,6 +1,8 @@
 #include "vertex_test/test.hpp"
 
+#include "vertex/cpu/atomic/_common/extending_cas_based_arithmetic.hpp"
 #include "vertex/cpu/atomic/operations.hpp"
+#include "vertex/cpu/pause.hpp"
 #include "vertex/std/atomic/atomic.hpp"
 #include "vertex/std/atomic/fence.hpp"
 
@@ -8,6 +10,7 @@
 #include <cstdint>
 #include <cstring>
 #include <limits>
+#include <string>
 #include <thread>
 #include <type_traits>
 #include <utility>
@@ -56,7 +59,8 @@ bool expect_eq(T got, T expected, const char* what, T a, T b)
         return true;
     }
 
-    VX_MESSAGE("  mismatch in ", what, ": a=", +a, " b=", +b, " got=", +got, " expected=", +expected);
+    VX_MESSAGE("  mismatch in %s: a=%s b=%s got=%s expected=%s", what, std::to_string(a).c_str(),
+        std::to_string(b).c_str(), std::to_string(got).c_str(), std::to_string(expected).c_str());
     return false;
 }
 
@@ -1289,6 +1293,63 @@ VX_TEST_CASE(atomic_static_properties)
     }
 }
 
+
+//=============================================================================
+// narrow arithmetic on wider storage (used where there is no native small RMW)
+//=============================================================================
+
+template <typename T>
+void check_extending_arithmetic()
+{
+    constexpr bool is_signed = std::is_signed<T>::value;
+    using base = cpu::atomic::detail::core_ops<4, is_signed>;
+    using ops = cpu::atomic::detail::extending_cas_based_arithmetic<base, sizeof(T), is_signed>;
+    using storage = typename ops::storage_type;
+    using vals = edge_values<T>;
+
+    // the storage must always hold the value extended to the full width
+    const auto extend = [](T v)
+    { return static_cast<storage>(v); };
+
+    bool ok = true;
+
+    for (std::size_t i = 0; i < vals::count; ++i)
+    {
+        for (std::size_t j = 0; j < vals::count; ++j)
+        {
+            const T a = vals::list[i];
+            const T b = vals::list[j];
+
+            storage s = extend(a);
+            ok = (ops::fetch_add(s, extend(b), cpu_mo::seq_cst) == extend(a)) && ok;
+            ok = (s == extend(ref_add(a, b))) && ok;
+
+            s = extend(a);
+            ok = (ops::fetch_sub(s, extend(b), cpu_mo::seq_cst) == extend(a)) && ok;
+            ok = (s == extend(ref_sub(a, b))) && ok;
+        }
+    }
+
+    VX_CHECK(ok);
+}
+
+VX_TEST_CASE(atomic_extending_arithmetic)
+{
+    using cpu::atomic::detail::sign_extend;
+    using cpu::atomic::detail::zero_extend;
+
+    static_assert(zero_extend<std::uint32_t>(std::uint8_t{ 0xFF }) == 0xFFu, "must not sign extend");
+    static_assert(zero_extend<std::int32_t>(std::int8_t{ -1 }) == 0xFF, "must not sign extend");
+    static_assert(zero_extend<std::uint8_t>(std::uint32_t{ 0x1FF }) == 0xFFu, "must truncate");
+    static_assert(sign_extend<std::int32_t>(std::uint8_t{ 0xFF }) == -1, "must sign extend");
+
+    check_extending_arithmetic<std::uint8_t>();
+    check_extending_arithmetic<std::int8_t>();
+    check_extending_arithmetic<std::uint16_t>();
+    check_extending_arithmetic<std::int16_t>();
+
+    cpu::pause(); // compiles and runs
+}
 //=============================================================================
 // atomic<T>: construction, load / store / exchange, orders
 //=============================================================================

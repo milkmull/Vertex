@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vertex/config/assert.hpp"
+#include "vertex/core/error/assert.hpp"
 #include "vertex/config/attributes.hpp"
 #include "vertex/core/type_traits.hpp"
 #include "vertex/core/types.hpp"
@@ -371,7 +371,7 @@ class atomic_ref : public detail::base_select<atomic_ref<T>, T, true>::type
     using impl = detail::impl_for<T>;
     using storage_type = typename impl::storage_type;
 
-    static_assert(impl::storage_size == sizeof(T),
+    static_assert(sizeof(storage_type) == sizeof(T),
         "atomic_ref<T> requires sizeof(T) to match a native atomic size; use atomic<T> for padded types");
 
     friend struct detail::storage_access;

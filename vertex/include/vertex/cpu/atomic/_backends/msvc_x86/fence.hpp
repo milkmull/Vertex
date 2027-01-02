@@ -15,6 +15,7 @@
 #include "vertex/cpu/atomic/_config/capabilities.hpp"
 #include "vertex/cpu/atomic/_config/interlocked.hpp"
 #include "vertex/cpu/atomic/memory_order.hpp"
+#include "vertex/cpu/barrier.hpp"
 
 namespace vx {
 namespace cpu {
@@ -29,7 +30,7 @@ public:
     {
         if (order != memory_order::relaxed)
         {
-            VX_DETAIL_CPU_ATOMIC_COMPILER_BARRIER();
+            cpu::compiler_barrier();
         }
     }
 
@@ -40,12 +41,12 @@ public:
             // See the comment in fence_ops_gcc_x86.hpp as to why we're not using mfence here.
             // We're not using __faststorefence() here because it generates an atomic operation
             // on [rsp]/[esp] location, which may alias valid data and cause false data dependency.
-            uint32_t dummy;
+            uint32_t dummy = 0;
             VX_DETAIL_CPU_ATOMIC_INTERLOCKED_INCREMENT32(&dummy);
         }
-        else if (order == memory_order::relaxed)
+        else if (order != memory_order::relaxed)
         {
-            VX_DETAIL_CPU_ATOMIC_COMPILER_BARRIER();
+            cpu::compiler_barrier();
         }
     }
 };

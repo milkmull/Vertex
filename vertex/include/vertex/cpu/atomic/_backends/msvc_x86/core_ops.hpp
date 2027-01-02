@@ -21,6 +21,7 @@
 #include "vertex/cpu/atomic/_config/interlocked.hpp"
 #include "vertex/cpu/atomic/memory_order.hpp"
 #include "vertex/cpu/atomic/storage_traits.hpp"
+#include "vertex/cpu/barrier.hpp"
 
 namespace vx {
 namespace cpu {
@@ -34,17 +35,17 @@ struct core_arch_ops_msvc_x86_base
 
     static VX_FORCE_INLINE void fence_before(memory_order order) noexcept
     {
-        VX_DETAIL_CPU_ATOMIC_COMPILER_BARRIER();
+        cpu::compiler_barrier();
     }
 
     static VX_FORCE_INLINE void fence_after(memory_order order) noexcept
     {
-        VX_DETAIL_CPU_ATOMIC_COMPILER_BARRIER();
+        cpu::compiler_barrier();
     }
 
     static VX_FORCE_INLINE void fence_after_load(memory_order order) noexcept
     {
-        VX_DETAIL_CPU_ATOMIC_COMPILER_BARRIER();
+        cpu::compiler_barrier();
 
         // On x86 and x86_64 there is no need for a hardware barrier,
         // even if seq_cst memory order is requested, because all
@@ -581,12 +582,12 @@ struct msvc_dcas_x86
 
     static VX_FORCE_INLINE bool is_8_byte_aligned(const volatile storage_type* p) noexcept
     {
-        return (static_cast<uintptr_t>(p) & 7u) == 0u;
+        return (reinterpret_cast<uintptr_t>(p) & 7u) == 0u;
     }
 
     static VX_FORCE_INLINE void store(volatile storage_type& storage, storage_type v, memory_order order) noexcept
     {
-        VX_DETAIL_CPU_ATOMIC_COMPILER_BARRIER();
+        cpu::compiler_barrier();
 
         volatile storage_type* p = &storage;
 
@@ -649,12 +650,12 @@ struct msvc_dcas_x86
 
         // clang-format on
 
-        VX_DETAIL_CPU_ATOMIC_COMPILER_BARRIER();
+        cpu::compiler_barrier();
     }
 
-    static VX_FORCE_INLINE void load(const volatile storage_type& storage, memory_order order) noexcept
+    static VX_FORCE_INLINE storage_type load(const volatile storage_type& storage, memory_order order) noexcept
     {
-        VX_DETAIL_CPU_ATOMIC_COMPILER_BARRIER();
+        cpu::compiler_barrier();
 
         const volatile storage_type* p = &storage;
         storage_type value;
@@ -713,7 +714,7 @@ struct msvc_dcas_x86
 
         // clang-format on
 
-        VX_DETAIL_CPU_ATOMIC_COMPILER_BARRIER();
+        cpu::compiler_barrier();
 
         return value;
     }
@@ -722,9 +723,8 @@ struct msvc_dcas_x86
     {
         // MSVC-11 in 32-bit mode sometimes generates messed up code without compiler barriers,
         // even though the _InterlockedCompareExchange64 intrinsic already provides one.
-        VX_DETAIL_CPU_ATOMIC_COMPILER_BARRIER();
+        cpu::compiler_barrier();
 
-        volatile storage_type* p = &storage;
         volatile storage_type* p = &storage;
 
     #if defined(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_COMPARE_EXCHANGE64)
@@ -758,7 +758,7 @@ struct msvc_dcas_x86
 
     #endif
 
-        VX_DETAIL_CPU_ATOMIC_COMPILER_BARRIER();
+        cpu::compiler_barrier();
 
         return result;
     }
@@ -770,7 +770,7 @@ struct msvc_dcas_x86
 
     static VX_FORCE_INLINE storage_type exchange(volatile storage_type& storage, storage_type v, memory_order order) noexcept
     {
-        VX_DETAIL_CPU_ATOMIC_COMPILER_BARRIER();
+        cpu::compiler_barrier();
 
         volatile storage_type* p = &storage;
         uint32_t backup;
@@ -794,7 +794,7 @@ struct msvc_dcas_x86
         };
         // clang-format on
 
-        VX_DETAIL_CPU_ATOMIC_COMPILER_BARRIER();
+        cpu::compiler_barrier();
 
         return v;
     }

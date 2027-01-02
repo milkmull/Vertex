@@ -11,6 +11,7 @@
 #include "vertex/core/traits/is_integral.hpp"
 #include "vertex/core/traits/is_unsigned.hpp"
 #include "vertex/core/types.hpp"
+#include "vertex/cpu/optimizer.hpp"
 
 namespace vx {
 namespace random {
@@ -41,15 +42,15 @@ inline double reproducible_log(const double value) noexcept
 
     const double f = m - 1.0;
     const double s = f / (2.0 + f);
-    const double z = rounded(s * s);
-    const double w = rounded(z * z);
-    const double t1 = rounded(w * (lg2 + rounded(w * (lg4 + rounded(w * lg6)))));
-    const double t2 = rounded(z * (lg1 + rounded(w * (lg3 + rounded(w * (lg5 + rounded(w * lg7)))))));
+    const double z = cpu::fp_barrier(s * s);
+    const double w = cpu::fp_barrier(z * z);
+    const double t1 = cpu::fp_barrier(w * (lg2 + cpu::fp_barrier(w * (lg4 + cpu::fp_barrier(w * lg6)))));
+    const double t2 = cpu::fp_barrier(z * (lg1 + cpu::fp_barrier(w * (lg3 + cpu::fp_barrier(w * (lg5 + cpu::fp_barrier(w * lg7)))))));
     const double r = t2 + t1;
-    const double hfsq = rounded(0.5 * f * f);
+    const double hfsq = cpu::fp_barrier(0.5 * f * f);
     const double dk = static_cast<double>(k);
 
-    return rounded(dk * ln2_hi) - ((hfsq - (rounded(s * (hfsq + r)) + rounded(dk * ln2_lo))) - f);
+    return cpu::fp_barrier(dk * ln2_hi) - ((hfsq - (cpu::fp_barrier(s * (hfsq + r)) + cpu::fp_barrier(dk * ln2_lo))) - f);
 }
 
 // The float version, from the same source (e_logf.c, as in FreeBSD and musl)
@@ -69,15 +70,15 @@ inline float reproducible_log(const float value) noexcept
 
     const float f = m - 1.0f;
     const float s = f / (2.0f + f);
-    const float z = rounded(s * s);
-    const float w = rounded(z * z);
-    const float t1 = rounded(w * (lg2 + rounded(w * lg4)));
-    const float t2 = rounded(z * (lg1 + rounded(w * lg3)));
+    const float z = cpu::fp_barrier(s * s);
+    const float w = cpu::fp_barrier(z * z);
+    const float t1 = cpu::fp_barrier(w * (lg2 + cpu::fp_barrier(w * lg4)));
+    const float t2 = cpu::fp_barrier(z * (lg1 + cpu::fp_barrier(w * lg3)));
     const float r = t2 + t1;
-    const float hfsq = rounded(0.5f * f * f);
+    const float hfsq = cpu::fp_barrier(0.5f * f * f);
     const float dk = static_cast<float>(k);
 
-    return rounded(s * (hfsq + r)) + rounded(dk * ln2_lo) - hfsq + f + rounded(dk * ln2_hi);
+    return cpu::fp_barrier(s * (hfsq + r)) + cpu::fp_barrier(dk * ln2_lo) - hfsq + f + cpu::fp_barrier(dk * ln2_hi);
 }
 
 } // namespace detail
@@ -240,7 +241,7 @@ typename normal_distribution<T>::result_type normal_distribution<T>::operator()(
         {
             x = static_cast<result_type>(2) * generate_canonical(rng) - static_cast<result_type>(1);
             y = static_cast<result_type>(2) * generate_canonical(rng) - static_cast<result_type>(1);
-            r2 = detail::rounded(x * x) + detail::rounded(y * y);
+            r2 = cpu::fp_barrier(x * x) + cpu::fp_barrier(y * y);
 
         } while (r2 > static_cast<result_type>(1) || r2 == static_cast<result_type>(0));
 
@@ -256,7 +257,7 @@ typename normal_distribution<T>::result_type normal_distribution<T>::operator()(
         m_saved_available = true;
     }
 
-    ret = detail::rounded(ret * p.stddev()) + p.mean();
+    ret = cpu::fp_barrier(ret * p.stddev()) + p.mean();
     return ret;
 
 #undef generate_canonical

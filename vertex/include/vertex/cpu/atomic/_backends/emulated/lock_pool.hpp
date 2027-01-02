@@ -11,7 +11,7 @@ namespace lock_pool {
 
 #if !defined(VX_CPU_ATOMIC_LOCK_FREE_ONLY)
 
-VX_API VX_NO_DISCARD void* acquire(const volatile void* addr) noexcept;
+VX_NO_DISCARD VX_API void* acquire(const volatile void* addr) noexcept;
 VX_API void release(void* handle) noexcept;
 
 class scoped_lock

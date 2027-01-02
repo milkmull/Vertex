@@ -21,32 +21,33 @@
 #include "vertex/cpu/atomic/_config/interlocked.hpp"
 #include "vertex/cpu/atomic/memory_order.hpp"
 #include "vertex/cpu/atomic/storage_traits.hpp"
+#include "vertex/cpu/barrier.hpp"
 
-extern "C" __int64 __iso_volatile_load64(const volatile __int64*);
+extern "C" __int8 __iso_volatile_load8(const volatile __int8*);
 extern "C" __int16 __iso_volatile_load16(const volatile __int16*);
 extern "C" __int32 __iso_volatile_load32(const volatile __int32*);
 extern "C" __int64 __iso_volatile_load64(const volatile __int64*);
-extern "C" void __iso_volatile_store64(volatile __int64*, __int64);
+extern "C" void __iso_volatile_store8(volatile __int8*, __int8);
 extern "C" void __iso_volatile_store16(volatile __int16*, __int16);
 extern "C" void __iso_volatile_store32(volatile __int32*, __int32);
 extern "C" void __iso_volatile_store64(volatile __int64*, __int64);
 
 #if defined(VX_COMPILER_MSVC)
-    #pragma intrinsic(__iso_volatile_load64)
+    #pragma intrinsic(__iso_volatile_load8)
     #pragma intrinsic(__iso_volatile_load16)
     #pragma intrinsic(__iso_volatile_load32)
     #pragma intrinsic(__iso_volatile_load64)
-    #pragma intrinsic(__iso_volatile_store64)
+    #pragma intrinsic(__iso_volatile_store8)
     #pragma intrinsic(__iso_volatile_store16)
     #pragma intrinsic(__iso_volatile_store32)
     #pragma intrinsic(__iso_volatile_store64)
 #endif
 
-#define VX_DETAIL_CPU_ATOMIC_ARM_LOAD64(p)     __iso_volatile_load64((const volatile __int64*)(p))
+#define VX_DETAIL_CPU_ATOMIC_ARM_LOAD8(p)      __iso_volatile_load8((const volatile __int8*)(p))
 #define VX_DETAIL_CPU_ATOMIC_ARM_LOAD16(p)     __iso_volatile_load16((const volatile __int16*)(p))
 #define VX_DETAIL_CPU_ATOMIC_ARM_LOAD32(p)     __iso_volatile_load32((const volatile __int32*)(p))
 #define VX_DETAIL_CPU_ATOMIC_ARM_LOAD64(p)     __iso_volatile_load64((const volatile __int64*)(p))
-#define VX_DETAIL_CPU_ATOMIC_ARM_STORE64(p, v) __iso_volatile_store64((volatile __int64*)(p), (__int64)(v))
+#define VX_DETAIL_CPU_ATOMIC_ARM_STORE8(p, v)  __iso_volatile_store8((volatile __int8*)(p), (__int8)(v))
 #define VX_DETAIL_CPU_ATOMIC_ARM_STORE16(p, v) __iso_volatile_store16((volatile __int16*)(p), (__int16)(v))
 #define VX_DETAIL_CPU_ATOMIC_ARM_STORE32(p, v) __iso_volatile_store32((volatile __int32*)(p), (__int32)(v))
 #define VX_DETAIL_CPU_ATOMIC_ARM_STORE64(p, v) __iso_volatile_store64((volatile __int64*)(p), (__int64)(v))
@@ -63,38 +64,38 @@ struct core_arch_ops_msvc_arm_base
 
     static VX_FORCE_INLINE void fence_before_store(memory_order order) noexcept
     {
-        VX_DETAIL_CPU_ATOMIC_COMPILER_BARRIER();
+        cpu::compiler_barrier();
 
         if ((static_cast<unsigned int>(order) & static_cast<unsigned int>(memory_order::release)) != 0u)
         {
             fence_arch_ops::hardware_full_fence();
         }
 
-        VX_DETAIL_CPU_ATOMIC_COMPILER_BARRIER();
+        cpu::compiler_barrier();
     }
 
     static VX_FORCE_INLINE void fence_after_store(memory_order order) noexcept
     {
-        VX_DETAIL_CPU_ATOMIC_COMPILER_BARRIER();
+        cpu::compiler_barrier();
 
         if (order == memory_order::seq_cst)
         {
             fence_arch_ops::hardware_full_fence();
         }
 
-        VX_DETAIL_CPU_ATOMIC_COMPILER_BARRIER();
+        cpu::compiler_barrier();
     }
 
     static VX_FORCE_INLINE void fence_after_load(memory_order order) noexcept
     {
-        VX_DETAIL_CPU_ATOMIC_COMPILER_BARRIER();
+        cpu::compiler_barrier();
 
         if ((static_cast<unsigned int>(order) & (static_cast<unsigned int>(memory_order::consume) | static_cast<unsigned int>(memory_order::acquire))) != 0u)
         {
             fence_arch_ops::hardware_full_fence();
         }
 
-        VX_DETAIL_CPU_ATOMIC_COMPILER_BARRIER();
+        cpu::compiler_barrier();
     }
 
     static VX_FORCE_INLINE constexpr memory_order cas_common_order(memory_order success_order, memory_order failure_order) noexcept
@@ -149,13 +150,13 @@ struct core_arch_ops<1u, Signed> : public core_arch_ops_msvc_arm<1u, Signed, cor
     static VX_FORCE_INLINE void store(volatile storage_type& storage, storage_type v, memory_order order) noexcept
     {
         base_type::fence_before_store(order);
-        VX_DETAIL_CPU_ATOMIC_ARM_STORE64(&storage, v);
+        VX_DETAIL_CPU_ATOMIC_ARM_STORE8(&storage, v);
         base_type::fence_after_store(order);
     }
 
     static VX_FORCE_INLINE storage_type load(const volatile storage_type& storage, memory_order order) noexcept
     {
-        storage_type v = VX_DETAIL_CPU_ATOMIC_ARM_LOAD64(&storage);
+        storage_type v = VX_DETAIL_CPU_ATOMIC_ARM_LOAD8(&storage);
         base_type::fence_after_load(order);
         return v;
     }
@@ -166,25 +167,25 @@ struct core_arch_ops<1u, Signed> : public core_arch_ops_msvc_arm<1u, Signed, cor
         {
             case memory_order::relaxed:
             {
-                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_EXCHANGE_ADD64_RELAXED(&storage, v));
+                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_EXCHANGE_ADD8_RELAXED(&storage, v));
                 break;
             }
             case memory_order::consume:
             case memory_order::acquire:
             {
-                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_EXCHANGE_ADD64_ACQUIRE(&storage, v));
+                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_EXCHANGE_ADD8_ACQUIRE(&storage, v));
                 break;
             }
             case memory_order::release:
             {
-                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_EXCHANGE_ADD64_RELEASE(&storage, v));
+                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_EXCHANGE_ADD8_RELEASE(&storage, v));
                 break;
             }
             case memory_order::acq_rel:
             case memory_order::seq_cst:
             default:
             {
-                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_EXCHANGE_ADD64(&storage, v));
+                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_EXCHANGE_ADD8(&storage, v));
                 break;
             }
         }
@@ -197,25 +198,25 @@ struct core_arch_ops<1u, Signed> : public core_arch_ops_msvc_arm<1u, Signed, cor
         {
             case memory_order::relaxed:
             {
-                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_EXCHANGE64_RELAXED(&storage, v));
+                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_EXCHANGE8_RELAXED(&storage, v));
                 break;
             }
             case memory_order::consume:
             case memory_order::acquire:
             {
-                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_EXCHANGE64_ACQUIRE(&storage, v));
+                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_EXCHANGE8_ACQUIRE(&storage, v));
                 break;
             }
             case memory_order::release:
             {
-                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_EXCHANGE64_RELEASE(&storage, v));
+                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_EXCHANGE8_RELEASE(&storage, v));
                 break;
             }
             case memory_order::acq_rel:
             case memory_order::seq_cst:
             default:
             {
-                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_EXCHANGE64(&storage, v));
+                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_EXCHANGE8(&storage, v));
                 break;
             }
         }
@@ -235,25 +236,25 @@ struct core_arch_ops<1u, Signed> : public core_arch_ops_msvc_arm<1u, Signed, cor
         {
             case memory_order::relaxed:
             {
-                old_val = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_COMPARE_EXCHANGE64_RELAXED(&storage, desired, previous));
+                old_val = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_COMPARE_EXCHANGE8_RELAXED(&storage, desired, previous));
                 break;
             }
             case memory_order::consume:
             case memory_order::acquire:
             {
-                old_val = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_COMPARE_EXCHANGE64_ACQUIRE(&storage, desired, previous));
+                old_val = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_COMPARE_EXCHANGE8_ACQUIRE(&storage, desired, previous));
                 break;
             }
             case memory_order::release:
             {
-                old_val = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_COMPARE_EXCHANGE64_RELEASE(&storage, desired, previous));
+                old_val = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_COMPARE_EXCHANGE8_RELEASE(&storage, desired, previous));
                 break;
             }
             case memory_order::acq_rel:
             case memory_order::seq_cst:
             default:
             {
-                old_val = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_COMPARE_EXCHANGE64(&storage, desired, previous));
+                old_val = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_COMPARE_EXCHANGE8(&storage, desired, previous));
                 break;
             }
         }
@@ -268,25 +269,25 @@ struct core_arch_ops<1u, Signed> : public core_arch_ops_msvc_arm<1u, Signed, cor
         {
             case memory_order::relaxed:
             {
-                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_AND64_RELAXED(&storage, v));
+                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_AND8_RELAXED(&storage, v));
                 break;
             }
             case memory_order::consume:
             case memory_order::acquire:
             {
-                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_AND64_ACQUIRE(&storage, v));
+                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_AND8_ACQUIRE(&storage, v));
                 break;
             }
             case memory_order::release:
             {
-                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_AND64_RELEASE(&storage, v));
+                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_AND8_RELEASE(&storage, v));
                 break;
             }
             case memory_order::acq_rel:
             case memory_order::seq_cst:
             default:
             {
-                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_AND64(&storage, v));
+                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_AND8(&storage, v));
                 break;
             }
         }
@@ -299,25 +300,25 @@ struct core_arch_ops<1u, Signed> : public core_arch_ops_msvc_arm<1u, Signed, cor
         {
             case memory_order::relaxed:
             {
-                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_OR64_RELAXED(&storage, v));
+                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_OR8_RELAXED(&storage, v));
                 break;
             }
             case memory_order::consume:
             case memory_order::acquire:
             {
-                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_OR64_ACQUIRE(&storage, v));
+                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_OR8_ACQUIRE(&storage, v));
                 break;
             }
             case memory_order::release:
             {
-                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_OR64_RELEASE(&storage, v));
+                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_OR8_RELEASE(&storage, v));
                 break;
             }
             case memory_order::acq_rel:
             case memory_order::seq_cst:
             default:
             {
-                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_OR64(&storage, v));
+                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_OR8(&storage, v));
                 break;
             }
         }
@@ -330,65 +331,29 @@ struct core_arch_ops<1u, Signed> : public core_arch_ops_msvc_arm<1u, Signed, cor
         {
             case memory_order::relaxed:
             {
-                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_XOR64_RELAXED(&storage, v));
+                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_XOR8_RELAXED(&storage, v));
                 break;
             }
             case memory_order::consume:
             case memory_order::acquire:
             {
-                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_XOR64_ACQUIRE(&storage, v));
+                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_XOR8_ACQUIRE(&storage, v));
                 break;
             }
             case memory_order::release:
             {
-                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_XOR64_RELEASE(&storage, v));
+                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_XOR8_RELEASE(&storage, v));
                 break;
             }
             case memory_order::acq_rel:
             case memory_order::seq_cst:
             default:
             {
-                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_XOR64(&storage, v));
+                v = static_cast<storage_type>(VX_DETAIL_CPU_ATOMIC_INTERLOCKED_XOR8(&storage, v));
                 break;
             }
         }
         return v;
-    }
-};
-
-template <size_t Size, bool Signed, typename Derived>
-struct core_arch_ops_msvc_arm : public core_arch_ops_msvc_arm_base
-{
-    using storage_type = typename storage_traits<Size>::type;
-
-    static constexpr size_t storage_size = Size;
-    static constexpr size_t storage_alignment = storage_traits<Size>::alignment;
-    static constexpr bool is_signed = Signed;
-
-    static VX_FORCE_INLINE storage_type fetch_sub(volatile storage_type& storage, storage_type v, memory_order order) noexcept
-    {
-        using signed_storage_type = typename traits::make_signed<storage_type>::type;
-        return Derived::fetch_add(storage, static_cast<storage_type>(-static_cast<signed_storage_type>(v)), order);
-    }
-
-    static VX_FORCE_INLINE bool compare_exchange_weak(
-        volatile storage_type& storage,
-        storage_type& expected,
-        storage_type desired,
-        memory_order success_order,
-        memory_order failure_order) noexcept
-    {
-        return Derived::compare_exchange_strong(storage, expected, desired, success_order, failure_order);
-    }
-
-    static VX_FORCE_INLINE bool test_and_set(volatile storage_type& storage, memory_order order) noexcept
-    {
-        return !!Derived::exchange(storage, (storage_type)1, order);
-    }
-
-    static VX_FORCE_INLINE void clear(volatile storage_type& storage, memory_order order) noexcept
-    {
-        Derived::store(storage, (storage_type)0, order);
     }
 };
 
@@ -608,42 +573,6 @@ struct core_arch_ops<2u, Signed> : public core_arch_ops_msvc_arm<2u, Signed, cor
     }
 };
 
-template <size_t Size, bool Signed, typename Derived>
-struct core_arch_ops_msvc_arm : public core_arch_ops_msvc_arm_base
-{
-    using storage_type = typename storage_traits<Size>::type;
-
-    static constexpr size_t storage_size = Size;
-    static constexpr size_t storage_alignment = storage_traits<Size>::alignment;
-    static constexpr bool is_signed = Signed;
-
-    static VX_FORCE_INLINE storage_type fetch_sub(volatile storage_type& storage, storage_type v, memory_order order) noexcept
-    {
-        using signed_storage_type = typename traits::make_signed<storage_type>::type;
-        return Derived::fetch_add(storage, static_cast<storage_type>(-static_cast<signed_storage_type>(v)), order);
-    }
-
-    static VX_FORCE_INLINE bool compare_exchange_weak(
-        volatile storage_type& storage,
-        storage_type& expected,
-        storage_type desired,
-        memory_order success_order,
-        memory_order failure_order) noexcept
-    {
-        return Derived::compare_exchange_strong(storage, expected, desired, success_order, failure_order);
-    }
-
-    static VX_FORCE_INLINE bool test_and_set(volatile storage_type& storage, memory_order order) noexcept
-    {
-        return !!Derived::exchange(storage, (storage_type)1, order);
-    }
-
-    static VX_FORCE_INLINE void clear(volatile storage_type& storage, memory_order order) noexcept
-    {
-        Derived::store(storage, (storage_type)0, order);
-    }
-};
-
 template <bool Signed>
 struct core_arch_ops<4u, Signed> : public core_arch_ops_msvc_arm<4u, Signed, core_arch_ops<4u, Signed>>
 {
@@ -857,42 +786,6 @@ struct core_arch_ops<4u, Signed> : public core_arch_ops_msvc_arm<4u, Signed, cor
             }
         }
         return v;
-    }
-};
-
-template <size_t Size, bool Signed, typename Derived>
-struct core_arch_ops_msvc_arm : public core_arch_ops_msvc_arm_base
-{
-    using storage_type = typename storage_traits<Size>::type;
-
-    static constexpr size_t storage_size = Size;
-    static constexpr size_t storage_alignment = storage_traits<Size>::alignment;
-    static constexpr bool is_signed = Signed;
-
-    static VX_FORCE_INLINE storage_type fetch_sub(volatile storage_type& storage, storage_type v, memory_order order) noexcept
-    {
-        using signed_storage_type = typename traits::make_signed<storage_type>::type;
-        return Derived::fetch_add(storage, static_cast<storage_type>(-static_cast<signed_storage_type>(v)), order);
-    }
-
-    static VX_FORCE_INLINE bool compare_exchange_weak(
-        volatile storage_type& storage,
-        storage_type& expected,
-        storage_type desired,
-        memory_order success_order,
-        memory_order failure_order) noexcept
-    {
-        return Derived::compare_exchange_strong(storage, expected, desired, success_order, failure_order);
-    }
-
-    static VX_FORCE_INLINE bool test_and_set(volatile storage_type& storage, memory_order order) noexcept
-    {
-        return !!Derived::exchange(storage, (storage_type)1, order);
-    }
-
-    static VX_FORCE_INLINE void clear(volatile storage_type& storage, memory_order order) noexcept
-    {
-        Derived::store(storage, (storage_type)0, order);
     }
 };
 

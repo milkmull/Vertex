@@ -15,6 +15,7 @@
 #include "vertex/cpu/atomic/_config/capabilities.hpp"
 #include "vertex/cpu/atomic/_config/interlocked.hpp"
 #include "vertex/cpu/atomic/memory_order.hpp"
+#include "vertex/cpu/barrier.hpp"
 
 namespace vx {
 namespace cpu {
@@ -25,10 +26,10 @@ struct fence_ops_windows
 {
 public:
 
-    // Stops compiler reordering only; emits no CPU fence.
-    static VX_FORCE_INLINE void hardware_full_fence(memory_order order) noexcept
+    // Any interlocked operation is a full barrier.
+    static VX_FORCE_INLINE void hardware_full_fence() noexcept
     {
-        uint32_t dummy;
+        uint32_t dummy = 0;
         VX_DETAIL_CPU_ATOMIC_INTERLOCKED_INCREMENT32(&dummy);
     }
 
@@ -37,7 +38,7 @@ public:
     {
         if (order != memory_order::relaxed)
         {
-            VX_DETAIL_CPU_ATOMIC_COMPILER_BARRIER();
+            cpu::compiler_barrier();
         }
     }
 
@@ -45,19 +46,19 @@ public:
     {
         if (order != memory_order::relaxed)
         {
-            VX_DETAIL_CPU_ATOMIC_COMPILER_BARRIER();
+            cpu::compiler_barrier();
 
             if (order == memory_order::seq_cst)
             {
-                hardware_full_fence(order);
+                hardware_full_fence();
             }
 
-            VX_DETAIL_CPU_ATOMIC_COMPILER_BARRIER();
+            cpu::compiler_barrier();
         }
     }
 };
 
-using fence_operations = fence_ops_windows;
+using fence_ops = fence_ops_windows;
 
 } // namespace detail
 } // namespace atomic

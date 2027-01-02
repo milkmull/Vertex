@@ -43,19 +43,19 @@ struct core_ops_emulated : core_ops_emulated_base<Size, Alignment>
     static constexpr bool full_cas_based = false;
     static constexpr bool is_always_lock_free = false;
 
-    static void store(volatile storage_type& storage, storage_type v, memory_order order) noexcept
+    static void store(volatile storage_type& storage, storage_type v, memory_order /*order*/) noexcept
     {
         lock_pool::scoped_lock lock(&storage);
         const_cast<storage_type&>(storage) = v;
     }
 
-    static storage_type load(volatile const storage_type& storage, memory_order order) noexcept
+    static storage_type load(volatile const storage_type& storage, memory_order /*order*/) noexcept
     {
         lock_pool::scoped_lock lock(&storage);
         return const_cast<const storage_type&>(storage);
     }
 
-    static storage_type exchange(volatile storage_type& storage, storage_type v, memory_order order) noexcept
+    static storage_type exchange(volatile storage_type& storage, storage_type v, memory_order /*order*/) noexcept
     {
         storage_type& s = const_cast<storage_type&>(storage);
         lock_pool::scoped_lock lock(&storage);
@@ -64,7 +64,7 @@ struct core_ops_emulated : core_ops_emulated_base<Size, Alignment>
         return old_val;
     }
 
-    static bool compare_exchange_strong(volatile storage_type& storage, storage_type& expected, storage_type desired, memory_order success_order, memory_order failure_order) noexcept
+    static bool compare_exchange_strong(volatile storage_type& storage, storage_type& expected, storage_type desired, memory_order /*success_order*/, memory_order /*failure_order*/) noexcept
     {
         storage_type& s = const_cast<storage_type&>(storage);
         lock_pool::scoped_lock lock(&storage); // lock only the atomic, never `expected`
@@ -84,7 +84,7 @@ struct core_ops_emulated : core_ops_emulated_base<Size, Alignment>
         return compare_exchange_strong(storage, expected, desired, success_order, failure_order);
     }
 
-    static storage_type fetch_add(volatile storage_type& storage, storage_type v, memory_order order) noexcept
+    static storage_type fetch_add(volatile storage_type& storage, storage_type v, memory_order /*order*/) noexcept
     {
         storage_type& s = const_cast<storage_type&>(storage);
         lock_pool::scoped_lock lock(&storage);
@@ -93,7 +93,7 @@ struct core_ops_emulated : core_ops_emulated_base<Size, Alignment>
         return old_val;
     }
 
-    static storage_type fetch_sub(volatile storage_type& storage, storage_type v, memory_order order) noexcept
+    static storage_type fetch_sub(volatile storage_type& storage, storage_type v, memory_order /*order*/) noexcept
     {
         storage_type& s = const_cast<storage_type&>(storage);
         lock_pool::scoped_lock lock(&storage);
@@ -102,7 +102,7 @@ struct core_ops_emulated : core_ops_emulated_base<Size, Alignment>
         return old_val;
     }
 
-    static storage_type fetch_and(volatile storage_type& storage, storage_type v, memory_order order) noexcept
+    static storage_type fetch_and(volatile storage_type& storage, storage_type v, memory_order /*order*/) noexcept
     {
         storage_type& s = const_cast<storage_type&>(storage);
         lock_pool::scoped_lock lock(&storage);
@@ -111,7 +111,7 @@ struct core_ops_emulated : core_ops_emulated_base<Size, Alignment>
         return old_val;
     }
 
-    static storage_type fetch_or(volatile storage_type& storage, storage_type v, memory_order order) noexcept
+    static storage_type fetch_or(volatile storage_type& storage, storage_type v, memory_order /*order*/) noexcept
     {
         storage_type& s = const_cast<storage_type&>(storage);
         lock_pool::scoped_lock lock(&storage);
@@ -120,7 +120,7 @@ struct core_ops_emulated : core_ops_emulated_base<Size, Alignment>
         return old_val;
     }
 
-    static storage_type fetch_xor(volatile storage_type& storage, storage_type v, memory_order order) noexcept
+    static storage_type fetch_xor(volatile storage_type& storage, storage_type v, memory_order /*order*/) noexcept
     {
         storage_type& s = const_cast<storage_type&>(storage);
         lock_pool::scoped_lock lock(&storage);

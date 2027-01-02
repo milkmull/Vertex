@@ -20,7 +20,7 @@ struct is_extendable_integral
 template <typename Out, typename In, VX_REQUIRES(traits::is_integral<In>::value&& traits::is_integral<Out>::value)>
 constexpr Out zero_extend_impl(In in) noexcept
 {
-    using UIn = typename traits::make_signed<In>::type;
+    using UIn = typename traits::make_unsigned<In>::type;
     using UOut = typename traits::make_unsigned<Out>::type;
 
     if constexpr (traits::is_signed<Out>::value)
@@ -39,8 +39,6 @@ constexpr Out zero_extend_impl(In in) noexcept
 template <typename Out, typename In, VX_REQUIRES(traits::is_integral<In>::value&& traits::is_integral<Out>::value)>
 constexpr Out sign_extend_impl(In in) noexcept
 {
-    using SIn = typename traits::make_signed<In>::type;
-
     if constexpr (sizeof(Out) <= sizeof(In))
     {
         // Same size or narrower: this is plain truncation

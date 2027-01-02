@@ -70,6 +70,9 @@ struct typed
 
     static constexpr bool is_always_lock_free = ops::is_always_lock_free;
 
+    // Sizes up to 8 are stored as an integer, larger ones as a byte buffer.
+    static constexpr bool has_integer_storage = storage_size <= sizeof(uint64_t);
+
     // Alignment a *referenced* object must have (atomic_ref / free functions).
     static constexpr size_t required_alignment =
         storage_traits<storage_size>::alignment > alignof(T)
@@ -78,7 +81,7 @@ struct typed
 
     static VX_FORCE_INLINE constexpr storage_type to_storage(T v) noexcept
     {
-        if constexpr (traits::is_integral<T>::value && traits::is_integral<storage_type>::value &&
+        if constexpr (traits::is_integral<T>::value && has_integer_storage &&
             sizeof(T) == sizeof(storage_type))
         {
             return static_cast<storage_type>(v);
@@ -93,7 +96,7 @@ struct typed
 
     static VX_FORCE_INLINE constexpr T from_storage(const storage_type& s) noexcept
     {
-        if constexpr (traits::is_integral<T>::value && traits::is_integral<storage_type>::value &&
+        if constexpr (traits::is_integral<T>::value && has_integer_storage &&
             sizeof(T) == sizeof(storage_type))
         {
             return static_cast<T>(s);
@@ -204,7 +207,7 @@ struct require_mutable<const T>
 template <typename T, typename = typename require_mutable<T>::type>
 VX_FORCE_INLINE volatile typename typed<T>::storage_type& as_storage(volatile T* p) noexcept
 {
-    static_assert(sizeof(T) == typed<T>::storage_size,
+    static_assert(sizeof(T) == sizeof(typename typed<T>::storage_type),
         "free atomic functions need sizeof(T) to match a native atomic size; use vx::atomic::atomic<T> for padded types");
     VX_ASSERT((reinterpret_cast<uintptr_t>(p) & (typed<T>::required_alignment - 1)) == 0);
     return *reinterpret_cast<volatile typename typed<T>::storage_type*>(const_cast<T*>(p));
@@ -213,7 +216,7 @@ VX_FORCE_INLINE volatile typename typed<T>::storage_type& as_storage(volatile T*
 template <typename T>
 VX_FORCE_INLINE const volatile typename typed<T>::storage_type& as_storage(const volatile T* p) noexcept
 {
-    static_assert(sizeof(T) == typed<T>::storage_size, "see above");
+    static_assert(sizeof(T) == sizeof(typename typed<T>::storage_type), "see above");
     VX_ASSERT((reinterpret_cast<uintptr_t>(p) & (typed<T>::required_alignment - 1)) == 0);
     return *reinterpret_cast<const volatile typename typed<T>::storage_type*>(p);
 }

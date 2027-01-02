@@ -7,6 +7,7 @@
 #include "vertex/core/random/generate_canonical.hpp"
 #include "vertex/core/traits/is_integral.hpp"
 #include "vertex/core/types.hpp"
+#include "vertex/cpu/optimizer.hpp"
 
 namespace vx {
 namespace random {
@@ -70,7 +71,7 @@ public:
             double total = 0.0;
             for (size_t k = 0; k < n; ++k)
             {
-                const double w = func(xmin + detail::rounded((static_cast<double>(k) + 0.5) * delta));
+                const double w = func(xmin + cpu::fp_barrier((static_cast<double>(k) + 0.5) * delta));
                 VX_ASSERT(w >= 0.0);
                 total += w;
                 m_total[k] = total;
