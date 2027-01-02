@@ -171,7 +171,8 @@ VX_API success_info rename(const native_cstring from, const native_cstring to);
 // directory iteration
 //=========================================================================
 
-// Plain data, no allocation. Don't copy or move it while it is open.
+// Plain data, no allocation. It can be moved to another place while it is open, but then don't use the old
+// one: only one of them can be closed.
 // The fields start with an underscore because only the functions below may use them.
 struct directory_data
 {

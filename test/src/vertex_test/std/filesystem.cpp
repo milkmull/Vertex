@@ -5,7 +5,10 @@
 #include "vertex/std/path/path.hpp"
 #include "vertex/std/string/string_view.hpp"
 
+#include <iterator>
+#include <set>
 #include <string>
+#include <type_traits>
 
 using namespace vx;
 
@@ -435,6 +438,236 @@ VX_TEST_CASE(test_long_paths)
         VX_CHECK(out.reserve(n - 1) && fs::absolute_into(p, out) && out == p);
     }
 #endif
+}
+
+//=============================================================================
+// directory_iterator.hpp
+//=============================================================================
+
+static_assert(std::is_same<std::iterator_traits<fs::directory_iterator>::value_type, expected<fs::directory_entry, os::error_info>>::value, "");
+static_assert(std::is_same<std::iterator_traits<fs::recursive_directory_iterator>::iterator_category, std::input_iterator_tag>::value, "");
+static_assert(std::is_trivially_copyable<fs::directory_entry>::value, "");
+static_assert(std::is_nothrow_move_constructible<fs::directory_iterator>::value && !std::is_copy_constructible<fs::directory_iterator>::value, "");
+static_assert(std::is_nothrow_move_assignable<fs::recursive_directory_iterator>::value && !std::is_copy_assignable<fs::recursive_directory_iterator>::value, "");
+
+using names = std::set<std::string>;
+
+static std::string to_name(const path& p)
+{
+    std::string result;
+    for (const auto c : p.native())
+    {
+        result += os::path::is_directory_separator(c) ? '/' : static_cast<char>(c);
+    }
+    return result;
+}
+
+// and an "!" for an error
+template <typename Iterator>
+static names list(Iterator it)
+{
+    names result;
+    for (const auto& entry : it)
+    {
+        const std::string name = entry ? to_name(entry.value().path()) : "!";
+        VX_SOFT_CHECK(result.insert(name).second);
+    }
+    return result;
+}
+
+VX_TEST_CASE(test_directory_iterator)
+{
+    const fs::directory_iterator end;
+    VX_CHECK(end == fs::directory_iterator() && end == end);
+
+    VX_CHECK(os::fs::create_directory(N("d")));
+    VX_CHECK(fs::directory_iterator("d") == end); // empty
+
+    write_file(N("d/a"), "");
+    write_file(N("d/b.txt"), "");
+    VX_CHECK(os::fs::create_directory(N("d/sub")));
+    write_file(N("d/sub/c"), "");
+
+    VX_CHECK((list(fs::directory_iterator("d")) == names{ "d/a", "d/b.txt", "d/sub" }));
+    VX_CHECK((list(fs::directory_iterator("d/")) == names{ "d/a", "d/b.txt", "d/sub" }));
+    VX_CHECK((list(fs::directory_iterator("./d")) == names{ "./d/a", "./d/b.txt", "./d/sub" }));
+    VX_CHECK((list(fs::directory_iterator(path(N("d")) / "sub")) == names{ "d/sub/c" }));
+
+    // the types
+    for (const auto& entry : fs::directory_iterator("d"))
+    {
+        const fs::directory_entry& e = entry.value();
+        const bool is_sub = e.path().filename() == N("sub");
+        VX_CHECK(e.is_directory() == is_sub && e.is_regular_file() == !is_sub && !e.is_symlink() && !e.is_other());
+        VX_CHECK(e.type() == fs::status(e.path()).value().type);
+        VX_CHECK(*(e.path().data() + e.path().size()) == 0 && fs::exists(e.path().c_str()).value());
+    }
+
+    // without a loop, and moved
+    fs::directory_iterator it("d");
+    VX_CHECK(it != end && it == it && it->has_value());
+    const path first = it->value().path();
+    const auto* const data = it->value().path().data();
+    fs::directory_iterator other = vx::move(it);
+    VX_CHECK(it == end && other != end && (*other).value().path() == first);
+    it = vx::move(other);
+    VX_CHECK(other == end && it != end && it->value().path() == first);
+    for (++it; it != end; ++it)
+    {
+        VX_CHECK(it->value().path() != first);
+        VX_CHECK(it->value().path().data() == data); // the same memory
+    }
+
+    // one error, and then the end
+    for (const char* const p : { "none", "d/a", "" })
+    {
+        fs::directory_iterator bad(p);
+        VX_CHECK(bad != end && !*bad && bad->error() != err::none);
+        VX_CHECK(++bad == end);
+        VX_CHECK(list(fs::directory_iterator(p)) == names{ "!" });
+    }
+    VX_CHECK(fs::directory_iterator("none")->error() == err::resource_not_found);
+    VX_CHECK(fs::directory_iterator(string_view(".\0", 2))->error() == err::invalid_argument);
+
+    VX_CHECK(os::fs::remove_file(N("d/sub/c")));
+    VX_CHECK(os::fs::remove_directory(N("d/sub")));
+    VX_CHECK(os::fs::remove_file(N("d/a")));
+    VX_CHECK(os::fs::remove_file(N("d/b.txt")));
+    VX_CHECK(os::fs::remove_directory(N("d"))); // it is closed
+}
+
+VX_TEST_CASE(test_recursive_directory_iterator)
+{
+    const fs::recursive_directory_iterator end;
+
+    const os::native_cstring directories[] = { N("t"), N("t/A"), N("t/A/A1"), N("t/A/A2"), N("t/B"), N("t/B/B1"), N("t/C"), N("t/C/C1") };
+    const os::native_cstring files[] = { N("t/file_root"), N("t/A/file_a"), N("t/A/A1/file_a1"), N("t/B/B1/file_b1"), N("t/C/file_c") };
+
+    names all;
+    for (const auto* const p : directories)
+    {
+        VX_CHECK(os::fs::create_directory(p));
+        all.insert(to_name(p));
+    }
+    for (const auto* const p : files)
+    {
+        write_file(p, "");
+        all.insert(to_name(p));
+    }
+    all.erase("t");
+
+    VX_CHECK(list(fs::recursive_directory_iterator("t")) == all);
+    VX_CHECK(fs::recursive_directory_iterator("t/A/A2") == end); // empty
+
+    // a directory comes before what is in it, and everything in it is together
+    names seen = { "t" };
+    for (fs::recursive_directory_iterator it("t/"); it != end; ++it)
+    {
+        const cpath_view p = it->value().path();
+        VX_CHECK(seen.count(to_name(path(p.parent_path()))) == 1);
+        VX_CHECK(static_cast<size_t>(std::distance(p.begin(), p.end())) == it.depth() + 2);
+        seen.insert(to_name(p));
+    }
+
+    // skip one, also in a range-based loop
+    names expected = all;
+    for (const char* const p : { "t/B/B1", "t/B/B1/file_b1" })
+    {
+        expected.erase(p);
+    }
+    names found;
+    fs::recursive_directory_iterator walk("t");
+    for (const auto& entry : walk)
+    {
+        found.insert(to_name(entry.value().path()));
+        VX_CHECK(walk.recursion_pending());
+        if (entry.value().path().filename() == N("B"))
+        {
+            walk.disable_recursion_pending();
+            VX_CHECK(!walk.recursion_pending());
+        }
+    }
+    VX_CHECK(found == expected);
+
+    // leave a directory
+    for (fs::recursive_directory_iterator it("t"); it != end;)
+    {
+        if (it->value().path().filename() == N("B1"))
+        {
+            it.pop();
+            VX_CHECK(it == end || it.depth() == 0);
+            VX_CHECK(it == end || to_name(it->value().path()).find("t/B") != 0);
+        }
+        else
+        {
+            ++it;
+        }
+    }
+    fs::recursive_directory_iterator top("t");
+    top.pop();
+    VX_CHECK(top == end);
+
+    // moved in the middle
+    fs::recursive_directory_iterator a("t");
+    names moved;
+    while (a != end)
+    {
+        moved.insert(to_name(a->value().path()));
+        fs::recursive_directory_iterator b = vx::move(a);
+        VX_CHECK(a == end);
+        ++b;
+        a = vx::move(b);
+    }
+    VX_CHECK(moved == all);
+
+    // one error, and then the end
+    for (const char* const p : { "none", "t/file_root", "" })
+    {
+        VX_CHECK(list(fs::recursive_directory_iterator(p)) == names{ "!" });
+    }
+
+    if (make_symlink(N("B"), N("t/link"), true))
+    {
+        names with_link = all;
+        with_link.insert("t/link");
+        VX_CHECK(list(fs::recursive_directory_iterator("t")) == with_link);
+
+        with_link.insert("t/link/B1");
+        with_link.insert("t/link/B1/file_b1");
+        VX_CHECK(list(fs::recursive_directory_iterator("t", fs::directory_options::follow_directory_symlink)) == with_link);
+#if defined(VX_OS_WINDOWS)
+        VX_CHECK(os::fs::remove_directory(N("t/link")));
+#else
+        VX_CHECK(os::fs::remove_file(N("t/link")));
+#endif
+    }
+
+#if !defined(VX_OS_WINDOWS)
+    // A directory that can't be opened does not end it. Root can open all of them.
+    VX_CHECK(fs::permissions("t/A", fs::file_permissions::none));
+    if (!fs::directory_iterator("t/A")->has_value())
+    {
+        names without = { "!" };
+        for (const std::string& name : all)
+        {
+            if (name.find("t/A/") != 0)
+            {
+                without.insert(name);
+            }
+        }
+        VX_CHECK(list(fs::recursive_directory_iterator("t")) == without);
+    }
+    VX_CHECK(fs::permissions("t/A", fs::file_permissions::all));
+#endif
+
+    for (const auto* const p : files)
+    {
+        VX_CHECK(os::fs::remove_file(p));
+    }
+    for (size_t i = 8; i-- != 0;)
+    {
+        VX_CHECK(os::fs::remove_directory(directories[i]));
+    }
 }
 
 int main()
