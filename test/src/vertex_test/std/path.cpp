@@ -222,6 +222,12 @@ VX_TEST_CASE(test_modifiers)
     p.clear();
     VX_CHECK(p.empty() && *p.c_str() == 0);
 
+    VX_CHECK(p.reserve(100) && p.capacity() >= 100 && p.empty());
+    const char* const data = p.data();
+    p = "a/b";
+    VX_CHECK(p.data() == data);
+    VX_CHECK(p.release() == string("a/b") && p.empty() && p.capacity() == 0);
+
     p = "a/b\\c";
     VX_CHECK(is(p.make_preferred(), WINDOWS_RULES ? "a\\b\\c" : "a/b\\c"));
 }

@@ -165,10 +165,12 @@ static void test_modifiers()
     CASE(s.replace(size_t(0), size_t(6), xy.data(), size_t(0)), "")
     CASE(s.replace(size_t(2), size_t(2), size_t(3), C('z')), "abzzzef")
     CASE(s.resize(3), "abc")
-    CASE(s.resize_for_overwrite(3), "abc")
+    CASE(s.grow_for_overwrite(6), "abcdef")
     CASE(s.resize(8, C('z')), "abcdefzz")
 
     RUN(s.pop_back(), "abcde")
+    RUN(s.shrink(3), "abc")
+    RUN(s.shrink(6), "abcdef")
     RUN(s.clear(), "")
     RUN(s += C('X'), "abcdefX")
     RUN(s += xy.c_str(), "abcdefXY")
@@ -276,7 +278,7 @@ static void test_overflow()
     FAILS(s.replace(size_t(1), size_t(1), big.c_str()));
     FAILS(s.replace(size_t(1), size_t(0), s));
     FAILS(s.resize(7));
-    FAILS(s.resize_for_overwrite(7));
+    FAILS(s.grow_for_overwrite(7));
     FAILS(s.reserve(7));
 
 #undef FAILS

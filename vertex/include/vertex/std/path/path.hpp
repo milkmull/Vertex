@@ -8,6 +8,7 @@
 #include "vertex/base/requires.hpp"
 #include "vertex/base/types.hpp"
 #include "vertex/base/utility.hpp"
+#include "vertex/config/attributes.hpp"
 #include "vertex/std/path/_common/path_base.hpp"
 #include "vertex/std/path/cpath_view.hpp"
 #include "vertex/std/path/path_view.hpp"
@@ -163,6 +164,17 @@ public:
         m_string.clear();
     }
 
+    success reserve(size_t new_capacity)
+    {
+        return m_string.reserve(new_capacity);
+    }
+
+    // Gives the string away. This is left empty.
+    string_type release() noexcept
+    {
+        return vx::move(m_string);
+    }
+
     basic_path& make_preferred() noexcept
     {
         os::path::make_preferred(m_string.data(), size());
@@ -269,6 +281,11 @@ public:
         return m_string.size();
     }
 
+    size_t capacity() const noexcept
+    {
+        return m_string.capacity();
+    }
+
     const string_type& native() const noexcept
     {
         return m_string;
@@ -286,16 +303,19 @@ private:
         basic_path result(get_allocator());
         if (info.exists)
         {
-            const success ok = result.m_string.resize_for_overwrite(os::path::detail::max_relative_size(size(), info));
+            const size_t capacity = os::path::detail::max_relative_size(size(), info);
+            VX_ASSUME(capacity != 0); // or GCC warns about writing to the empty string
+
+            const success ok = result.m_string.grow_for_overwrite(capacity);
             VX_RET_UNEXPECTED_ERR_IF(!ok, ok);
-            result.truncate(os::path::detail::write_relative(data(), size(), info, result.m_string.data()));
+            result.truncate(os::path::detail::write_relative(data(), size(), info, result.m_string.data(), capacity));
         }
         return result;
     }
 
     basic_path& truncate(size_t new_size) noexcept
     {
-        (void)m_string.resize_for_overwrite(new_size); // only fails to grow
+        m_string.shrink(new_size);
         return *this;
     }
 
@@ -329,7 +349,7 @@ private:
             const bool is_own = data() <= s && s <= data() + old_size;
             const size_t off = is_own ? static_cast<size_t>(s - data()) : 0;
 
-            const success ok = m_string.resize_for_overwrite(new_size);
+            const success ok = m_string.grow_for_overwrite(new_size);
             VX_RET_IF_UL(!ok, ok);
 
             s = is_own ? data() + off : s;

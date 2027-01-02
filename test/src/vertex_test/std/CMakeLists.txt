@@ -44,6 +44,9 @@ target_compile_definitions(test_std_path_posix PRIVATE VX_DETAIL_TESTING_PATH)
 vx_add_test(test_std_path_windows "std" path.cpp)
 target_compile_definitions(test_std_path_windows PRIVATE VX_DETAIL_TESTING_PATH VX_DETAIL_TESTING_WINDOWS_PATH)
 
+# Filesystem
+vx_add_test(test_std_filesystem "std" filesystem.cpp)
+
 # Owners of system resources
 vx_add_test(test_std_handle "std" handle.cpp)
 vx_add_test(test_std_file "std" file.cpp)

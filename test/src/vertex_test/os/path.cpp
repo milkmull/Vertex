@@ -841,8 +841,10 @@ static std::basic_string<C> get_relative(const std::basic_string<C>& p, const st
     {
         const size_t capacity = path::detail::max_relative_size(p.size(), info);
         result.resize(capacity);
-        const size_t size = path::detail::write_relative(p.c_str(), p.size(), info, &result[0]);
+        const size_t size = path::detail::write_relative(p.c_str(), p.size(), info, &result[0], capacity);
         VX_SOFT_CHECK(size <= capacity);
+        VX_SOFT_CHECK(path::detail::write_relative(p.c_str(), p.size(), info, &result[0], 1) == size); // too small
+        VX_SOFT_CHECK(path::detail::write_relative(p.c_str(), p.size(), info, &result[0], size) == size);
         result.resize(size);
     }
     return result;

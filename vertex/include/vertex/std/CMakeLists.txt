@@ -5,6 +5,7 @@
 target_sources(Vertex PRIVATE
     algorithm.hpp
     file.hpp
+    filesystem.hpp
     handle.hpp
     initializer_list.hpp
     iterator.hpp
@@ -15,6 +16,7 @@ target_sources(Vertex PRIVATE
 add_subdirectory(algorithm)
 add_subdirectory(atomic)
 add_subdirectory(bit)
+add_subdirectory(filesystem)
 add_subdirectory(format)
 add_subdirectory(functional)
 add_subdirectory(memory)

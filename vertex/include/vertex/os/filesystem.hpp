@@ -4,6 +4,7 @@
 #include "vertex/base/types.hpp"
 #include "vertex/config/export.hpp"
 #include "vertex/base/error/expected.hpp"
+#include "vertex/base/error/return_macros.hpp"
 #include "vertex/base/time/time_point.hpp"
 #include "vertex/os/error_info.hpp"
 #include "vertex/os/handle.hpp"
@@ -147,6 +148,17 @@ VX_API success_info resize_file(const native_cstring p, uint64_t size);
 // false, not an error. Errors are for failing to find out (e.g. permission_denied).
 VX_API expected<bool, error_info> exists(const native_cstring p);
 
+
+// True if both are the same file, also if the paths are different. Follows symlinks. Both must exist.
+inline expected<bool, error_info> equivalent(const native_cstring p1, const native_cstring p2)
+{
+    const auto s1 = stat(p1);
+    VX_RET_UNEXPECTED_IF(!s1, s1.error());
+    const auto s2 = stat(p2);
+    VX_RET_UNEXPECTED_IF(!s2, s2.error());
+    return s1.value().id == s2.value().id;
+}
+
 VX_API success_info create_directory(const native_cstring p, file_permissions mode = file_permissions::all); // single level, an existing directory is resource_already_exists
 VX_API success_info remove_file(const native_cstring p);                                                     // unlink, not for directories
 VX_API success_info remove_directory(const native_cstring p);                                                // rmdir, must be empty
@@ -211,6 +223,11 @@ VX_API expected<size_t, error_info> read_symlink(const native_cstring p, native_
 
 // Resolves symlinks. The path must exist.
 VX_API expected<size_t, error_info> canonical(const native_cstring p, native_char* buf, size_t cap);
+
+// canonical for as much of p as exists, and then the rest normalized. The result is always absolute.
+// This works in buf, which needs room for the absolute path, so the returned size can be more than that
+// of the result if it did not fit.
+VX_API expected<size_t, error_info> weakly_canonical(const native_cstring p, native_char* buf, size_t cap);
 
 // Lexical only: no symlink resolution, and the path need not exist. Windows also resolves
 // "." and "..". POSIX keeps them, because "a/.." is not always "." if a is a symlink.

@@ -219,7 +219,7 @@ constexpr int compare_paths(const L& lhs, const R& rhs) noexcept
 //=============================================================================
 // Compares the text, element by element. Separators are equal however they are written
 // ("a//b" == "a/b"), but nothing is resolved: "a/./b" != "a/b", and case matters. So equal paths are
-// the same place in the filesystem, but others can be too: only the filesystem knows.
+// the same place in the filesystem, but others can be too: see fs::equivalent.
 //=============================================================================
 
 template <typename L, typename R, VX_REQUIRES(detail::is_path_comparable<L, R>::value)>

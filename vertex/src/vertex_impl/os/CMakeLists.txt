@@ -4,6 +4,7 @@
 
 target_sources(Vertex PRIVATE
     failure.hpp
+    filesystem.cpp
     locale_helpers.hpp
     scoped.hpp
 )

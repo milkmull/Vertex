@@ -93,6 +93,10 @@ VX_TEST_CASE(test_files)
     VX_CHECK(fs::create_hard_link(N("b"), N("c")));
     const fs::file_stat b = fs::stat(N("b")).value();
     VX_CHECK(b.hard_links == 2 && b.id == fs::stat(N("c")).value().id);
+    VX_CHECK(fs::equivalent(N("b"), N("c")).value() && fs::equivalent(N("b"), N("./b")).value());
+    VX_CHECK(!fs::equivalent(N("b"), N(".")).value());
+    VX_CHECK(fs::equivalent(N("b"), N("none")).error() == err::resource_not_found);
+    VX_CHECK(fs::equivalent(N("none"), N("b")).error() == err::resource_not_found);
 
     VX_CHECK(fs::remove_file(N("b")));
     VX_CHECK(fs::remove_file(N("c")));
@@ -259,6 +263,41 @@ VX_TEST_CASE(test_paths)
     VX_CHECK(canonical(N("./../vx_test_fs/a")) == canonical(a));
     VX_CHECK(fs::canonical(N("missing"), nullptr, 0).error() == err::resource_not_found);
     VX_CHECK(!fs::absolute(N(""), nullptr, 0).has_value());
+
+    // as much as exists, and then the rest
+    struct
+    {
+        native_cstring input;
+        native_cstring existing;
+        native_cstring rest;
+    } const tests[] = {
+        { N("a"),                N("a"), N("")         },
+        { N("."),                N("."), N("")         },
+        { N("missing"),          N("."), N("/missing") },
+        { N("missing//b/../c/"), N("."), N("/missing/c/") },
+        { N("missing/../a"),     N("."), N("/a")       },
+        { N("a/below/it"),       N("a"), N("/below/it") },
+        { N("./missing/./."),    N("."), N("/missing/") },
+    };
+    for (const auto& t : tests)
+    {
+        native_char buf[2048];
+        native_string expected = canonical(t.existing) + t.rest;
+        path::make_preferred(&expected[0], expected.size());
+        const size_t size = fs::weakly_canonical(t.input, buf, 2048).value();
+        VX_CHECK(native_string(buf, size) == expected && buf[size] == 0);
+
+        // every size: either it fits, or it says how much it needs
+        for (size_t cap = 0; cap < 2 * expected.size() + 40; ++cap)
+        {
+            const size_t n = fs::weakly_canonical(t.input, buf, cap).value();
+            VX_CHECK(n >= cap || native_string(buf, n) == expected);
+            if (n >= cap)
+            {
+                VX_CHECK(fs::weakly_canonical(t.input, buf, n + 1).value() == size || fs::weakly_canonical(t.input, buf, n + 1).value() > n);
+            }
+        }
+    }
 
     VX_CHECK(!fs::exists(N("a/below_a_file")).value());
     VX_CHECK(fs::remove_file(N("a")));

@@ -589,13 +589,21 @@ public:
         return success{};
     }
 
-    // Like resize, but leaves new characters unspecified instead of filling them. For
-    // when all of them are written next.
-    success resize_for_overwrite(size_type new_size) noexcept
+    // Makes it longer, but leaves the new characters unspecified instead of filling them. For when all
+    // of them are written next. new_size must not be less than size().
+    success grow_for_overwrite(size_type new_size) noexcept
     {
+        VX_ASSERT(new_size >= size());
         VX_RET_ERR_IF(new_size > N, err::size_error);
         resize_assume_capacity(new_size);
         return success{};
+    }
+
+    // Removes the characters from new_size on, which must not be more than size()
+    void shrink(size_type new_size) noexcept
+    {
+        VX_ASSERT(new_size <= size());
+        resize_assume_capacity(new_size);
     }
 
     // requires: new_size <= capacity(). Characters past the old size are

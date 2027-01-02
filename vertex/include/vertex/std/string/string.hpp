@@ -1958,33 +1958,24 @@ public:
 
     success resize(size_type new_size, const T c = T())
     {
-        auto& ptr = m_data().ptr;
-        auto& size = m_data().size;
+        const size_type old_size = size();
 
-        if (new_size == size)
+        if (new_size <= old_size)
         {
+            shrink(new_size);
             return success{};
         }
 
-        if (new_size < size)
-        {
-            const size_type shrink_count = size - new_size;
-            pointer end_ptr = ptr + new_size;
-            range::destroy(end_ptr + 1, shrink_count);
-            *end_ptr = T();
-            m_data().size = new_size;
-            return success{};
-        }
-
-        const size_type count = new_size - size;
+        const size_type count = new_size - old_size;
         return append_n<ratio_growth_policy<1, 1>, construct_method::from_char_count>(count, c);
     }
 
-    // Like resize, but leaves new characters unspecified instead of filling them. For
-    // when all of them are written next.
-    success resize_for_overwrite(size_type new_size)
+    // Makes it longer, but leaves the new characters unspecified instead of filling them. For when all
+    // of them are written next. new_size must not be less than size().
+    success grow_for_overwrite(size_type new_size)
     {
         auto& d = m_data();
+        VX_ASSERT(new_size >= d.size);
 
         if (new_size == d.size) // also keeps the shared empty buffer from being written
         {
@@ -2002,18 +1993,25 @@ public:
             }
         }
 
-        if (new_size > d.size)
-        {
-            range::construct(d.ptr + d.size + 1, new_size - d.size);
-        }
-        else
-        {
-            range::destroy(d.ptr + new_size + 1, d.size - new_size);
-        }
-
+        range::construct(d.ptr + d.size + 1, new_size - d.size);
         d.ptr[new_size] = T();
         d.size = new_size;
         return success{};
+    }
+
+    // Removes the characters from new_size on, which must not be more than size(). Keeps the capacity.
+    void shrink(size_type new_size) noexcept
+    {
+        auto& d = m_data();
+        VX_ASSERT(new_size <= d.size);
+        VX_ASSUME(new_size <= d.size); // or GCC warns about writing to the empty string
+
+        if (new_size != d.size) // also keeps the shared empty buffer from being written
+        {
+            range::destroy(d.ptr + new_size + 1, d.size - new_size);
+            d.ptr[new_size] = T();
+            d.size = new_size;
+        }
     }
 
     //=========================================================================

@@ -60,23 +60,28 @@ error try_resize(S& s, const size_t n)
 namespace detail {
 
 template <typename S, typename = void>
-struct has_resize_for_overwrite : traits::false_type
+struct has_grow_for_overwrite : traits::false_type
 {};
 
 template <typename S>
-struct has_resize_for_overwrite<S, traits::void_t<decltype(traits::declval<S&>().resize_for_overwrite(size_t{}))>> : traits::true_type
+struct has_grow_for_overwrite<S, traits::void_t<decltype(traits::declval<S&>().grow_for_overwrite(size_t{})), decltype(traits::declval<S&>().shrink(size_t{}))>> : traits::true_type
 {};
 
 } // namespace detail
 
 // try_resize for when every character is written next. Does not fill the new ones if the
-// string has a way to leave that out.
+// string has grow_for_overwrite() and shrink().
 template <typename S>
 error try_resize_for_overwrite(S& s, const size_t n)
 {
-    if constexpr (detail::has_resize_for_overwrite<S>::value)
+    if constexpr (detail::has_grow_for_overwrite<S>::value)
     {
-        return err::to_error(s.resize_for_overwrite(n));
+        if (n <= s.size())
+        {
+            s.shrink(n);
+            return err::none;
+        }
+        return err::to_error(s.grow_for_overwrite(n));
     }
     else
     {

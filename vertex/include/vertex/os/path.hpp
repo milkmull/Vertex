@@ -566,7 +566,7 @@ constexpr append_info analyze_append(
 //
 // Compares the text, element by element. Separators are equal however they are written
 // ("a//b" and "a/b"), but nothing is resolved: "a/./b" is not "a/b", and case matters. To find out
-// if two paths are the same file, compare the file_id of both (os/filesystem.hpp).
+// if two paths are the same file, use os::fs::equivalent.
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr int compare(
     const C* lhs,
@@ -807,25 +807,34 @@ constexpr size_t max_relative_size(size_t size, relative_info info) noexcept
     return info.up * 3 + (size - info.rest) + 1;
 }
 
-// Returns the size of the result. info must exist, and out must not be a part of p.
+// Writes up to capacity characters, and returns the size of the whole result. info must exist, and out
+// must not be a part of p.
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
-constexpr size_t write_relative(const C* p, size_t size, relative_info info, C* out) noexcept
+constexpr size_t write_relative(const C* p, size_t size, relative_info info, C* out, size_t capacity) noexcept
 {
     size_t n = 0;
+    const auto add = [&](C c)
+    {
+        if (n < capacity)
+        {
+            out[n] = c;
+        }
+        ++n;
+    };
 
     for (size_t i = 0; i < info.up; ++i)
     {
         if (n != 0)
         {
-            out[n++] = C(preferred_separator);
+            add(C(preferred_separator));
         }
-        out[n++] = C(dot);
-        out[n++] = C(dot);
+        add(C(dot));
+        add(C(dot));
     }
 
     if (info.up == 0 && info.rest == size)
     {
-        out[n++] = C(dot);
+        add(C(dot));
         return n;
     }
 
@@ -841,14 +850,14 @@ constexpr size_t write_relative(const C* p, size_t size, relative_info info, C* 
         }
         if (add_separator)
         {
-            out[n++] = C(preferred_separator);
+            add(C(preferred_separator));
             add_separator = false;
         }
-        out[n++] = p[i];
+        add(p[i]);
     }
     if (add_separator && info.rest != size)
     {
-        out[n++] = C(preferred_separator);
+        add(C(preferred_separator));
     }
 
     return n;
