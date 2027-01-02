@@ -205,6 +205,41 @@ public:
         return replace_tail(os::path::parse_extension(data(), size()).pos, add_dot ? dot : T(), a.data(), a.size());
     }
 
+    // Removes ".", "x/.." and repeated separators, in place. Only looks at the text, so the result can
+    // be another place if x is a symlink.
+    basic_path& normalize() noexcept
+    {
+        return truncate(os::path::normalize(data(), size(), m_string.data()));
+    }
+
+    //=========================================================================
+    // generation
+    //=========================================================================
+
+    // A copy after normalize()
+    expected<basic_path, error> lexically_normal() const
+    {
+        auto result = create(*this, get_allocator());
+        if (result)
+        {
+            result.value().normalize();
+        }
+        return result;
+    }
+
+    // How to get from base to this. Empty if there is no way. Only looks at the text.
+    expected<basic_path, error> lexically_relative(basic_path_view<T> base) const
+    {
+        return make_relative(os::path::detail::analyze_relative(data(), size(), base.data(), base.size()));
+    }
+
+    // lexically_relative, or a copy of this if that is empty
+    expected<basic_path, error> lexically_proximate(basic_path_view<T> base) const
+    {
+        const auto info = os::path::detail::analyze_relative(data(), size(), base.data(), base.size());
+        return info.exists ? make_relative(info) : create(*this, get_allocator());
+    }
+
     //=========================================================================
     // observers
     //=========================================================================
@@ -239,7 +274,24 @@ public:
         return m_string;
     }
 
+    allocator_type get_allocator() const noexcept
+    {
+        return m_string.get_allocator();
+    }
+
 private:
+
+    expected<basic_path, error> make_relative(os::path::detail::relative_info info) const
+    {
+        basic_path result(get_allocator());
+        if (info.exists)
+        {
+            const success ok = result.m_string.resize_for_overwrite(os::path::detail::max_relative_size(size(), info));
+            VX_RET_UNEXPECTED_ERR_IF(!ok, ok);
+            result.truncate(os::path::detail::write_relative(data(), size(), info, result.m_string.data()));
+        }
+        return result;
+    }
 
     basic_path& truncate(size_t new_size) noexcept
     {

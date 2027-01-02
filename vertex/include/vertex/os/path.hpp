@@ -134,6 +134,8 @@ constexpr void make_preferred(C* p, size_t size) noexcept
 // decomposition
 //==============================================================================
 
+namespace detail {
+
 // https://github.com/boostorg/filesystem/blob/30b312e5c0335831af61ad16802e888f5fb344ea/src/path.cpp#L983
 // https://github.com/microsoft/STL/blob/fc15609a0f2ae2a134c34e7c9a13977994f37367/stl/inc/filesystem#L371
 
@@ -210,16 +212,18 @@ constexpr size_t find_root_directory_start(
     return 0;
 }
 
+} // namespace detail
+
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr substring parse_root_name(const C* p, size_t size) noexcept
 {
-    return substring{ 0, find_root_directory_start(p, size) };
+    return substring{ 0, detail::find_root_directory_start(p, size) };
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr substring parse_root_directory(const C* p, size_t size) noexcept
 {
-    const size_t off = find_root_directory_start(p, size);
+    const size_t off = detail::find_root_directory_start(p, size);
 
     // Count consecutive directory separators starting from off
     size_t count = 0;
@@ -278,7 +282,7 @@ constexpr substring parse_parent_path(const C* p, size_t size) noexcept
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr substring parse_filename(const C* p, size_t size) noexcept
 {
-    const size_t root_name_end = find_root_directory_start(p, size);
+    const size_t root_name_end = detail::find_root_directory_start(p, size);
 
     // Start searching backward from the end of the string
     for (size_t i = size; i > root_name_end; --i)
@@ -292,6 +296,8 @@ constexpr substring parse_filename(const C* p, size_t size) noexcept
     // If no directory separator is found, the entire string is the filename
     return substring{ root_name_end, size - root_name_end };
 }
+
+namespace detail {
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr substring find_extension(const C* p, size_t length, size_t filename_start) noexcept
@@ -352,17 +358,19 @@ constexpr substring find_extension(const C* p, size_t length, size_t filename_st
     return substring{ size, 0 };
 }
 
+} // namespace detail
+
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr substring parse_extension(const C* p, size_t size) noexcept
 {
-    return find_extension(p, size, parse_filename(p, size).pos);
+    return detail::find_extension(p, size, parse_filename(p, size).pos);
 }
 
 template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
 constexpr substring parse_stem(const C* p, size_t size) noexcept
 {
     const auto filename = parse_filename(p, size);
-    return substring{ filename.pos, find_extension(p, size, filename.pos).pos - filename.pos };
+    return substring{ filename.pos, detail::find_extension(p, size, filename.pos).pos - filename.pos };
 }
 
 // Returns the length of the path after removing its last component
@@ -410,13 +418,72 @@ constexpr bool is_absolute(const C* p, size_t size) noexcept
         return size >= 3 && is_directory_separator(p[2]);
     }
 
-    return find_root_directory_start(p, size) != 0;
+    return detail::find_root_directory_start(p, size) != 0;
 
 #else
 
     return size != 0 && is_directory_separator(p[0]);
 
 #endif // VX_DETAIL_OS_WINDOWS_PATH
+}
+
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr bool is_dotdot(const C* p, size_t size) noexcept
+{
+    return size == 2 && is_dot_or_dotdot(p, size);
+}
+
+//==============================================================================
+// elements
+//==============================================================================
+// The root name, the root directory (one separator, even if there are more), and then each name:
+// "c:/a//b" has "c:", "/", "a" and "b". A separator at the end adds an empty element, like in the
+// standard library: "a/" has "a" and "".
+//
+//     for (substring e = first_element(p, size); e.pos != size; e = next_element(p, size, e))
+//==============================================================================
+
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr substring first_element(const C* p, size_t size) noexcept
+{
+    const auto root_directory = parse_root_directory(p, size);
+    if (root_directory.pos != 0)
+    {
+        return substring{ 0, root_directory.pos };
+    }
+    if (root_directory.size != 0)
+    {
+        return substring{ 0, 1 };
+    }
+    return substring{ 0, find_separator(p, 0, size) };
+}
+
+// prev must not be the end
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr substring next_element(const C* p, size_t size, substring prev) noexcept
+{
+    size_t pos = prev.pos + prev.size;
+
+    if (prev.size == 0 || pos == size)
+    {
+        return substring{ size, 0 };
+    }
+
+    if (prev.pos == 0 && detail::find_root_directory_start(p, size) == pos)
+    {
+        // after the root name
+        return is_directory_separator(p[pos]) ? substring{ pos, 1 } : substring{ pos, find_separator(p, pos, size) - pos };
+    }
+
+    const bool is_name = !is_directory_separator(p[prev.pos]);
+    pos = static_cast<size_t>(detail::skip_separators(p + pos, p + size) - p);
+
+    if (pos == size && is_name)
+    {
+        // the empty one is at the last separator, because size is the end
+        return substring{ size - 1, 0 };
+    }
+    return substring{ pos, find_separator(p, pos, size) - pos };
 }
 
 //==============================================================================
@@ -590,6 +657,204 @@ constexpr int compare(
         ++rhs_it;
     }
 }
+
+//==============================================================================
+// generation
+//==============================================================================
+
+// Removes ".", "x/.." and repeated separators, and makes the separators preferred. An empty result
+// is ".". Only looks at the text, so the result can be another place if x is a symlink.
+//
+// Returns the size of the result, which is never more than size. out can be p.
+//
+// https://en.cppreference.com/w/cpp/filesystem/path (normalization)
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr size_t normalize(const C* p, size_t size, C* out) noexcept
+{
+    const auto root_directory = parse_root_directory(p, size);
+    size_t n = 0;
+
+    for (; n < root_directory.pos; ++n)
+    {
+        out[n] = is_directory_separator(p[n]) ? C(preferred_separator) : p[n];
+    }
+    if (root_directory.size != 0)
+    {
+        out[n++] = C(preferred_separator);
+    }
+    const size_t root_end = n;
+
+    // Every name that is not the last one has a separator after it, in p and in out. Nothing is
+    // written past where it was read, so out can be p.
+    size_t pos = root_directory.pos + root_directory.size;
+    while (pos < size)
+    {
+        const size_t end = find_separator(p, pos, size);
+        const size_t count = end - pos;
+        const C* const name = p + pos;
+
+        pos = static_cast<size_t>(detail::skip_separators(p + end, p + size) - p);
+
+        const bool dotdot = is_dotdot(name, count);
+        if (count == 1 && is_dot_or_dotdot(name, count))
+        {
+            continue;
+        }
+        if (dotdot && n != root_end)
+        {
+            size_t start = n - 1;
+            while (start != root_end && !is_directory_separator(out[start - 1]))
+            {
+                --start;
+            }
+            if (!is_dotdot(out + start, n - 1 - start))
+            {
+                n = start;
+                continue;
+            }
+        }
+        else if (dotdot && root_directory.size != 0)
+        {
+            // the parent of the root is the root
+            continue;
+        }
+
+        for (size_t i = 0; i < count; ++i)
+        {
+            out[n++] = name[i];
+        }
+        if (pos != end)
+        {
+            out[n++] = C(preferred_separator);
+        }
+    }
+
+    if (n == 0 && size != 0)
+    {
+        out[n++] = C(dot);
+    }
+    else if (n - root_end >= 3 && is_directory_separator(out[n - 1]) && is_dotdot(out + n - 3, 2) && (n - root_end == 3 || is_directory_separator(out[n - 4])))
+    {
+        // no separator after a ".." at the end
+        --n;
+    }
+
+    return n;
+}
+
+namespace detail {
+
+// How to get from base to a path: `up` times "..", and then the path from `rest`.
+// If there is no way, `exists` is false and the other fields are unused.
+struct relative_info
+{
+    bool exists;
+    size_t up;
+    size_t rest;
+};
+
+// Only looks at the text, and does not normalize it.
+//
+// https://en.cppreference.com/w/cpp/filesystem/path/lexically_normal (lexically_relative)
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr relative_info analyze_relative(const C* p, size_t size, const C* base, size_t base_size) noexcept
+{
+    const auto root = parse_root_directory(p, size);
+    const auto base_root = parse_root_directory(base, base_size);
+
+    if (compare(p, root.pos, base, base_root.pos) != 0 || is_absolute(p, size) != is_absolute(base, base_size) || (root.size != 0) != (base_root.size != 0))
+    {
+        return relative_info{ false, 0, 0 };
+    }
+
+    // skip what is the same
+    substring a = first_element(p, size);
+    substring b = first_element(base, base_size);
+    while (a.pos != size && b.pos != base_size && compare(p + a.pos, a.size, base + b.pos, b.size) == 0)
+    {
+        a = next_element(p, size, a);
+        b = next_element(base, base_size, b);
+    }
+
+    // every name that is left in base is one up, and every ".." is one less
+    size_t up = 0;
+    size_t down = 0;
+    for (; b.pos != base_size; b = next_element(base, base_size, b))
+    {
+        if (is_dotdot(base + b.pos, b.size))
+        {
+            ++down;
+        }
+        else if (b.size != 0 && !is_dot_or_dotdot(base + b.pos, b.size))
+        {
+            ++up;
+        }
+    }
+
+    if (down > up)
+    {
+        return relative_info{ false, 0, 0 };
+    }
+
+    up -= down;
+    const bool is_same = up == 0 && a.size == 0;
+    return relative_info{ true, up, is_same ? size : a.pos };
+}
+
+// The most characters that write_relative writes
+constexpr size_t max_relative_size(size_t size, relative_info info) noexcept
+{
+    return info.up * 3 + (size - info.rest) + 1;
+}
+
+// Returns the size of the result. info must exist, and out must not be a part of p.
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr size_t write_relative(const C* p, size_t size, relative_info info, C* out) noexcept
+{
+    size_t n = 0;
+
+    for (size_t i = 0; i < info.up; ++i)
+    {
+        if (n != 0)
+        {
+            out[n++] = C(preferred_separator);
+        }
+        out[n++] = C(dot);
+        out[n++] = C(dot);
+    }
+
+    if (info.up == 0 && info.rest == size)
+    {
+        out[n++] = C(dot);
+        return n;
+    }
+
+    // Not like append, where a name such as "c:" would replace everything before it:
+    // https://cplusplus.github.io/LWG/issue3070
+    bool add_separator = n != 0;
+    for (size_t i = info.rest; i < size; ++i)
+    {
+        if (is_directory_separator(p[i]))
+        {
+            add_separator = true;
+            continue;
+        }
+        if (add_separator)
+        {
+            out[n++] = C(preferred_separator);
+            add_separator = false;
+        }
+        out[n++] = p[i];
+    }
+    if (add_separator && info.rest != size)
+    {
+        out[n++] = C(preferred_separator);
+    }
+
+    return n;
+}
+
+} // namespace detail
 
 } // namespace path
 } // namespace os

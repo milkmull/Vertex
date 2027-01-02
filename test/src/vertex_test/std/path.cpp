@@ -4,12 +4,14 @@
 #include "vertex_test/test.hpp"
 
 #include "vertex/base/utility.hpp"
+#include "vertex/std/container/hash_map.hpp"
 #include "vertex/std/file.hpp"
 #include "vertex/std/memory/default_allocator.hpp"
 #include "vertex/std/path/path.hpp"
 #include "vertex/std/string/static_string.hpp"
 
 #include <cstdio>
+#include <iterator>
 #include <string>
 #include <type_traits>
 
@@ -338,6 +340,7 @@ VX_TEST_CASE(test_compare)
 //=============================================================================
 
 static size_t memory_left = 0;
+static size_t allocations = 0;
 
 template <typename T>
 struct limited_allocator : mem::default_allocator<T>
@@ -352,11 +355,13 @@ struct limited_allocator : mem::default_allocator<T>
 
     T* allocate(size_t n)
     {
+        ++allocations;
         return (n * sizeof(T) <= memory_left) ? base::allocate(n) : nullptr;
     }
 
     T* reallocate(T* p, size_t old_n, size_t n)
     {
+        ++allocations;
         return (n * sizeof(T) <= memory_left) ? base::reallocate(p, old_n, n) : nullptr;
     }
 };
@@ -380,6 +385,186 @@ VX_TEST_CASE(test_out_of_memory)
     memory_left = 10000;
     VX_CHECK(p.append(text) && p.size() == 1006);
     VX_CHECK(is(limited_path("a") / u8path("b"), "a" SEP "b"));
+}
+
+//=============================================================================
+// elements
+//=============================================================================
+
+static_assert(std::is_same<std::iterator_traits<path::iterator>::iterator_category, std::input_iterator_tag>::value, "");
+static_assert(std::is_same<path::iterator::value_type, path_view>::value, "");
+static_assert(std::is_same<path::iterator, path_view::iterator>::value, "");
+
+VX_TEST_CASE(test_iterator)
+{
+    VX_CHECK(u8path::iterator() == u8path::iterator());
+    VX_CHECK(u8path().begin() == u8path().end());
+    VX_CHECK(u8path_view().begin() == u8path_view().end());
+
+    const u8path p("/a//b/");
+    const char* const expected[] = { "/", "a", "b", "" };
+    size_t n = 0;
+    for (const u8path_view element : p)
+    {
+        VX_CHECK(n < 4 && is(element, expected[n]));
+        ++n;
+    }
+    VX_CHECK(n == 4);
+
+    auto it = p.begin();
+    VX_CHECK(it->has_root_directory() && it != p.end());
+    VX_CHECK(is(*it++, "/") && is(*it, "a") && is(*++it, "b"));
+
+    // joined, they are the path again
+    u8path joined;
+    for (const u8path_view element : p)
+    {
+        joined /= element;
+    }
+    VX_CHECK(joined == p);
+}
+
+//=============================================================================
+// generation
+//=============================================================================
+
+VX_TEST_CASE(test_normal)
+{
+    u8path p("a//b/../c/.");
+    VX_CHECK(is(p.lexically_normal().value(), "a" SEP "c" SEP));
+    VX_CHECK(is(p, "a//b/../c/."));
+
+    const char* const data = p.data();
+    VX_CHECK(is(p.normalize(), "a" SEP "c" SEP));
+    VX_CHECK(p.data() == data); // in place
+
+    VX_CHECK(is(u8path().normalize(), "") && is(u8path("a/..").normalize(), "."));
+    VX_CHECK(u8path().lexically_normal().value().empty());
+}
+
+VX_TEST_CASE(test_relative)
+{
+    VX_CHECK(is(u8path("a/b/c").lexically_relative("a/x/y").value(), ".." SEP ".." SEP "b" SEP "c"));
+    VX_CHECK(is(u8path("a").lexically_relative("a").value(), "."));
+    VX_CHECK(u8path("a").lexically_relative("/a").value().empty());
+
+    // a part of the same path
+    const u8path p("a/b/c");
+    VX_CHECK(is(p.lexically_relative(p.parent_path()).value(), "c"));
+}
+
+VX_TEST_CASE(test_proximate)
+{
+    struct
+    {
+        const char* input;
+        const char* base;
+        const char* expected;
+    } const tests[] = {
+        { "", "", "." },
+        { "/a/d", "/a/b/c", "../../d" },
+        { "/a/b/c", "/a/d", "../b/c" },
+        { "a/b/c", "a", "b/c" },
+        { "a/b/c", "a/b/c/x/y", "../.." },
+        { "a/b/c", "a/b/c", "." },
+        { "a/b", "c/d", "../../a/b" },
+#if defined(VX_DETAIL_OS_WINDOWS_PATH)
+        { "C:/Temp", "D:/Temp", "C:/Temp" },
+        { "C:/Temp", "Temp", "C:/Temp" },
+        { "Temp", "C:/Temp", "Temp" },
+        { "C:Temp1", "C:Temp2", "../Temp1" },
+#else
+        { "/Temp", "Temp", "/Temp" },
+        { "Temp", "/Temp", "Temp" },
+        { "/Temp1", "/Temp2", "../Temp1" },
+#endif
+        { "one", "/two", "one" },
+        { "cat", "../../../meow", "cat" },
+        { "cat", "../../../meow/././././.", "cat" },
+        { "a/b/c/x/y/z", "a/b/c/d/./e/../f/g", "../../../x/y/z" },
+        { "a/b/c/x/y/z", "a/b/c/d/./e/../f/g/../../..", "x/y/z" },
+        // https://cplusplus.github.io/LWG/issue3070
+        { "/a:/b:", "/a:/c:", "../b:" },
+#if defined(VX_DETAIL_OS_WINDOWS_PATH)
+        { R"(\\?\a:\meow)", R"(\\?\a:\meow)", "." },
+        { R"(\\?\a:\meow\a\b)", R"(\\?\a:\meow)", "a/b" },
+        { R"(\\?\a:\meow)", R"(\\?\a:\meow\a\b)", "../.." },
+        { R"(a:\meow)", R"(\\?\a:\meow)", R"(a:\meow)" },
+        { R"(\\?\a:\meow)", R"(a:\meow)", R"(\\?\a:\meow)" },
+#endif
+    };
+
+    for (const auto& t : tests)
+    {
+        VX_CHECK(u8path(t.input).lexically_proximate(t.base).value() == t.expected);
+    }
+}
+
+// One allocation for the result, and none for anything else
+VX_TEST_CASE(test_allocations)
+{
+    using counted_path = basic_path<char, limited_allocator<char>>;
+    memory_left = 10000;
+
+    // too long for a small buffer, if the string gets one
+    counted_path p(std::string(300, 'a') + "/./b/../c/d");
+    const counted_path base(std::string(300, 'a') + "/x/y");
+
+    allocations = 0;
+    VX_CHECK(p.lexically_normal().value().size() == 304);
+    VX_CHECK(allocations == 1);
+
+    allocations = 0;
+    VX_CHECK(!p.lexically_relative(base).value().empty());
+    VX_CHECK(allocations == 1);
+
+    allocations = 0;
+    VX_CHECK(!p.lexically_proximate(base).value().empty());
+    VX_CHECK(p.lexically_proximate("/").value() == p);
+    VX_CHECK(allocations == 2);
+
+    allocations = 0;
+    size_t n = 0;
+    for (const u8path_view element : p)
+    {
+        n += element.size();
+    }
+    VX_CHECK(n == 306 && p.normalize().size() == 304);
+    VX_CHECK(allocations == 0);
+
+    memory_left = 10;
+    VX_CHECK(p.lexically_normal().error() == err::out_of_memory);
+    VX_CHECK(p.lexically_relative(base).error() == err::out_of_memory);
+    VX_CHECK(p.lexically_proximate("/").error() == err::out_of_memory);
+}
+
+//=============================================================================
+// hash
+//=============================================================================
+
+VX_TEST_CASE(test_hash)
+{
+    const auto hash_of = [](const char* p)
+    {
+        const hash_t h = hash<u8path_view>()(u8path_view(p));
+        VX_SOFT_CHECK(h == hash<u8path>()(u8path(p)) && h == hash<basic_cpath_view<char>>()(basic_cpath_view<char>(p)));
+        return h;
+    };
+
+    // the same for equal paths, and almost surely not for others
+    const char* const paths[] = { "", "/", "//", "a", "/a", "//a", "a/", "a//", "a/b", "a//b", "a\\b", "ab", "b/a", "A", "c:", "c:/", "c:\\", "c:a", "c:/a", "//s/a", "\\\\s\\a", "//s", "a/./b", "." };
+    for (const char* const a : paths)
+    {
+        for (const char* const b : paths)
+        {
+            VX_CHECK((hash_of(a) == hash_of(b)) == (u8path_view(a) == b));
+        }
+    }
+
+    flat_map<u8path, int> map;
+    map[u8path("a/b")] = 1;
+    map[u8path("a//b")] = 2;
+    VX_CHECK(map.size() == 1 && map[u8path("a/b")] == 2);
 }
 
 //=============================================================================

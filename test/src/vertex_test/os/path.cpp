@@ -625,6 +625,298 @@ VX_TEST_CASE(test_compare)
     }
 }
 
+//=============================================================================
+// elements
+//=============================================================================
+
+// "[a][b]"
+template <typename C>
+static std::string list_elements(const std::basic_string<C>& p)
+{
+    std::string result;
+    for (auto e = path::first_element(p.c_str(), p.size()); e.pos != p.size(); e = path::next_element(p.c_str(), p.size(), e))
+    {
+        result += '[';
+        for (size_t i = 0; i < e.size; ++i)
+        {
+            result += static_cast<char>(p[e.pos + i]);
+        }
+        result += ']';
+    }
+    return result;
+}
+
+VX_TEST_CASE(test_elements)
+{
+    struct
+    {
+        native_cstring input;
+        const char* expected;
+    } const tests[] = {
+        { N(""),                   ""                   },
+        { N("hello"),              "[hello]"            },
+        { N("hello world"),        "[hello world]"      },
+        { N("/"),                  "[/]"                },
+        { N("///"),                "[/]"                },
+        { N("/cat"),               "[/][cat]"           },
+        { N("/////cat"),           "[/][cat]"           },
+        { N("/cat/"),              "[/][cat][]"         },
+        { N("a/"),                 "[a][]"              },
+        { N("a/b//c////d////e///"), "[a][b][c][d][e][]" },
+        { N("./../."),             "[.][..][.]"         },
+#if WINDOWS_RULES
+        { N("c:"),                 "[c:]"               },
+        { N("c:/"),                "[c:][/]"            },
+        { N("c:/cat"),             "[c:][/][cat]"       },
+        { N("c:/cat\\"),         "[c:][/][cat][]"     },
+        { N("c:cat/dog"),          "[c:][cat][dog]"     },
+        { N("c://///cat"),         "[c:][/][cat]"       },
+        { N("//?/x:/a"),           "[//?/x:][/][a]"     },
+        { N("//server"),           "[//server]"         },
+        { N("//server//share/"),   "[//server][/][share][]" },
+#else
+        { N("c:/cat"),             "[c:][cat]"          },
+        { N("//server/share"),     "[/][server][share]" },
+#endif
+    };
+
+    for (const auto& t : tests)
+    {
+        const native_string p = t.input;
+        VX_SOFT_CHECK(report(list_elements(p) == t.expected, p, N(""), "elements"));
+        VX_SOFT_CHECK(report(list_elements(convert<char16_t>(p)) == t.expected, p, N(""), "elements for other characters"));
+    }
+
+    // together they are the path again
+    for (const decomposition& t : decompositions)
+    {
+        const native_string p = t.input;
+        size_t pos = 0;
+        for (auto e = path::first_element(p.c_str(), p.size()); e.pos != p.size(); e = path::next_element(p.c_str(), p.size(), e))
+        {
+            for (; pos < e.pos; ++pos)
+            {
+                VX_SOFT_CHECK(report(path::is_directory_separator(p[pos]), p, N(""), "elements"));
+            }
+            pos = e.pos + e.size;
+        }
+        for (; pos < p.size(); ++pos)
+        {
+            VX_SOFT_CHECK(report(path::is_directory_separator(p[pos]), p, N(""), "elements"));
+        }
+    }
+}
+
+//=============================================================================
+// generation
+//=============================================================================
+
+// with the separators that the results have
+static native_string preferred(native_string p)
+{
+    path::make_preferred(&p[0], p.size());
+    return p;
+}
+
+template <typename C>
+static std::basic_string<C> normalize(const std::basic_string<C>& p)
+{
+    std::basic_string<C> result(p.size(), C('!'));
+    result.resize(path::normalize(p.c_str(), p.size(), &result[0]));
+    return result;
+}
+
+struct normalization
+{
+    native_cstring input;
+    native_cstring expected;
+};
+
+// clang-format off
+static const normalization normalizations[] = {
+    { N(""), N("") },
+    { N("cat/./dog/.."), N("cat/") },
+    { N("cat/.///dog/../"), N("cat/") },
+#if defined(VX_DETAIL_OS_WINDOWS_PATH)
+    { N("C:"), N("C:") },
+    { N("C:drive_relative"), N("C:drive_relative") },
+    { N("C:/"), N("C:/") },
+    { N("C:\\"), N("C:\\") },
+    { N("C:////"), N("C:/") },
+    { N("C:\\\\\\\\"), N("C:\\") },
+    { N("C:/absolute"), N("C:/absolute") },
+    { N("C://///absolute"), N("C:/absolute") },
+#endif
+    { N("/root_relative"), N("/root_relative") },
+    { N("////root_relative"), N("/root_relative") },
+#if defined(VX_DETAIL_OS_WINDOWS_PATH)
+    { N("//server/share"), N("//server/share") },
+    { N("//server///share"), N("//server/share") },
+#else
+    { N("//server/share"), N("/server/share") },
+    { N("//server///share"), N("/server/share") },
+#endif
+#if defined(VX_DETAIL_OS_WINDOWS_PATH)
+    { N("//?/device"), N("//?/device") },
+    { N(R"(/??/device)"), N(R"(/??/device)") },
+    { N("//./device"), N("//./device") },
+    { N("//?/UNC/server/share"), N("//?/UNC/server/share") },
+#endif
+    { N("/a/b//c//d//e//f"), N("/a/b/c/d/e/f") },
+    { N("/meow/"), N("/meow/") },
+    { N("/meow//"), N("/meow/") },
+    { N("/a/./b/././c/././."), N("/a/b/c/") },
+    { N("/a/./b/././c/./././"), N("/a/b/c/") },
+    { N("."), N(".") },
+    { N("./"), N(".") },
+    { N("./."), N(".") },
+    { N("././"), N(".") },
+    { N("/a/b/c/d/e/../f/../../../g/h"), N("/a/b/g/h") },
+    { N("/a/b/c/d/e/../f/../../../g/h/.."), N("/a/b/g/") },
+    { N("/a/b/c/d/e/../f/../../../g/h/../"), N("/a/b/g/") },
+    { N("../../.."), N("../../..") },
+    { N("../../../"), N("../../..") },
+    { N("../../../a/b/c"), N("../../../a/b/c") },
+    { N("/../../.."), N("/") },
+    { N("/../../../"), N("/") },
+    { N("/../../../a/b/c"), N("/a/b/c") },
+    { N("a/.."), N(".") },
+    { N("a/../"), N(".") },
+    { N("/////hello//world//a//b/c/././d/../../../..//..///other/x/y//z/.././../file.txt"), N("/hello/other/x/file.txt") },
+    { N("a"), N("a") },
+    { N("a/"), N("a/") },
+    { N(".a/..b/..."), N(".a/..b/...") },
+    { N("..a/../b"), N("b") },
+    { N("a/b/.."), N("a/") },
+    { N("../a/.."), N("..") },
+    { N("../a/../"), N("..") },
+    { N("../../a/../../b"), N("../../../b") },
+    { N("a/../.."), N("..") },
+    { N("a../"), N("a../") },
+    { N("/a../"), N("/a../") },
+#if defined(VX_DETAIL_OS_WINDOWS_PATH)
+    { N("c:/.."), N("c:/") },
+    { N("c:.."), N("c:..") },
+    { N("c:../"), N("c:..") },
+    { N("c:a/.."), N("c:") },
+    { N("c:a/../b"), N("c:b") },
+    { N("//server/../a"), N("//server/a") },
+    { N(R"(a/.\b\../c)"), N("a/c") },
+#endif
+};
+// clang-format on
+
+VX_TEST_CASE(test_normalize)
+{
+    for (const normalization& t : normalizations)
+    {
+        const native_string p = t.input;
+        const native_string expected = preferred(t.expected);
+
+        VX_SOFT_CHECK(report(normalize(p) == expected, p, N(""), "normalize"));
+        VX_SOFT_CHECK(report(normalize(convert<char16_t>(p)) == convert<char16_t>(expected), p, N(""), "normalize for other characters"));
+        VX_SOFT_CHECK(report(normalize(expected) == expected, p, N(""), "normalize of the result"));
+
+        native_string same = p;
+        same.resize(path::normalize(same.c_str(), same.size(), &same[0]));
+        VX_SOFT_CHECK(report(same == expected, p, N(""), "normalize in place"));
+    }
+
+    // in place is also the same for every other path here
+    for (const decomposition& t : decompositions)
+    {
+        native_string same = t.input;
+        const native_string expected = normalize(same);
+        same.resize(path::normalize(same.c_str(), same.size(), &same[0]));
+        VX_SOFT_CHECK(report(same == expected, t.input, N(""), "normalize in place"));
+    }
+}
+
+template <typename C>
+static std::basic_string<C> get_relative(const std::basic_string<C>& p, const std::basic_string<C>& base)
+{
+    const path::detail::relative_info info = path::detail::analyze_relative(p.c_str(), p.size(), base.c_str(), base.size());
+    std::basic_string<C> result;
+    if (info.exists)
+    {
+        const size_t capacity = path::detail::max_relative_size(p.size(), info);
+        result.resize(capacity);
+        const size_t size = path::detail::write_relative(p.c_str(), p.size(), info, &result[0]);
+        VX_SOFT_CHECK(size <= capacity);
+        result.resize(size);
+    }
+    return result;
+}
+
+struct relative
+{
+    native_cstring input;
+    native_cstring base;
+    native_cstring expected; // empty if there is no way
+};
+
+// clang-format off
+static const relative relatives[] = {
+    { N(""), N(""), N(".") },
+    { N("/a/d"), N("/a/b/c"), N("../../d") },
+    { N("/a/b/c"), N("/a/d"), N("../b/c") },
+    { N("a/b/c"), N("a"), N("b/c") },
+    { N("a/b/c"), N("a/b/c/x/y"), N("../..") },
+    { N("a/b/c"), N("a/b/c"), N(".") },
+    { N("a/b"), N("c/d"), N("../../a/b") },
+#if defined(VX_DETAIL_OS_WINDOWS_PATH)
+    { N("C:/Temp"), N("D:/Temp"), N("") },
+    { N("C:/Temp"), N("Temp"), N("") },
+    { N("Temp"), N("C:/Temp"), N("") },
+    { N("C:Temp1"), N("C:Temp2"), N("../Temp1") },
+#else
+    { N("/Temp"), N("Temp"), N("") },
+    { N("Temp"), N("/Temp"), N("") },
+    { N("/Temp1"), N("/Temp2"), N("../Temp1") },
+#endif
+    { N("one"), N("/two"), N("") },
+    { N("cat"), N("../../../meow"), N("") },
+    { N("cat"), N("../../../meow/././././."), N("") },
+    { N("a/b/c/x/y/z"), N("a/b/c/d/./e/../f/g"), N("../../../x/y/z") },
+    { N("a/b/c/x/y/z"), N("a/b/c/d/./e/../f/g/../../.."), N("x/y/z") },
+    // https://cplusplus.github.io/LWG/issue3070
+    { N("/a:/b:"), N("/a:/c:"), N("../b:") },
+#if defined(VX_DETAIL_OS_WINDOWS_PATH)
+    { N(R"(\\?\a:\meow)"), N(R"(\\?\a:\meow)"), N(".") },
+    { N(R"(\\?\a:\meow\a\b)"), N(R"(\\?\a:\meow)"), N("a/b") },
+    { N(R"(\\?\a:\meow)"), N(R"(\\?\a:\meow\a\b)"), N("../..") },
+    // UNC/DOS together should return an empty path
+    { N(R"(a:\meow)"), N(R"(\\?\a:\meow)"), N("") },
+    { N(R"(\\?\a:\meow)"), N(R"(a:\meow)"), N("") },
+#endif
+    { N("a/b/"), N("a"), N("b/") },
+    { N("a/"), N("a"), N(".") },
+    { N("a"), N("a/"), N(".") },
+    { N("a/"), N("a/b"), N("../") },
+    { N("a//b///c"), N("a"), N("b/c") },
+    { N("a"), N(""), N("a") },
+    { N(""), N("a"), N("..") },
+    { N("/"), N("/a/b"), N("../..") },
+    { N("/a"), N("/"), N("a") },
+#if defined(VX_DETAIL_OS_WINDOWS_PATH)
+    { N("c:/a/c:"), N("c:/a"), N("c:") },
+    { N("/a"), N("a"), N("") }, // the root directory is that of the current drive
+#endif
+};
+// clang-format on
+
+VX_TEST_CASE(test_relative)
+{
+    for (const relative& t : relatives)
+    {
+        const native_string p = t.input;
+        const native_string base = t.base;
+        const native_string expected = preferred(t.expected);
+        VX_SOFT_CHECK(report(get_relative(p, base) == expected, p, base, "relative"));
+        VX_SOFT_CHECK(report(get_relative(convert<char16_t>(p), convert<char16_t>(base)) == convert<char16_t>(expected), p, base, "relative for other characters"));
+    }
+}
+
 // Only for characters
 template <typename C, typename = void>
 struct can_parse : traits::false_type

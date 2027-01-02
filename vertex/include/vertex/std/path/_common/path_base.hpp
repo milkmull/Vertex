@@ -1,11 +1,13 @@
 #pragma once
 
+#include "vertex/base/hash.hpp"
 #include "vertex/base/requires.hpp"
 #include "vertex/base/traits/bool_constant.hpp"
 #include "vertex/base/traits/conditional.hpp"
 #include "vertex/base/traits/is_convertible.hpp"
 #include "vertex/base/types.hpp"
 #include "vertex/os/path.hpp"
+#include "vertex/std/path/_common/path_iterator.hpp"
 #include "vertex/std/traits/path_traits.hpp"
 
 namespace vx {
@@ -21,6 +23,9 @@ class path_base
     using view_type = basic_path_view<T>;
 
 public:
+
+    using iterator = path_iterator<T>;
+    using const_iterator = iterator;
 
     static constexpr T preferred_separator = static_cast<T>(os::path::preferred_separator);
 
@@ -72,6 +77,22 @@ public:
     constexpr view_type extension() const noexcept
     {
         return sub(os::path::parse_extension(data(), size()));
+    }
+
+    //=========================================================================
+    // elements
+    //=========================================================================
+
+    // The root name, the root directory and then each name. Like in the standard library, a separator
+    // at the end adds an empty one.
+    constexpr iterator begin() const noexcept
+    {
+        return iterator(view_type(data(), size()), os::path::first_element(data(), size()));
+    }
+
+    constexpr iterator end() const noexcept
+    {
+        return iterator(view_type(data(), size()), { size(), 0 });
     }
 
     //=========================================================================
@@ -236,5 +257,41 @@ constexpr bool operator>=(const L& lhs, const R& rhs) noexcept
 {
     return detail::compare_paths(lhs, rhs) >= 0;
 }
+
+//=============================================================================
+// hash
+//=============================================================================
+
+// Equal paths have the same hash, also if their types are different. Not the same as the hash of the
+// string, because "a//b" == "a/b".
+template <typename P>
+struct hash<P, VX_TRAITS_REQUIRES_TYPE(traits::is_path<P>::value)>
+{
+    using is_avalanching = void;
+
+    hash_t operator()(const P& p) const noexcept
+    {
+        const auto* const data = p.data();
+        const auto root = os::path::parse_root_directory(data, p.size());
+
+        // a root name can have either separator
+        hash_t h = root.size != 0;
+        for (size_t i = 0; i < root.pos; ++i)
+        {
+            const bool is_separator = os::path::is_directory_separator(data[i]);
+            h = hashing::combine(h, static_cast<hash_t>(is_separator ? P::preferred_separator : data[i]));
+        }
+
+        for (auto it = p.begin(); it != p.end(); ++it)
+        {
+            const auto name = *it;
+            if (static_cast<size_t>(name.data() - data) >= root.pos + (root.size != 0))
+            {
+                h = hashing::combine(h, hashing::hash_bytes(name.data(), name.size() * sizeof(*data)));
+            }
+        }
+        return hashing::mix_bits(h);
+    }
+};
 
 } // namespace vx
