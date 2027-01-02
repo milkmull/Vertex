@@ -27,6 +27,7 @@ constexpr lock_free_level lock_free_level_for_size(size_t size) noexcept
         : size == 2  ? static_cast<lock_free_level>(VX_DETAIL_CPU_ATOMIC_LOCK_FREE_16)
         : size == 4  ? static_cast<lock_free_level>(VX_DETAIL_CPU_ATOMIC_LOCK_FREE_32)
         : size == 8  ? static_cast<lock_free_level>(VX_DETAIL_CPU_ATOMIC_LOCK_FREE_64)
+        : size == 16 ? static_cast<lock_free_level>(VX_DETAIL_CPU_ATOMIC_LOCK_FREE_128)
                      : lock_free_level::never;
 }
 

@@ -48,6 +48,19 @@ constexpr bool is_valid_failure_order(memory_order order) noexcept
     return is_valid_load_order(order);
 }
 
+// Whether an order includes acquire or release semantics. The values are not bit flags, unlike in
+// Boost, so they can't be tested with a mask.
+constexpr bool has_acquire(memory_order order) noexcept
+{
+    return order == memory_order::consume || order == memory_order::acquire || order == memory_order::acq_rel ||
+        order == memory_order::seq_cst;
+}
+
+constexpr bool has_release(memory_order order) noexcept
+{
+    return order == memory_order::release || order == memory_order::acq_rel || order == memory_order::seq_cst;
+}
+
 // consume is not usefully implemented by any major compiler, which promote it to acquire
 // anyway. Doing it explicitly keeps the behavior predictable on every backend.
 constexpr memory_order promote_consume(memory_order order) noexcept

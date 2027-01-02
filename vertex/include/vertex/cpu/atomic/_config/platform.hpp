@@ -46,7 +46,7 @@
 
     #elif defined(__GNUC__) && defined(__aarch64__)
 
-    //#define VX_DETAIL_CPU_ATOMIC_ARCH_BACKEND gcc_aarch64
+        #define VX_DETAIL_CPU_ATOMIC_ARCH_BACKEND gcc_aarch64
 
     #elif defined(__GNUC__) && defined(__arm__) && (VX_DETAIL_CPU_ATOMIC_ARM_ARCH >= 6)
 
@@ -82,8 +82,12 @@
     // compiler-based backends
     //=========================================================================
 
+    // The compiler's builtins are preferred over the architecture-specific backend. Define VX_CPU_ATOMIC_FORCE_ARCH to
+    // use the latter where there is one, for example to test it.
+    #if defined(VX_CPU_ATOMIC_FORCE_ARCH) && defined(VX_DETAIL_CPU_ATOMIC_ARCH_BACKEND)
+
     // IBM XL C++ has to be checked before GCC/Clang: it pretends to be one but does not support __atomic* intrinsics.
-    #if !(defined(__ibmxl__) || defined(__IBMCPP__)) && \
+    #elif !(defined(__ibmxl__) || defined(__IBMCPP__)) && \
         ((defined(__GNUC__) && ((__GNUC__ * 100 + __GNUC_MINOR__) >= 407)) || \
             (defined(__clang__) && ((__clang_major__ * 100 + __clang_minor__) >= 302))) && \
         ((__GCC_ATOMIC_BOOL_LOCK_FREE == 2) || \

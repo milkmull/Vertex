@@ -2,6 +2,7 @@
 
 #include "vertex/config/macro.hpp"
 #include "vertex/config/sanitizers.hpp"
+#include "vertex/cpu/atomic/memory_order.hpp"
 
 // Based on: https://github.com/boostorg/atomic/blob/develop/include/boost/atomic/detail/config.hpp
 
@@ -17,18 +18,18 @@ extern "C" void __tsan_release(void*);
 
     #define VX_DETAIL_CPU_ATOMIC_TSAN_ACQUIRE(ptr, mo) \
         { \
-            if ((static_cast<unsigned int>(mo) & static_cast<unsigned int>(memory_order::acquire)) != 0u) \
+            if (has_acquire(mo)) \
                 __tsan_acquire((void*)(ptr)); \
         }
     #define VX_DETAIL_CPU_ATOMIC_TSAN_RELEASE(ptr, mo) \
         { \
-            if ((static_cast<unsigned int>(mo) & static_cast<unsigned int>(memory_order::release)) != 0u) \
+            if (has_release(mo)) \
                 __tsan_release((void*)(ptr)); \
         }
 
 #else // defined(VX_DETAIL_CPU_ATOMIC_TSAN)
 
-    #define VX_DETAIL_CPU_ATOMIC_TSAN_ACQUIRE(ptr, mo)
-    #define VX_DETAIL_CPU_ATOMIC_TSAN_RELEASE(ptr, mo)
+    #define VX_DETAIL_CPU_ATOMIC_TSAN_ACQUIRE(ptr, mo) VX_UNUSED(mo)
+    #define VX_DETAIL_CPU_ATOMIC_TSAN_RELEASE(ptr, mo) VX_UNUSED(mo)
 
 #endif // defined(VX_DETAIL_CPU_ATOMIC_TSAN)

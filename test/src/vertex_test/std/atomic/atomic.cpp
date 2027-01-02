@@ -1,6 +1,7 @@
 #include "vertex_test/test.hpp"
 
 #include "vertex/cpu/atomic/_common/extending_cas_based_arithmetic.hpp"
+#include "vertex/cpu/atomic/lock_free.hpp"
 #include "vertex/cpu/atomic/operations.hpp"
 #include "vertex/cpu/pause.hpp"
 #include "vertex/std/atomic/atomic.hpp"
@@ -1350,6 +1351,136 @@ VX_TEST_CASE(atomic_extending_arithmetic)
 
     cpu::pause(); // compiles and runs
 }
+//=============================================================================
+// memory order helpers
+//=============================================================================
+
+VX_TEST_CASE(atomic_memory_order_helpers)
+{
+    using cpu::atomic::has_acquire;
+    using cpu::atomic::has_release;
+
+    static_assert(!has_acquire(cpu_mo::relaxed) && !has_release(cpu_mo::relaxed), "");
+    static_assert(has_acquire(cpu_mo::consume) && !has_release(cpu_mo::consume), "");
+    static_assert(has_acquire(cpu_mo::acquire) && !has_release(cpu_mo::acquire), "");
+    static_assert(!has_acquire(cpu_mo::release) && has_release(cpu_mo::release), "");
+    static_assert(has_acquire(cpu_mo::acq_rel) && has_release(cpu_mo::acq_rel), "");
+    static_assert(has_acquire(cpu_mo::seq_cst) && has_release(cpu_mo::seq_cst), "");
+}
+
+//=============================================================================
+// 128 bit operations of the selected backend
+//=============================================================================
+
+#if defined(__SIZEOF_INT128__)
+
+VX_TEST_CASE(atomic_128_bit)
+{
+    using ops = cpu::atomic::detail::core_ops<16, false>;
+    using storage = typename ops::storage_type;
+    __extension__ typedef unsigned __int128 u128;
+
+    VX_CHECK(ops::is_always_lock_free == cpu::atomic::is_always_lock_free_size<16>());
+
+    const auto to_storage = [](u128 v)
+    { storage s; std::memcpy(&s, &v, sizeof(s)); return s; };
+    const auto from_storage = [](const storage& s)
+    { u128 v; std::memcpy(&v, &s, sizeof(v)); return v; };
+
+    const u128 ones = ~static_cast<u128>(0);
+    const u128 low = static_cast<std::uint64_t>(-1); // a carry has to reach the upper half
+    const u128 values[] = { 0, 1, low, low + 1, ones, ones - 1, (static_cast<u128>(0x0123456789ABCDEFull) << 64) | 0xFEDCBA9876543210ull };
+
+    for (const cpu_mo order : cpu_rmw_orders)
+    {
+        for (const u128 a : values)
+        {
+            for (const u128 b : values)
+            {
+                storage s = to_storage(a);
+                VX_CHECK(from_storage(ops::exchange(s, to_storage(b), order)) == a && from_storage(s) == b);
+
+                // success and failure: expected always receives the old value
+                for (int weak = 0; weak < 2; ++weak)
+                {
+                    s = to_storage(a);
+                    storage expected = to_storage(b);
+                    bool ok = weak ? ops::compare_exchange_weak(s, expected, to_storage(7), order, cpu_mo::relaxed)
+                                   : ops::compare_exchange_strong(s, expected, to_storage(7), order, cpu_mo::relaxed);
+                    VX_CHECK(ok == (a == b) && from_storage(expected) == a);
+                    VX_CHECK(from_storage(s) == (ok ? static_cast<u128>(7) : a));
+                }
+
+                // only backends that have 128 bit arithmetic
+                if constexpr (ops::is_always_lock_free)
+                {
+                    s = to_storage(a);
+                    VX_CHECK(from_storage(ops::fetch_add(s, to_storage(b), order)) == a && from_storage(s) == a + b);
+                    s = to_storage(a);
+                    VX_CHECK(from_storage(ops::fetch_sub(s, to_storage(b), order)) == a && from_storage(s) == a - b);
+                    s = to_storage(a);
+                    VX_CHECK(from_storage(ops::fetch_and(s, to_storage(b), order)) == a && from_storage(s) == (a & b));
+                    s = to_storage(a);
+                    VX_CHECK(from_storage(ops::fetch_or(s, to_storage(b), order)) == a && from_storage(s) == (a | b));
+                    s = to_storage(a);
+                    VX_CHECK(from_storage(ops::fetch_xor(s, to_storage(b), order)) == a && from_storage(s) == (a ^ b));
+
+                    s = to_storage(0);
+                    VX_CHECK(!ops::test_and_set(s, order) && ops::test_and_set(s, order));
+                    ops::clear(s, cpu_mo::release);
+                    VX_CHECK(from_storage(s) == 0);
+                }
+            }
+        }
+    }
+}
+
+// Both halves always hold the same value, so a torn read shows up as a mismatch.
+VX_TEST_CASE(atomic_128_bit_tearing)
+{
+    struct pair
+    {
+        std::uint64_t a;
+        std::uint64_t b;
+    };
+
+    atom<pair> value(pair{ 0, 0 });
+    atom<int> torn(0);
+    atom<int> added(0);
+
+    std::vector<std::thread> threads;
+    for (int i = 0; i < num_threads; ++i)
+    {
+        threads.emplace_back([&]
+        {
+            for (int n = 0; n < iterations; ++n)
+            {
+                // fails almost always: only the value it returns is of interest
+                pair seen{ ~0ull, ~0ull };
+                value.compare_exchange_weak(seen, seen);
+                torn.fetch_add(seen.a != seen.b);
+
+                pair current = value.load(mo::relaxed);
+                torn.fetch_add(current.a != current.b);
+                while (!value.compare_exchange_weak(current, pair{ current.a + 1, current.b + 1 }))
+                {
+                    torn.fetch_add(current.a != current.b);
+                }
+                ++added;
+            }
+        });
+    }
+    for (std::thread& t : threads)
+    {
+        t.join();
+    }
+
+    VX_CHECK(torn.load() == 0);
+    VX_CHECK(value.load().a == static_cast<std::uint64_t>(added.load()));
+}
+
+#endif // defined(__SIZEOF_INT128__)
+
 //=============================================================================
 // atomic<T>: construction, load / store / exchange, orders
 //=============================================================================

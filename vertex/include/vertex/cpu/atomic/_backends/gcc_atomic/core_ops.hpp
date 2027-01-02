@@ -14,6 +14,7 @@
 #include "vertex/config/compiler.hpp"
 #include "vertex/core/type_traits.hpp"
 #include "vertex/core/types.hpp"
+#include "vertex/cpu/atomic/_common/core_arch_ops.hpp"
 #include "vertex/cpu/atomic/_common/core_ops_fwd.hpp"
 #include "vertex/cpu/atomic/_common/extending_cas_based_arithmetic.hpp"
 #include "vertex/cpu/atomic/_config/capabilities.hpp"
@@ -74,7 +75,20 @@ struct core_ops_gcc_atomic
 
     static VX_FORCE_INLINE storage_type load(const volatile storage_type& storage, memory_order order) noexcept
     {
+#if defined(VX_DETAIL_CPU_ATOMIC_AARCH64_HAS_RCPC) && \
+    !((defined(VX_COMPILER_GNUC) && VX_COMPILER_GNUC >= VX_VERSION_NUMBER(13, 1, 0)) || \
+        (defined(VX_COMPILER_CLANG) && VX_COMPILER_CLANG >= VX_VERSION_NUMBER(16, 0, 0)))
+
+        // At least gcc 9.3 and clang 10 do not generate relaxed ldapr instructions that are available in ARMv8.3-RCPC extension.
+        // https://gcc.gnu.org/bugzilla/show_bug.cgi?id=95751
+        // This was fixed in gcc 13.1 and clang 16.
+        return core_arch_ops<storage_size, is_signed>::load(storage, order);
+
+#else
+
         return __atomic_load_n(&storage, VX_DETAIL_CPU_ATOMIC_GCC_ATOMIC_ORDER(order));
+
+#endif
     }
 
     static VX_FORCE_INLINE storage_type fetch_add(volatile storage_type& storage, storage_type v, memory_order order) noexcept

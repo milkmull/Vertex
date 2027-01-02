@@ -22,6 +22,9 @@ target_sources(Vertex PRIVATE
 
     # GCC aarch64 backend
     _backends/gcc_aarch64/caps.hpp
+    _backends/gcc_aarch64/common.hpp
+    _backends/gcc_aarch64/fence.hpp
+    _backends/gcc_aarch64/core_ops.hpp
 
     # GCC atomic backend
     _backends/gcc_atomic/caps.hpp

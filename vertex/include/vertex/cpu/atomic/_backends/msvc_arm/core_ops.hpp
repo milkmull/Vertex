@@ -66,7 +66,7 @@ struct core_arch_ops_msvc_arm_base
     {
         cpu::compiler_barrier();
 
-        if ((static_cast<unsigned int>(order) & static_cast<unsigned int>(memory_order::release)) != 0u)
+        if (has_release(order))
         {
             fence_arch_ops::hardware_full_fence();
         }
@@ -90,7 +90,7 @@ struct core_arch_ops_msvc_arm_base
     {
         cpu::compiler_barrier();
 
-        if ((static_cast<unsigned int>(order) & (static_cast<unsigned int>(memory_order::consume) | static_cast<unsigned int>(memory_order::acquire))) != 0u)
+        if (has_acquire(order))
         {
             fence_arch_ops::hardware_full_fence();
         }
@@ -100,8 +100,24 @@ struct core_arch_ops_msvc_arm_base
 
     static VX_FORCE_INLINE constexpr memory_order cas_common_order(memory_order success_order, memory_order failure_order) noexcept
     {
-        // Combine order flags together and promote memory_order::consume to memory_order::acquire
-        return static_cast<memory_order>(((static_cast<unsigned int>(failure_order) | static_cast<unsigned int>(success_order)) & ~static_cast<unsigned int>(memory_order::consume)) | (((static_cast<unsigned int>(failure_order) | static_cast<unsigned int>(success_order)) & static_cast<unsigned int>(memory_order::consume)) << 1u));
+        // The weakest order that covers both. memory_order::consume is promoted to memory_order::acquire.
+        const bool seq_cst = (success_order == memory_order::seq_cst) || (failure_order == memory_order::seq_cst);
+        const bool acquire = has_acquire(success_order) || has_acquire(failure_order);
+        const bool release = has_release(success_order);
+
+        if (seq_cst)
+        {
+            return memory_order::seq_cst;
+        }
+        if (acquire && release)
+        {
+            return memory_order::acq_rel;
+        }
+        if (release)
+        {
+            return memory_order::release;
+        }
+        return acquire ? memory_order::acquire : memory_order::relaxed;
     }
 };
 
