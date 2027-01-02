@@ -36,10 +36,11 @@ vx_add_test(test_std_profile_hash "std" profile_hash.cpp)
 vx_add_test(test_std_profile_time "std" profile_time.cpp)
 
 # Arguments for the system
-vx_add_test(test_std_temporary_string "std/string" string/temporary_string.cpp)
+vx_add_test(test_std_string_arg "std/string" string/string_arg.cpp)
 
 # Owners of system resources
 vx_add_test(test_std_handle "std" handle.cpp)
+vx_add_test(test_std_file "std" file.cpp)
 vx_add_test(test_std_shared_library "std" shared_library.cpp)
 target_compile_definitions(test_std_shared_library PRIVATE "VX_TEST_LIBRARY=\"$<TARGET_FILE:os_shared_library>\"")
 add_dependencies(test_std_shared_library os_shared_library)

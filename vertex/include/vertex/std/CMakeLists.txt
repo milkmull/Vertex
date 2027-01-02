@@ -4,6 +4,7 @@
 
 target_sources(Vertex PRIVATE
     algorithm.hpp
+    file.hpp
     handle.hpp
     initializer_list.hpp
     iterator.hpp

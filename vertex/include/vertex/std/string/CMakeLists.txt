@@ -5,6 +5,7 @@
 target_sources(Vertex PRIVATE
     cstring_view.hpp
     search.hpp
+    string_arg.hpp
     string_compare.hpp
     string_modify.hpp
     string_utils.hpp
@@ -14,7 +15,6 @@ target_sources(Vertex PRIVATE
     _common/str_operators.hpp
     _common/char_ranges.hpp
     string_cast.hpp
-    temporary_string.hpp
     transcode.hpp
     string.hpp
     static_string.hpp

@@ -16,5 +16,10 @@
 #define VX_RET_ERR_IF(cond, ec) \
     VX_RET_IF_UL((cond), ::vx::error{ ec })
 
+// keeps the type of e
+#define VX_RET_UNEXPECTED_IF(cond, e) \
+    VX_RET_IF_UL((cond), ::vx::make_unexpected(e))
+
+// makes a vx::error, same as now
 #define VX_RET_UNEXPECTED_ERR_IF(cond, ec) \
-    VX_RET_IF_UL((cond), ::vx::make_unexpected<::vx::error>(::vx::error{ ec }))
+    VX_RET_UNEXPECTED_IF((cond), ::vx::error{ ec })

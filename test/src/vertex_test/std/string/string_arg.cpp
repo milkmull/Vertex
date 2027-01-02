@@ -4,11 +4,13 @@
 #include "vertex/std/string/static_string.hpp"
 #include "vertex/std/string/string.hpp"
 #include "vertex/std/string/string_view.hpp"
-#include "vertex/std/string/temporary_string.hpp"
+#include "vertex/std/string/string_arg.hpp"
 
+#include <array>
 #include <filesystem>
 #include <string>
 #include <type_traits>
+#include <vector>
 
 using namespace vx;
 
@@ -16,7 +18,7 @@ using namespace vx;
 template <typename C, typename S>
 static std::basic_string<C> get(const S& s)
 {
-    const str::temporary_cstring<C, S> arg(s);
+    const str::cstring_arg<C, S> arg(s);
     VX_SOFT_CHECK(arg && arg.get_error() == err::none);
     return arg ? std::basic_string<C>(arg.c_str()) : std::basic_string<C>();
 }
@@ -24,7 +26,7 @@ static std::basic_string<C> get(const S& s)
 template <typename C, typename S>
 static err::code get_error(const S& s)
 {
-    const str::temporary_cstring<C, S> arg(s);
+    const str::cstring_arg<C, S> arg(s);
     VX_SOFT_CHECK(!arg && arg.c_str() == nullptr);
     return arg.get_error();
 }
@@ -32,13 +34,13 @@ static err::code get_error(const S& s)
 template <typename C, typename S>
 static bool points_to(const S& s, const C* expected)
 {
-    return str::temporary_cstring<C, S>(s).c_str() == expected;
+    return str::cstring_arg<C, S>(s).c_str() == expected;
 }
 
 // What needs no conversion is only a pointer
 template <typename C, typename S>
-constexpr bool is_direct = sizeof(str::temporary_cstring<C, S>) == sizeof(const C*) &&
-    std::is_trivially_destructible<str::temporary_cstring<C, S>>::value;
+constexpr bool is_direct = sizeof(str::cstring_arg<C, S>) == sizeof(const C*) &&
+    std::is_trivially_destructible<str::cstring_arg<C, S>>::value;
 
 static_assert(is_direct<char, const char*>, "");
 static_assert(is_direct<char, char*>, "");
@@ -57,8 +59,39 @@ static_assert(!is_direct<wchar_t, std::string>, "");
 
 // and can be used at compile time
 static constexpr char literal_text[] = "text";
-static_assert(str::temporary_cstring<char, char[5]>(literal_text).c_str() == literal_text, "");
-static_assert(bool(str::temporary_cstring<char, char[5]>(literal_text)), "");
+static_assert(str::cstring_arg<char, char[5]>(literal_text).c_str() == literal_text, "");
+static_assert(bool(str::cstring_arg<char, char[5]>(literal_text)), "");
+
+// What they take
+struct only_c_str
+{
+    const char* c_str() const
+    {
+        return "text";
+    }
+};
+
+static_assert(traits::is_string_arg<const char*>::value, "");
+static_assert(traits::is_string_arg<char*>::value, "");
+static_assert(traits::is_string_arg<char[5]>::value, "");
+static_assert(traits::is_string_arg<const char16_t*>::value, "");
+static_assert(traits::is_string_arg<string>::value, "");
+static_assert(traits::is_string_arg<string_view>::value, "");
+static_assert(traits::is_string_arg<cstring_view>::value, "");
+static_assert(traits::is_string_arg<static_string<8>>::value, "");
+static_assert(traits::is_string_arg<std::wstring>::value, "");
+static_assert(traits::is_string_arg<std::filesystem::path>::value, "");
+
+static_assert(!traits::is_string_arg<int>::value, "");
+static_assert(!traits::is_string_arg<int*>::value, "");
+static_assert(!traits::is_string_arg<void*>::value, "");
+static_assert(!traits::is_string_arg<decltype(nullptr)>::value, "");
+static_assert(!traits::is_string_arg<std::vector<char>>::value, "");
+static_assert(!traits::is_string_arg<std::array<char, 4>>::value, "");
+
+static_assert(!traits::is_string_arg<only_c_str>::value, "");
+static_assert(traits::is_cstring_arg<only_c_str, char>::value, "");
+static_assert(!traits::is_cstring_arg<only_c_str, wchar_t>::value, "");
 
 VX_TEST_CASE(test_no_copy)
 {
@@ -119,7 +152,7 @@ VX_TEST_CASE(test_conversion)
 // The sizes around the end of the stack buffer
 VX_TEST_CASE(test_sizes)
 {
-    constexpr size_t capacity = str::temporary_cstring<char, string_view>::stack_capacity;
+    constexpr size_t capacity = str::cstring_arg<char, string_view>::stack_capacity;
 
     for (size_t n = 0; n < 2 * capacity + 2; ++n)
     {
@@ -158,8 +191,8 @@ VX_TEST_CASE(test_errors)
 
 // A view does not need a null at the end, so native ones are not copied either
 template <typename C, typename S>
-constexpr bool is_direct_view = sizeof(str::temporary_view<C, S>) == sizeof(const C*) + sizeof(size_t) &&
-    std::is_trivially_destructible<str::temporary_view<C, S>>::value;
+constexpr bool is_direct_view = sizeof(str::string_view_arg<C, S>) == sizeof(const C*) + sizeof(size_t) &&
+    std::is_trivially_destructible<str::string_view_arg<C, S>>::value;
 
 static_assert(is_direct_view<char, string_view>, "");
 static_assert(is_direct_view<char, string>, "");
@@ -170,14 +203,14 @@ static_assert(!is_direct_view<wchar_t, string_view>, "");
 template <typename C, typename S>
 static bool view_is(const S& s, const C* data, size_t size)
 {
-    const str::temporary_view<C, S> arg(s);
+    const str::string_view_arg<C, S> arg(s);
     return arg && arg.get_error() == err::none && arg.data() == data && arg.size() == size;
 }
 
 template <typename C, typename S>
 static std::basic_string<C> get_view(const S& s)
 {
-    const str::temporary_view<C, S> arg(s);
+    const str::string_view_arg<C, S> arg(s);
     VX_SOFT_CHECK(arg);
     return arg ? std::basic_string<C>(arg.data(), arg.size()) : std::basic_string<C>();
 }
@@ -201,7 +234,7 @@ VX_TEST_CASE(test_view)
     VX_CHECK(get_view<char>(string_view("a\0b", 3)) == std::string("a\0b", 3));
     VX_CHECK(get_view<char16_t>(string_view("a\0b", 3)) == std::u16string(u"a\0b", 3));
 
-    const str::temporary_view<char16_t, string_view> bad(string_view("a\xFF"));
+    const str::string_view_arg<char16_t, string_view> bad(string_view("a\xFF"));
     VX_CHECK(!bad && bad.get_error() == err::invalid_data && bad.data() == nullptr && bad.size() == 0);
 }
 

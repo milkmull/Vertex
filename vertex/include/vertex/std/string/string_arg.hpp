@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vertex/base/error/assert.hpp"
 #include "vertex/base/error/error_code.hpp"
 #include "vertex/base/memory.hpp"
 #include "vertex/base/requires.hpp"
@@ -65,6 +66,7 @@ struct characters
 template <typename C>
 constexpr characters<C> get_characters(const C* s) noexcept
 {
+    VX_ASSERT(s);
     return { s, str::length(s) };
 }
 
@@ -221,18 +223,54 @@ public:
 
 } // namespace detail
 
+} // namespace str
+
 //==============================================================================
-// temporary_cstring and temporary_view
+// is_string_arg and is_cstring_arg
+//==============================================================================
+// What string_view_arg and cstring_arg take. Use them to constrain a function that is a template on
+// the string, so that a wrong type is an error where the function is called.
+//==============================================================================
+
+namespace traits {
+namespace detail {
+
+template <typename S, typename = void>
+struct is_string_arg_impl : false_type
+{};
+
+template <typename S>
+struct is_string_arg_impl<S, void_t<decltype(str::detail::get_characters(declval<const S&>()))>> : is_char<typename str::detail::char_of<S>::type>
+{};
+
+} // namespace detail
+
+// a pointer, an array, a string, or something else with a value_type and a c_str()
+template <typename S>
+struct is_string_arg : detail::is_string_arg_impl<S>
+{};
+
+// Also takes what only has a c_str(), if that is already a const C*
+template <typename S, typename C>
+struct is_cstring_arg : bool_constant<is_string_arg<S>::value || str::detail::has_c_str<S, C>::value>
+{};
+
+} // namespace traits
+
+namespace str {
+
+//==============================================================================
+// cstring_arg and string_view_arg
 //==============================================================================
 // Give a string of type S to a function that needs characters of type C. Which one to use depends
 // on what that function takes:
 //
-// - temporary_cstring has c_str(), for a function that needs a null at the end
-// - temporary_view has data() and size(), for a function that takes a size
+// - cstring_arg has c_str(), for a function that needs a null at the end
+// - string_view_arg has data() and size(), for a function that takes a size
 //
 // They are for functions that are templates on the string:
 //
-//     template <typename S>
+//     template <typename S, VX_REQUIRES(traits::is_cstring_arg<S, os::native_char>::value)>
 //     os::success_info load(const S& name)
 //     {
 //         const native_cstring_arg<S> arg(name);
@@ -244,7 +282,7 @@ public:
 // Then they can't fail, and the check above is not in the program. Otherwise it is copied to a
 // buffer:
 //
-//                                      temporary_cstring    temporary_view
+//                                      cstring_arg          string_view_arg
 //     pointer, literal, has c_str()    as it is             as it is
 //     string view                      copied               as it is
 //     other characters                 converted            converted
@@ -252,17 +290,17 @@ public:
 // A copy fails if the heap is out of memory, or if the text can't be converted. For a cstring it
 // also fails if there is a null in the text, because that would cut off the rest without notice.
 //
-// They can point to the string, so they must not live longer.
+// They can point to the string, so they must not live longer. Pointers must not be null.
 //==============================================================================
 
 template <typename C, typename S, bool Direct = detail::is_direct_cstring<C, S>::value>
-class temporary_cstring : public detail::temporary_copy<C>
+class cstring_arg : public detail::temporary_copy<C>
 {
-    static_assert(traits::is_char<typename detail::char_of<S>::type>::value, "S is not a string");
+    static_assert(traits::is_cstring_arg<S, C>::value, "S is not a string");
 
 public:
 
-    explicit temporary_cstring(const S& s) noexcept
+    explicit cstring_arg(const S& s) noexcept
         : detail::temporary_copy<C>(detail::get_characters(s), false)
     {}
 
@@ -274,11 +312,13 @@ public:
 };
 
 template <typename C, typename S>
-class temporary_cstring<C, S, true> : public detail::temporary_direct
+class cstring_arg<C, S, true> : public detail::temporary_direct
 {
+    static_assert(traits::is_cstring_arg<S, C>::value, "S is not a string");
+
 public:
 
-    constexpr explicit temporary_cstring(const S& s) noexcept
+    constexpr explicit cstring_arg(const S& s) noexcept
         : m_data(get(s))
     {}
 
@@ -291,6 +331,7 @@ private:
 
     static constexpr const C* get(const C* s) noexcept
     {
+        VX_ASSERT(s);
         return s;
     }
 
@@ -304,13 +345,13 @@ private:
 };
 
 template <typename C, typename S, bool Direct = detail::is_direct_view<C, S>::value>
-class temporary_view : public detail::temporary_copy<C>
+class string_view_arg : public detail::temporary_copy<C>
 {
-    static_assert(traits::is_char<typename detail::char_of<S>::type>::value, "S is not a string");
+    static_assert(traits::is_string_arg<S>::value, "S is not a string");
 
 public:
 
-    explicit temporary_view(const S& s) noexcept
+    explicit string_view_arg(const S& s) noexcept
         : detail::temporary_copy<C>(detail::get_characters(s), true)
     {}
 
@@ -327,11 +368,13 @@ public:
 };
 
 template <typename C, typename S>
-class temporary_view<C, S, true> : public detail::temporary_direct
+class string_view_arg<C, S, true> : public detail::temporary_direct
 {
+    static_assert(traits::is_string_arg<S>::value, "S is not a string");
+
 public:
 
-    constexpr explicit temporary_view(const S& s) noexcept
+    constexpr explicit string_view_arg(const S& s) noexcept
         : m_characters(detail::get_characters(s))
     {}
 
@@ -355,9 +398,9 @@ private:
 // For functions that call the system. These only convert UTF-8 on Windows.
 
 template <typename S>
-using native_cstring_arg = str::temporary_cstring<os::native_char, S>;
+using native_cstring_arg = str::cstring_arg<os::native_char, S>;
 
 template <typename S>
-using native_view_arg = str::temporary_view<os::native_char, S>;
+using native_view_arg = str::string_view_arg<os::native_char, S>;
 
 } // namespace vx

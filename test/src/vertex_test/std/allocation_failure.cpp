@@ -50,7 +50,7 @@ inline test_heap& failing_heap()
 #include "vertex/std/memory/aligned_allocator.hpp"
 #include "vertex/std/memory/object_lifetime.hpp"
 #include "vertex/std/string/string_view.hpp"
-#include "vertex/std/string/temporary_string.hpp"
+#include "vertex/std/string/string_arg.hpp"
 
 #include <cstdint>
 #include <vector>
@@ -234,16 +234,16 @@ VX_TEST_CASE(stable_algorithms_out_of_memory)
 
 static void check_temporary(const char* text, size_t size, err::code expected)
 {
-    const str::temporary_cstring<char, string_view> copy(string_view(text, size));
+    const str::cstring_arg<char, string_view> copy(string_view(text, size));
     VX_SOFT_CHECK(copy.get_error() == expected && (copy.c_str() != nullptr) == (expected == err::none));
     // a view only needs memory to convert
-    const str::temporary_view<char, string_view> view(string_view(text, size));
+    const str::string_view_arg<char, string_view> view(string_view(text, size));
     VX_SOFT_CHECK(view && view.data() == text && view.size() == size);
-    const str::temporary_cstring<char16_t, string_view> converted(string_view(text, size));
+    const str::cstring_arg<char16_t, string_view> converted(string_view(text, size));
     VX_SOFT_CHECK(converted.get_error() == expected && (converted.c_str() != nullptr) == (expected == err::none));
 }
 
-VX_TEST_CASE(test_temporary_string)
+VX_TEST_CASE(test_string_arg)
 {
     const std::vector<char> text(1000, 'x');
     {

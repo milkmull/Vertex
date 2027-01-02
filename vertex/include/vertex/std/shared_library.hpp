@@ -2,8 +2,10 @@
 
 #include "vertex/base/error/assert.hpp"
 #include "vertex/base/error/return_macros.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/base/traits/is_pointer.hpp"
 #include "vertex/os/shared_library.hpp"
-#include "vertex/std/string/temporary_string.hpp"
+#include "vertex/std/string/string_arg.hpp"
 
 namespace vx {
 
@@ -13,7 +15,7 @@ namespace vx {
 // each owning its own reference. The library unloads when the last reference
 // goes, which may be held elsewhere.
 //
-// Closing is automatic in the destructor, in move assignment and in load().
+// Closing is automatic in the destructor and in move assignment.
 // reset() and acquire() never close, so they are only safe on an empty one.
 //
 // Don't wrap handles that don't carry a reference of their own, such as the
@@ -72,6 +74,7 @@ public:
     template <typename T>
     T get(const char* symbol_name) const noexcept
     {
+        static_assert(traits::is_pointer<T>::value, "T must be a pointer");
         VX_ASSERT(is_valid());
         return reinterpret_cast<T>(os::shared_library::get_symbol(m_handle, symbol_name));
     }
@@ -89,14 +92,23 @@ public:
 
     // modifiers
 
-    // Unloads the current library (if any), then loads lib.
-    template <typename S>
+    // Must be empty. See reload().
+    template <typename S, VX_REQUIRES(traits::is_cstring_arg<S, os::native_char>::value)>
     os::success_info load(const S& lib)
     {
-        close();
+        VX_ASSERT(!is_valid());
         const native_cstring_arg<S> arg(lib);
         VX_RET_ERR_IF(!arg, arg.get_error());
         return os::shared_library::load(m_handle, arg.c_str());
+    }
+
+    // Closes the current library (if any), then loads lib. Empty if that fails.
+    // lib must not point into the current library.
+    template <typename S, VX_REQUIRES(traits::is_cstring_arg<S, os::native_char>::value)>
+    os::success_info reload(const S& lib)
+    {
+        close();
+        return load(lib);
     }
 
     // Drops the reference (if valid) and leaves this empty.
@@ -107,11 +119,6 @@ public:
             os::shared_library::free(m_handle);
         }
         m_handle = os::shared_library::invalid_handle();
-    }
-
-    void free() noexcept
-    {
-        close();
     }
 
     // Gives up ownership without closing. This is left empty.
