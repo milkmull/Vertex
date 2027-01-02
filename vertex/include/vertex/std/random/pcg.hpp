@@ -115,7 +115,7 @@ public:
         uint64_t old_state = m_state;
         m_state = m_state * multiplier + this->increment();
 
-        const uint32_t count = static_cast<uint32_t>(old_state >> 59);
+        const int count = static_cast<int>(old_state >> 59);
         old_state ^= old_state >> 18;
         return bit::rotr(static_cast<uint32_t>(old_state >> 27), count);
     }

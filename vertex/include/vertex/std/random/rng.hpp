@@ -6,7 +6,7 @@
 #include "vertex/base/traits/is_integral.hpp"
 #include "vertex/std/random/bernoulli_distribution.hpp"
 #include "vertex/std/random/pcg.hpp"
-#include "vertex/std/random/seed_source.hpp"
+#include "vertex/std/random/seed.hpp"
 #include "vertex/std/random/uniform_int_distribution.hpp"
 #include "vertex/std/random/uniform_real_distribution.hpp"
 
@@ -21,9 +21,8 @@ namespace random {
  * and boolean values. It also supports seeding and re-seeding the RNG.
  *
  * @tparam RNG The type of the random number generator used.
- * @tparam SeedSource Provides the seed when none is given. See seed_source.hpp.
  */
-template <typename RNG, typename SeedSource = default_seed_source>
+template <typename RNG>
 class basic_rng
 {
 public:
@@ -53,7 +52,7 @@ public:
 public:
 
     /**
-     * @brief Default constructor that seeds the RNG from the seed source.
+     * @brief Default constructor that seeds the RNG from the entropy of the system.
      */
     basic_rng()
     { seed(); }
@@ -81,26 +80,14 @@ public:
     }
 
     /**
-     * @brief Seeds the RNG from the seed source and returns the seed used,
+     * @brief Seeds the RNG from the entropy of the system and returns the seed used,
      * so the sequence can be replayed.
      *
      * @return The seed value used to initialize the RNG.
      */
     uint64_t seed()
     {
-        return seed_from(SeedSource{});
-    }
-
-    /**
-     * @brief Seeds the RNG from a given source, for one that carries state.
-     *
-     * @param source Callable returning a 64-bit seed.
-     * @return The seed value used to initialize the RNG.
-     */
-    template <typename Source>
-    uint64_t seed_from(Source&& source)
-    {
-        const uint64_t s = source();
+        const uint64_t s = generate_seed();
         seed(s);
         return s;
     }

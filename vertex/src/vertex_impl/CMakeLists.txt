@@ -5,6 +5,7 @@
 #add_subdirectory(_platform)
 add_subdirectory(cpu)
 add_subdirectory(os)
+add_subdirectory(std)
 #add_subdirectory(system)
 #add_subdirectory(util)
 

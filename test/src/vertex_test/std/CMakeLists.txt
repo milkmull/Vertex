@@ -33,12 +33,20 @@ vx_add_test(test_std_allocation_failure "std" allocation_failure.cpp)
 #vx_add_test(test_std_profile_list "std" profile_list.cpp)
 vx_add_test(test_std_profile_hash "std" profile_hash.cpp)
 #vx_add_test(test_std_profile_random "std" profile_random.cpp)
+vx_add_test(test_std_profile_time "std" profile_time.cpp)
 
 # Owners of system resources
 vx_add_test(test_std_handle "std" handle.cpp)
 vx_add_test(test_std_shared_library "std" shared_library.cpp)
 target_compile_definitions(test_std_shared_library PRIVATE "VX_TEST_LIBRARY=\"$<TARGET_FILE:os_shared_library>\"")
 add_dependencies(test_std_shared_library os_shared_library)
+
+# Time
+vx_add_test(test_std_time "std" time.cpp)
+# Public, because std/time/time.hpp uses it
+if(VX_TICKS_FROM_ZERO)
+    target_compile_definitions(Vertex PUBLIC VX_TICKS_FROM_ZERO)
+endif()
 
 # Atomic
 vx_add_test(test_std_atomic "std/atomic" atomic/atomic.cpp)

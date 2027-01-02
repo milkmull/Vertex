@@ -211,10 +211,10 @@ void sleep(time::duration d)
 }
 
 //=============================================================================
-// Datetime
+// Local Time
 //=============================================================================
 
-success_info time_to_datetime(time::time_point t, bool local, time::datetime_fields& out)
+success_info time_to_local(time::time_point t, time::datetime_fields& out)
 {
     const int64_t total = t.time_since_epoch().as_nanoseconds();
     int64_t seconds = total / time::nanoseconds_per_second;
@@ -235,43 +235,23 @@ success_info time_to_datetime(time::time_point t, bool local, time::datetime_fie
 
     struct tm result{};
 
-    if (local)
-    {
 #if defined(HAVE_LOCALTIME_R)
-        // localtime_r is not required to reread the time zone
-        ::tzset();
+    // localtime_r is not required to reread the time zone
+    ::tzset();
 
-        if (!::localtime_r(&value, &result))
-        {
-            return fail();
-        }
-#else
-        // not thread safe
-        const struct tm* tm = ::localtime(&value);
-        if (!tm)
-        {
-            return fail();
-        }
-        result = *tm;
-#endif // HAVE_LOCALTIME_R
-    }
-    else
+    if (!::localtime_r(&value, &result))
     {
-#if defined(HAVE_GMTIME_R)
-        if (!::gmtime_r(&value, &result))
-        {
-            return fail();
-        }
-#else
-        // not thread safe
-        const struct tm* tm = ::gmtime(&value);
-        if (!tm)
-        {
-            return fail();
-        }
-        result = *tm;
-#endif // HAVE_GMTIME_R
+        return fail();
     }
+#else
+    // not thread safe
+    const struct tm* tm = ::localtime(&value);
+    if (!tm)
+    {
+        return fail();
+    }
+    result = *tm;
+#endif // HAVE_LOCALTIME_R
 
     out.year = result.tm_year + 1900;
     out.month = result.tm_mon + 1;
@@ -280,7 +260,7 @@ success_info time_to_datetime(time::time_point t, bool local, time::datetime_fie
     out.minute = result.tm_min;
     out.second = result.tm_sec < 60 ? result.tm_sec : 59; // no leap seconds
     out.nanosecond = static_cast<int32_t>(ns);
-    out.utc_offset_seconds = local ? static_cast<int32_t>(result.tm_gmtoff) : 0;
+    out.utc_offset_seconds = static_cast<int32_t>(result.tm_gmtoff);
 
     return success_info{};
 }

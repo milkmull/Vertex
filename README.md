@@ -106,6 +106,7 @@ These options can be set via `-D<option>=<value>` on the command line, or toggle
 | `VX_WARNINGS_AS_ERRORS` | OFF     | Treat compiler warnings as errors.                                 |
 | `VX_ENABLE_ASAN`        | OFF     | Build with AddressSanitizer to find memory errors.                 |
 | `VX_NO_MATH_ERRNO`      | ON      | Don't set `errno` in math functions (GCC and Clang only).          |
+| `VX_TICKS_FROM_ZERO`    | ON      | Count `get_ticks` from its first call, instead of a point that the system chose. |
 
 `VX_NO_MATH_ERRNO` only applies to targets in this repository. Vertex math is
 header only, so add `-fno-math-errno` to your own project to get the same smaller

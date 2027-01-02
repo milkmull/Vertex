@@ -122,7 +122,6 @@ function(vx_check_features TARGET)
     if(VX_CMAKE_OS_UNIX)
 
         # Time
-        vx_check_function(${TARGET} "gmtime_r" HAVE_GMTIME_R)
         vx_check_function(${TARGET} "localtime_r" HAVE_LOCALTIME_R)
         vx_check_function(${TARGET} "clock_gettime" HAVE_CLOCK_GETTIME)
         vx_check_function(${TARGET} "nanosleep" HAVE_NANOSLEEP)

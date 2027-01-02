@@ -18,6 +18,7 @@ target_sources(Vertex PRIVATE
     time.cpp
     filesystem.cpp
     mutex.cpp
+    condition_variable.cpp
     thread.cpp
     this_process.cpp
     this_thread.cpp

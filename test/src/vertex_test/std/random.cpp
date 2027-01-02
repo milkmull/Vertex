@@ -4,6 +4,7 @@
 // Every generator is seeded, so results never vary between runs. The limits are set at
 // about a 1 in 1000 chance of a good generator exceeding them.
 
+#include <set>
 #include <cmath>
 #include <cstddef>
 #include <iterator>
@@ -136,7 +137,7 @@ bool bits_balanced(Engine engine)
     constexpr int bits = sizeof(typename Engine::result_type) * 8;
     constexpr int samples = 200000;
 
-    size_t ones[bits] = {};
+    size_t ones[static_cast<size_t>(bits)] = {};
     for (int i = 0; i < samples; ++i)
     {
         const auto x = engine();
@@ -438,23 +439,6 @@ struct seed_walker
     result_type operator()()
     {
         return random::pcg32(seed++)();
-    }
-};
-
-struct counting_source
-{
-    uint64_t next = 100;
-    uint64_t operator()()
-    {
-        return next++;
-    }
-};
-
-struct fixed_source
-{
-    uint64_t operator()() const
-    {
-        return 42;
     }
 };
 
@@ -900,18 +884,17 @@ VX_TEST_CASE(rng)
         VX_CHECK(x() == y());
     }
 
-    VX_SECTION("seed sources");
+    VX_SECTION("seeds from the system");
     {
-        random::basic_rng<random::pcg32, fixed_source> fixed;
-        VX_CHECK(fixed.seed() == 42);
-        VX_CHECK(fixed() == random::pcg32(42)());
+        // never the same twice
+        std::set<uint64_t> seeds;
+        for (int n = 0; n < 1000; ++n)
+        {
+            seeds.insert(random::generate_seed());
+        }
+        VX_CHECK(seeds.size() == 1000);
 
-        counting_source source;
-        random::gen a(0);
-        VX_CHECK(a.seed_from(source) == 100);
-        VX_CHECK(a.seed_from(source) == 101);
-
-        // the default gives a new seed each time, and it can be replayed
+        // without a value, seed() gives a new seed each time, and it can be replayed
         random::gen b;
         const uint64_t first = b.seed();
         const uint32_t value = b();

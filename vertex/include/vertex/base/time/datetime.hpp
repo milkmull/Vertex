@@ -343,30 +343,7 @@ struct datetime : datetime_fields
         return to_string(out, N);
     }
 
-    constexpr datetime to_utc() const noexcept
-    {
-        const int64_t total_seconds = utc_seconds();
-
-        int32_t days = static_cast<int32_t>(total_seconds / seconds_per_day);
-        int32_t rest = static_cast<int32_t>(total_seconds % seconds_per_day);
-        if (rest < 0)
-        {
-            --days;
-            rest += static_cast<int32_t>(seconds_per_day);
-        }
-
-        const detail::civil civil = detail::civil_from_days(days);
-        const int32_t minutes = rest / 60;
-
-        return datetime(
-            civil.year,
-            static_cast<int32_t>(civil.month),
-            static_cast<int32_t>(civil.day),
-            minutes / 60,
-            minutes % 60,
-            rest % 60,
-            nanosecond);
-    }
+    constexpr datetime to_utc() const noexcept;
 
     // A time_point can only hold the years 1678 to 2261. What is outside of that overflows.
     constexpr time_point to_time_point() const noexcept
@@ -404,6 +381,60 @@ private:
             second - utc_offset_seconds;
     }
 };
+
+namespace detail {
+
+// From the seconds since the Unix epoch
+constexpr datetime utc_from_seconds(int64_t seconds, int32_t nanosecond) noexcept
+{
+    int32_t days = static_cast<int32_t>(seconds / seconds_per_day);
+    int32_t rest = static_cast<int32_t>(seconds % seconds_per_day);
+    if (rest < 0)
+    {
+        --days;
+        rest += static_cast<int32_t>(seconds_per_day);
+    }
+
+    const civil date = civil_from_days(days);
+    const int32_t minutes = rest / 60;
+
+    return datetime(
+        date.year,
+        static_cast<int32_t>(date.month),
+        static_cast<int32_t>(date.day),
+        minutes / 60,
+        minutes % 60,
+        rest % 60,
+        nanosecond);
+}
+
+} // namespace detail
+
+constexpr datetime datetime::to_utc() const noexcept
+{
+    return detail::utc_from_seconds(utc_seconds(), nanosecond);
+}
+
+//=============================================================================
+// conversion from time_point
+//=============================================================================
+
+// For the local time, which depends on the time zone of the system, see std/time/time.hpp
+constexpr datetime to_utc(const time_point& t) noexcept
+{
+    const int64_t total = t.time_since_epoch().as_nanoseconds();
+
+    // round down, also before 1970
+    int64_t seconds = total / nanoseconds_per_second;
+    int64_t ns = total % nanoseconds_per_second;
+    if (ns < 0)
+    {
+        ns += nanoseconds_per_second;
+        --seconds;
+    }
+
+    return detail::utc_from_seconds(seconds, static_cast<int32_t>(ns));
+}
 
 //=============================================================================
 // String Helpers

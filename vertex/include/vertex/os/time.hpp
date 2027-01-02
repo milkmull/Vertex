@@ -30,10 +30,11 @@ VX_API int64_t get_performance_frequency();
 VX_API void sleep(time::duration d);
 
 //=============================================================================
-// Datetime
+// Local Time
 //=============================================================================
 
-VX_API success_info time_to_datetime(time::time_point t, bool local, time::datetime_fields& out);
+// Uses the time zone of the system. For utc there is time::to_utc, which needs no system call.
+VX_API success_info time_to_local(time::time_point t, time::datetime_fields& out);
 
 } // namespace os
 } // namespace vx

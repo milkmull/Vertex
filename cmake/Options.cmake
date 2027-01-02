@@ -11,6 +11,7 @@ option(VX_BUILD_SANDBOX      "Build the sandbox application."                   
 option(VX_WARNINGS_AS_ERRORS "Treat compiler warnings as errors."                      OFF)
 option(VX_ENABLE_ASAN        "Build with AddressSanitizer to find memory errors."      OFF)
 option(VX_NO_MATH_ERRNO      "Don't set errno in math functions (GCC and Clang only). Makes code that uses math smaller and faster." ON)
+option(VX_TICKS_FROM_ZERO    "Count get_ticks from its first call. Off returns the clock of the system as it is, and keeps no state." ON)
 
 # These do nothing until their modules are part of the build again
 #option(VX_DUMMY_PLATFORM     "Build the dummy OS implementation."                      OFF)
@@ -38,6 +39,7 @@ function(vx_print_options)
         VX_WARNINGS_AS_ERRORS
         VX_ENABLE_ASAN
         VX_NO_MATH_ERRNO
+        VX_TICKS_FROM_ZERO
     )
         message(STATUS "  ${NAME}: ${${NAME}}")
     endforeach()

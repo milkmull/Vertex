@@ -210,6 +210,46 @@ VX_TEST_CASE(test_names)
     VX_STATIC_CHECK(time::month_to_string(month::may)[0] == 'M');
 }
 
+VX_TEST_CASE(test_from_time_point)
+{
+    using namespace vx::time;
+
+    struct
+    {
+        int64_t ns;
+        datetime expected;
+    } const tests[] = {
+        { 0, { 1970, 1, 1 } },
+        { 1, { 1970, 1, 1, 0, 0, 0, 1 } },
+        { -1, { 1969, 12, 31, 23, 59, 59, 999999999 } },
+        { -1000000000, { 1969, 12, 31, 23, 59, 59 } },
+        { -86400000000000, { 1969, 12, 31 } },
+        { 951782400000000000, { 2000, 2, 29 } },
+        { 1709210096123456789, { 2024, 2, 29, 12, 34, 56, 123456789 } },
+        { 4107542400000000000, { 2100, 3, 1 } }, // not a leap year
+        { INT64_MAX, { 2262, 4, 11, 23, 47, 16, 854775807 } },
+        { INT64_MIN, { 1677, 9, 21, 0, 12, 43, 145224192 } },
+    };
+
+    for (const auto& t : tests)
+    {
+        const datetime d = to_utc(time_point(nanoseconds(t.ns)));
+        VX_CHECK(d.is_valid() && d.utc_offset_seconds == 0);
+        VX_CHECK(d.year == t.expected.year && d.month == t.expected.month && d.day == t.expected.day);
+        VX_CHECK(d.hour == t.expected.hour && d.minute == t.expected.minute && d.second == t.expected.second);
+        VX_CHECK(d.nanosecond == t.expected.nanosecond);
+    }
+
+    // and back. The step is a prime number of nanoseconds, a bit over 11 days.
+    for (int64_t ns = -9000000000000000000; ns < 9000000000000000000; ns += 1000000000000037)
+    {
+        const time_point p{ nanoseconds(ns) };
+        VX_CHECK(to_utc(p).to_time_point() == p);
+    }
+
+    static_assert(to_utc(time_point(seconds(86400))).day == 2, "");
+}
+
 int main(int argc, char** argv)
 {
     return VX_RUN_TESTS(argc, argv);

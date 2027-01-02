@@ -4,6 +4,7 @@
 
 # One test for each header of os
 
+vx_add_test(test_os_condition_variable "os" condition_variable.cpp)
 vx_add_test(test_os_entropy "os" entropy.cpp)
 vx_add_test(test_os_environment "os" environment.cpp)
 vx_add_test(test_os_error "os" error.cpp)

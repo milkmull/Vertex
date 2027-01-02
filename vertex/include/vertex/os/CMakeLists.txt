@@ -3,6 +3,7 @@
 #--------------------------------------------------------------------
 
 target_sources(Vertex PRIVATE
+    condition_variable.hpp
     heap.hpp
     native_error.hpp
     error_code.hpp

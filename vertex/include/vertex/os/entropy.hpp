@@ -15,7 +15,7 @@ namespace os {
  *
  * @param[out] bytes A pointer to a buffer_type where the random bytes will be stored.
  * @param[in] count The number of random bytes to generate.
- * @return `true` if the random bytes were successfully generated, `false` otherwise.
+ * @return An error if the system could not provide them. The buffer may be partly written then.
  *
  * @note The implementation may vary depending on the operating system, using platform-specific
  * methods to collect entropy.

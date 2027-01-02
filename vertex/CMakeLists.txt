@@ -66,6 +66,11 @@ endif()
 
 target_compile_definitions(Vertex PRIVATE $<$<CONFIG:Debug>:VX_CMAKE_DEBUG>)
 
+# Public, because std/time/time.hpp uses it
+if(VX_TICKS_FROM_ZERO)
+    target_compile_definitions(Vertex PUBLIC VX_TICKS_FROM_ZERO)
+endif()
+
 if(VX_DUMMY_PLATFORM)
     target_compile_definitions(Vertex PRIVATE VX_DUMMY_PLATFORM)
 endif()

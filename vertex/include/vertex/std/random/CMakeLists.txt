@@ -10,7 +10,7 @@ target_sources(Vertex PRIVATE
     pcg.hpp
     rng.hpp
     sample.hpp
-    seed_source.hpp
+    seed.hpp
     shuffle.hpp
     uniform_int_distribution.hpp
     uniform_real_distribution.hpp
