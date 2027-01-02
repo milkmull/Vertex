@@ -18,6 +18,8 @@ namespace process {
 // the limit for CreateProcessW, including the terminator
 static constexpr size_t max_command_line = 32767;
 
+namespace {
+
 // writes what fits, and always counts the size that is needed
 struct command_line_writer
 {
@@ -88,6 +90,8 @@ private:
     wchar_t* m_data = m_stack;
     size_t m_capacity = stack_capacity;
 };
+
+} // namespace
 
 // .bat and .cmd files run through cmd.exe, which parses the command line by
 // different rules, so the quoting below would allow argument injection.
@@ -202,6 +206,8 @@ static success_info build_command_line(const native_cstring* args, command_line_
 // attribute list
 //=============================================================================
 
+namespace {
+
 // limits inheritance to the given handles
 class handle_list
 {
@@ -246,6 +252,8 @@ private:
     alignas(void*) uint8_t m_storage[128];
     LPPROC_THREAD_ATTRIBUTE_LIST m_list = nullptr;
 };
+
+} // namespace
 
 //=============================================================================
 // process

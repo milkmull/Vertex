@@ -10,11 +10,9 @@ namespace vx {
 namespace os {
 namespace locale {
 
-namespace {
-
 // The caller guarantees that n < N
 template <size_t N>
-void copy_subtag(native_char (&dst)[N], native_cstring src, size_t n) noexcept
+static void copy_subtag(native_char (&dst)[N], native_cstring src, size_t n) noexcept
 {
     for (size_t i = 0; i < n; ++i)
     {
@@ -23,7 +21,7 @@ void copy_subtag(native_char (&dst)[N], native_cstring src, size_t n) noexcept
     dst[n] = L'\0';
 }
 
-size_t subtag_length(native_cstring s) noexcept
+static size_t subtag_length(native_cstring s) noexcept
 {
     size_t n = 0;
     while (s[n] != L'\0' && s[n] != L'-' && s[n] != L'_')
@@ -35,7 +33,7 @@ size_t subtag_length(native_cstring s) noexcept
 
 // Parses language[-Script][-REGION], ignoring variants and extensions.
 // Returns false if the name has no usable language subtag.
-bool parse_locale_name(native_cstring name, locale_info& info) noexcept
+static bool parse_locale_name(native_cstring name, locale_info& info) noexcept
 {
     info = locale_info{};
 
@@ -73,7 +71,7 @@ bool parse_locale_name(native_cstring name, locale_info& info) noexcept
 }
 
 // Advances past the current string and its terminator
-native_cstring next_name(native_cstring s) noexcept
+static native_cstring next_name(native_cstring s) noexcept
 {
     while (*s != L'\0')
     {
@@ -82,12 +80,12 @@ native_cstring next_name(native_cstring s) noexcept
     return s + 1;
 }
 
-bool get_string(LCTYPE type, native_char* buffer, int size) noexcept
+static bool get_string(LCTYPE type, native_char* buffer, int size) noexcept
 {
     return ::GetLocaleInfoEx(LOCALE_NAME_USER_DEFAULT, type, buffer, size) != 0;
 }
 
-bool get_number(LCTYPE type, DWORD& value) noexcept
+static bool get_number(LCTYPE type, DWORD& value) noexcept
 {
     return ::GetLocaleInfoEx(
                LOCALE_NAME_USER_DEFAULT,
@@ -95,8 +93,6 @@ bool get_number(LCTYPE type, DWORD& value) noexcept
                reinterpret_cast<LPWSTR>(&value),
                sizeof(value) / sizeof(WCHAR)) != 0;
 }
-
-} // namespace
 
 VX_API success_info get_preferred(locale_info* out, size_t capacity, size_t& count)
 {

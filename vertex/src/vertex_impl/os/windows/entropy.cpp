@@ -11,8 +11,6 @@
 namespace vx {
 namespace os {
 
-namespace {
-
 // Primary: CNG (Vista+, system-preferred RNG flag needs Win7+)
 using BCryptGenRandom_t = LONG(WINAPI*)(
     void* hAlgorithm,
@@ -28,6 +26,8 @@ using RtlGenRandom_t = BOOLEAN(WINAPI*)(
 #if !defined(BCRYPT_USE_SYSTEM_PREFERRED_RNG)
     #define BCRYPT_USE_SYSTEM_PREFERRED_RNG 0x00000002
 #endif
+
+namespace {
 
 // Resolves exactly one backend at construction. RtlGenRandom is only
 // considered if CNG is unavailable (DLL or export missing); once a backend
@@ -132,13 +132,13 @@ private:
     }
 };
 
-entropy_tools& get_entropy_tools() noexcept
+} // namespace
+
+static entropy_tools& get_entropy_tools() noexcept
 {
     static entropy_tools tools;
     return tools;
 }
-
-} // namespace
 
 success_info get_entropy(uint8_t* bytes, size_t count)
 {

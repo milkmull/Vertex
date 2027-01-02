@@ -10,9 +10,7 @@
 namespace vx {
 namespace os {
 
-namespace {
-
-error_info io_failure(int e) noexcept
+static error_info io_failure(int e) noexcept
 {
     const native_error n = static_cast<native_error>(e);
     err::code c = to_error_code(n);
@@ -25,12 +23,10 @@ error_info io_failure(int e) noexcept
     return error_info(c, n);
 }
 
-inline size_t clamp_chunk(size_t size) noexcept
+static inline size_t clamp_chunk(size_t size) noexcept
 {
     return size < static_cast<size_t>(SSIZE_MAX) ? size : static_cast<size_t>(SSIZE_MAX);
 }
-
-} // namespace
 
 native_handle get_stream_handle(stream s)
 {

@@ -11,17 +11,15 @@ namespace vx {
 namespace os {
 namespace locale {
 
-namespace {
-
 // Names have the form language[_REGION][.codeset][@modifier], and LANGUAGE
 // holds a ':' separated list of them
 
-bool is_name_end(native_char c) noexcept
+static bool is_name_end(native_char c) noexcept
 {
     return c == '\0' || c == ':';
 }
 
-size_t subtag_length(native_cstring s) noexcept
+static size_t subtag_length(native_cstring s) noexcept
 {
     size_t n = 0;
     while (!is_name_end(s[n]) && s[n] != '_' && s[n] != '-' && s[n] != '.' && s[n] != '@')
@@ -32,7 +30,7 @@ size_t subtag_length(native_cstring s) noexcept
 }
 
 // True if s, up to the end of the current name, equals text
-bool name_equals(native_cstring s, native_cstring text) noexcept
+static bool name_equals(native_cstring s, native_cstring text) noexcept
 {
     while (*text != '\0')
     {
@@ -46,7 +44,7 @@ bool name_equals(native_cstring s, native_cstring text) noexcept
 
 // The caller guarantees that n < N
 template <size_t N>
-void copy_subtag(native_char (&dst)[N], native_cstring src, size_t n) noexcept
+static void copy_subtag(native_char (&dst)[N], native_cstring src, size_t n) noexcept
 {
     for (size_t i = 0; i < n; ++i)
     {
@@ -55,7 +53,7 @@ void copy_subtag(native_char (&dst)[N], native_cstring src, size_t n) noexcept
     dst[n] = '\0';
 }
 
-bool parse_locale_name(native_cstring name, locale_info& info) noexcept
+static bool parse_locale_name(native_cstring name, locale_info& info) noexcept
 {
     info = locale_info{};
 
@@ -114,7 +112,7 @@ bool parse_locale_name(native_cstring name, locale_info& info) noexcept
 }
 
 template <size_t N>
-bool equal(const native_char (&a)[N], const native_char (&b)[N]) noexcept
+static bool equal(const native_char (&a)[N], const native_char (&b)[N]) noexcept
 {
     for (size_t i = 0; i < N; ++i)
     {
@@ -127,7 +125,7 @@ bool equal(const native_char (&a)[N], const native_char (&b)[N]) noexcept
 }
 
 // Parses name and appends it if it is valid, not a duplicate, and there is room
-void append(native_cstring name, locale_info* out, size_t capacity, size_t& count) noexcept
+static void append(native_cstring name, locale_info* out, size_t capacity, size_t& count) noexcept
 {
     locale_info info;
     if (count >= capacity || !parse_locale_name(name, info))
@@ -149,7 +147,7 @@ void append(native_cstring name, locale_info* out, size_t capacity, size_t& coun
 }
 
 // The locale in effect for messages, or null if none is set
-native_cstring messages_locale() noexcept
+static native_cstring messages_locale() noexcept
 {
     const native_cstring variables[] = { "LC_ALL", "LC_MESSAGES", "LANG" };
 
@@ -165,14 +163,14 @@ native_cstring messages_locale() noexcept
     return nullptr;
 }
 
-bool is_c_locale(native_cstring name) noexcept
+static bool is_c_locale(native_cstring name) noexcept
 {
     const size_t n = subtag_length(name);
     return (n == 1 && name[0] == 'C') || name_equals(name, "POSIX");
 }
 
 template <size_t N>
-void copy_string(native_char (&dst)[N], native_cstring src) noexcept
+static void copy_string(native_char (&dst)[N], native_cstring src) noexcept
 {
     size_t i = 0;
     for (; i + 1 < N && src[i] != '\0'; ++i)
@@ -183,7 +181,7 @@ void copy_string(native_char (&dst)[N], native_cstring src) noexcept
 }
 
 // Returns the next conversion character in a strftime format, or '\0' at the end
-native_char next_conversion(native_cstring& format) noexcept
+static native_char next_conversion(native_cstring& format) noexcept
 {
     while (*format != '\0')
     {
@@ -209,7 +207,7 @@ native_char next_conversion(native_cstring& format) noexcept
 }
 
 // The first day, month or year field decides the order
-date_order parse_date_order(native_cstring format) noexcept
+static date_order parse_date_order(native_cstring format) noexcept
 {
     for (native_char c = next_conversion(format); c != '\0'; c = next_conversion(format))
     {
@@ -230,7 +228,7 @@ date_order parse_date_order(native_cstring format) noexcept
     return date_order::mdy;
 }
 
-bool parse_24_hour_clock(native_cstring format) noexcept
+static bool parse_24_hour_clock(native_cstring format) noexcept
 {
     for (native_char c = next_conversion(format); c != '\0'; c = next_conversion(format))
     {
@@ -242,8 +240,6 @@ bool parse_24_hour_clock(native_cstring format) noexcept
 
     return true;
 }
-
-} // namespace
 
 VX_API success_info get_preferred(locale_info* out, size_t capacity, size_t& count)
 {

@@ -26,6 +26,8 @@ namespace vx {
 namespace os {
 namespace fs {
 
+namespace {
+
 // Same leading layout as the symlink buffer, but without the Flags member
 struct mount_point_reparse_buffer
 {
@@ -130,6 +132,8 @@ private:
     wchar_t* m_data;
     size_t m_capacity;
 };
+
+} // namespace
 
 using path_buffer = wide_buffer<512>;
 

@@ -32,6 +32,8 @@ namespace vx {
 namespace os {
 namespace fs {
 
+namespace {
+
 // Stack storage with a heap fallback. Never throws; grow() reports failure instead.
 class char_buffer
 {
@@ -93,6 +95,8 @@ private:
     char* m_data = m_stack;
     size_t m_capacity = stack_capacity;
 };
+
+} // namespace
 
 //=============================================================================
 // Small helpers

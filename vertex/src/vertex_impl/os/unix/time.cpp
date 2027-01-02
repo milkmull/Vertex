@@ -75,14 +75,14 @@ struct monotonic_clock
     }
 };
 
+} // namespace
+
 // checked once, thread safe
-const monotonic_clock& get_monotonic_clock() noexcept
+static const monotonic_clock& get_monotonic_clock() noexcept
 {
     static const monotonic_clock clock;
     return clock;
 }
-
-} // namespace
 
 #endif // HAVE_CLOCK_GETTIME
 

@@ -7,9 +7,7 @@
 namespace vx {
 namespace os {
 
-namespace {
-
-inline const char* strerror_message(
+static inline const char* strerror_message(
     int error,
     char* scratch,
     size_t size) noexcept
@@ -24,8 +22,6 @@ inline const char* strerror_message(
         : nullptr;
 #endif
 }
-
-} // namespace
 
 // Like the Windows version: truncates to size and does not null terminate.
 size_t format_error(native_error error, native_buffer buffer, size_t size)
