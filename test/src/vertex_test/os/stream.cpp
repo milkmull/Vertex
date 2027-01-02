@@ -99,8 +99,18 @@ VX_TEST_CASE(test_errors)
     VX_CHECK(r.bytes == 0 && r.err);
 }
 
+// To see that both reach the console
+static void print_info()
+{
+    const std::string out = "This line was written with write_out\n";
+    const std::string err = "This line was written with write_err\n";
+    write_out(reinterpret_cast<const uint8_t*>(out.data()), out.size());
+    write_err(reinterpret_cast<const uint8_t*>(err.data()), err.size());
+}
+
 int main()
 {
+    print_info();
 #if !defined(VX_OS_WINDOWS)
     ::signal(SIGPIPE, SIG_IGN); // as the comment on write() says
 #endif

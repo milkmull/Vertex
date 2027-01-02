@@ -5,6 +5,8 @@
 #include "vertex/os/error_info.hpp"
 
 #if defined(VX_OS_WINDOWS)
+    #define NOMINMAX
+    #define WIN32_LEAN_AND_MEAN
     #include <windows.h>
 #else
     #include <errno.h>
@@ -85,10 +87,10 @@ VX_TEST_CASE(test_format)
     VX_CHECK(last != N('\n') && last != N('\r') && last != N(' '));
 
     // cut short, without writing past the end
-    native_char small[5] = { N('#'), N('#'), N('#'), N('#'), N('#') };
-    VX_CHECK(format_error(not_found, small, 4) == 4);
-    VX_CHECK(native_string(small, 4) == native_string(text, 4));
-    VX_CHECK(small[4] == N('#'));
+    native_char truncated[5] = { N('#'), N('#'), N('#'), N('#'), N('#') };
+    VX_CHECK(format_error(not_found, truncated, 4) == 4);
+    VX_CHECK(native_string(truncated, 4) == native_string(text, 4));
+    VX_CHECK(truncated[4] == N('#'));
 
     VX_CHECK(format_error(not_found, text, 0) == 0);
     VX_CHECK(format_error(not_found, nullptr, 512) == 0);

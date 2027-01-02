@@ -49,6 +49,11 @@ success_info open(native_handle& h, const native_cstring p, typename rw_mode::en
             flags = O_RDWR | O_CREAT | O_TRUNC;
             break;
         }
+        // the values that start with an underscore are only for testing flags
+        default:
+        {
+            return fail_with(err::invalid_argument);
+        }
     }
 
     // O_CLOEXEC: non-inheritable, as on Windows. 0666 is filtered by the umask.

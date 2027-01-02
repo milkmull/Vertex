@@ -169,7 +169,8 @@ struct directory_data
     bool _done = false;
 
     // WIN32_FIND_DATAW. Verified against the real type by static_assert in the .cpp.
-    alignas(4) unsigned char _data[592];
+    // An array of uint32_t for the alignment.
+    uint32_t _data[148];
 #else
     void* _stream = nullptr; // DIR*
 #endif

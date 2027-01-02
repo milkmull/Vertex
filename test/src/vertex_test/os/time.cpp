@@ -127,7 +127,17 @@ VX_TEST_CASE(test_local)
 #endif
 }
 
+// To compare with a clock
+static void print_info()
+{
+    time::datetime_fields f;
+    time_to_datetime(system_time(), true, f);
+    VX_MESSAGE("Local time: %04d-%02d-%02d %02d:%02d:%02d, %+d minutes from UTC", f.year, f.month, f.day, f.hour, f.minute, f.second, f.utc_offset_seconds / 60);
+    VX_MESSAGE("Counter:    %lld ticks per second", static_cast<long long>(get_performance_frequency()));
+}
+
 int main()
 {
+    print_info();
     return VX_RUN_TESTS();
 }

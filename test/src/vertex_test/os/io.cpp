@@ -205,6 +205,9 @@ VX_TEST_CASE(test_errors)
     VX_CHECK(!open(h, N("."), rw_mode::write)); // a directory
     VX_CHECK(!is_valid_handle(h));
 
+    VX_CHECK(open(h, path, rw_mode::_can_read_write) == err::invalid_argument); // not a mode
+    VX_CHECK(!is_valid_handle(h));
+
     uint64_t size = 0;
     file_position pos = 0;
     VX_CHECK(!file_size(invalid_handle(), size));

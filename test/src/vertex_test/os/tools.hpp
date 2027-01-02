@@ -15,6 +15,17 @@
 
 using native_string = std::basic_string<vx::os::native_char>;
 
+// For messages. Anything but ASCII becomes '?'.
+inline std::string narrow(const native_string& s)
+{
+    std::string result;
+    for (const vx::os::native_char c : s)
+    {
+        result += (c >= N(' ') && c <= N('~')) ? static_cast<char>(c) : '?';
+    }
+    return result;
+}
+
 // The paths from CMake use '/', which not every Windows function accepts
 inline native_string to_native_path(native_string p)
 {

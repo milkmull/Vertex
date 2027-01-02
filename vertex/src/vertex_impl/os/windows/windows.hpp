@@ -45,7 +45,7 @@ constexpr bool nt_success(LONG status) noexcept
     return status >= 0;
 }
 
-static DWORD win32_from_hresult(HRESULT hr) noexcept
+inline DWORD win32_from_hresult(HRESULT hr) noexcept
 {
     if (HRESULT_FACILITY(hr) == FACILITY_WIN32)
     {

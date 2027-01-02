@@ -2,9 +2,17 @@
 
 #include "vertex/os/environment.hpp"
 #include "vertex/os/filesystem.hpp"
+#include "vertex/os/path.hpp"
 
 using namespace vx;
 using namespace vx::os;
+
+// The path tests choose the rules themselves, so check the default here
+#if defined(VX_OS_WINDOWS)
+static_assert(path::has_root_names && path::preferred_separator == L'\\', "");
+#else
+static_assert(!path::has_root_names && path::preferred_separator == '/', "");
+#endif
 
 //=============================================================================
 // helpers

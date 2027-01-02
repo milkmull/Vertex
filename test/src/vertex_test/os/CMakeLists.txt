@@ -17,13 +17,12 @@ vx_add_test(test_os_system_info "os" system_info.cpp)
 vx_add_test(test_os_thread "os" thread.cpp) # and this_thread
 vx_add_test(test_os_time "os" time.cpp)
 
-# Paths, with the rules of this platform and of the other one
-vx_add_test(test_os_path "os" path.cpp)
-vx_add_test(test_os_path_other "os" path.cpp)
-target_compile_definitions(test_os_path_other PRIVATE VX_DETAIL_TESTING_PATH)
-if(NOT VX_CMAKE_OS_WINDOWS)
-    target_compile_definitions(test_os_path_other PRIVATE VX_DETAIL_TESTING_WINDOWS_PATH)
-endif()
+# Paths. Both sets of rules are tested on every platform.
+vx_add_test(test_os_path_posix "os" path.cpp)
+target_compile_definitions(test_os_path_posix PRIVATE VX_DETAIL_TESTING_PATH)
+
+vx_add_test(test_os_path_windows "os" path.cpp)
+target_compile_definitions(test_os_path_windows PRIVATE VX_DETAIL_TESTING_PATH VX_DETAIL_TESTING_WINDOWS_PATH)
 
 # Processes. The tests run os_child_process to see what a child gets.
 vx_add_test(os_child_process "os" child_process.cpp)

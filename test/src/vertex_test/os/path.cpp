@@ -1,5 +1,6 @@
-// Built twice: with the rules of the platform, and with the rules of the other one. The
-// second defines VX_DETAIL_TESTING_PATH, and the native character stays that of the platform.
+// Built twice, as test_os_path_posix and test_os_path_windows, so that both sets of rules are
+// tested on every platform. They can't be in one program: the rules are picked by a macro, and
+// the functions have the same names for both. Only the native character depends on the platform.
 
 #include "vertex_test/os/tools.hpp"
 
@@ -21,11 +22,6 @@ using namespace vx::os;
 static native_string get(const native_string& p, path::substring s)
 {
     return p.substr(s.pos, s.size);
-}
-
-static std::string narrow(const native_string& s)
-{
-    return std::string(s.begin(), s.end()); // the tests only use ASCII
 }
 
 // Says which row of a table failed

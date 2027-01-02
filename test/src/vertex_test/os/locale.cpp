@@ -141,7 +141,27 @@ VX_TEST_CASE(test_format)
 
 #endif
 
+// To compare with the settings of the user. Before the tests, because they change them.
+static void print_info()
+{
+    VX_MESSAGE("Preferred:  %s", narrow(get_preferred()).c_str());
+
+    locale::format_info format;
+    if (!locale::get_format(format))
+    {
+        VX_MESSAGE("Format:     not available");
+        return;
+    }
+
+    const char* const orders[] = { "month day year", "day month year", "year month day" };
+    VX_MESSAGE("Decimal:    '%s'", narrow(format.decimal_separator).c_str());
+    VX_MESSAGE("Group:      '%s'", narrow(format.group_separator).c_str());
+    VX_MESSAGE("Date:       %s", orders[static_cast<int>(format.date)]);
+    VX_MESSAGE("Clock:      %s", format.use_24_hour_clock ? "24 hours" : "12 hours");
+}
+
 int main()
 {
+    print_info();
     return VX_RUN_TESTS();
 }

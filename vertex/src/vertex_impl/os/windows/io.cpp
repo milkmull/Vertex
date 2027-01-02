@@ -11,6 +11,7 @@ namespace os {
 
 success_info open(native_handle& h, const native_cstring p, typename rw_mode::enum_type mode)
 {
+    initialize_handle(h);
     DWORD access = 0;
     DWORD creation = 0;
 
@@ -51,6 +52,11 @@ success_info open(native_handle& h, const native_cstring p, typename rw_mode::en
             access = GENERIC_READ | GENERIC_WRITE;
             creation = CREATE_ALWAYS;
             break;
+        }
+        // the values that start with an underscore are only for testing flags
+        default:
+        {
+            return fail_with(err::invalid_argument);
         }
     }
 
