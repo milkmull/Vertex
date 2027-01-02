@@ -5,4 +5,5 @@
 
 #include "vertex/std/filesystem/directory_iterator.hpp"
 #include "vertex/std/filesystem/file_status.hpp"
+#include "vertex/std/filesystem/operations.hpp"
 #include "vertex/std/filesystem/paths.hpp"

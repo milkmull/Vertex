@@ -81,6 +81,26 @@ inline bool is_symlink(const file_status& s) noexcept
     return s.type == file_type::symlink;
 }
 
+inline bool is_block_file(const file_status& s) noexcept
+{
+    return s.type == file_type::block;
+}
+
+inline bool is_character_file(const file_status& s) noexcept
+{
+    return s.type == file_type::character;
+}
+
+inline bool is_fifo(const file_status& s) noexcept
+{
+    return s.type == file_type::fifo;
+}
+
+inline bool is_socket(const file_status& s) noexcept
+{
+    return s.type == file_type::socket;
+}
+
 // a device, a pipe, a socket or something unknown
 inline bool is_other(const file_status& s) noexcept
 {
@@ -120,6 +140,38 @@ expected<bool, os::error_info> is_symlink(const S& p)
     const auto s = symlink_status(p);
     VX_RET_UNEXPECTED_IF(!s, s.error());
     return is_symlink(s.value());
+}
+
+template <typename S, VX_REQUIRES(traits::is_cstring_arg<S, os::native_char>::value)>
+expected<bool, os::error_info> is_block_file(const S& p)
+{
+    const auto s = status(p);
+    VX_RET_UNEXPECTED_IF(!s, s.error());
+    return is_block_file(s.value());
+}
+
+template <typename S, VX_REQUIRES(traits::is_cstring_arg<S, os::native_char>::value)>
+expected<bool, os::error_info> is_character_file(const S& p)
+{
+    const auto s = status(p);
+    VX_RET_UNEXPECTED_IF(!s, s.error());
+    return is_character_file(s.value());
+}
+
+template <typename S, VX_REQUIRES(traits::is_cstring_arg<S, os::native_char>::value)>
+expected<bool, os::error_info> is_fifo(const S& p)
+{
+    const auto s = status(p);
+    VX_RET_UNEXPECTED_IF(!s, s.error());
+    return is_fifo(s.value());
+}
+
+template <typename S, VX_REQUIRES(traits::is_cstring_arg<S, os::native_char>::value)>
+expected<bool, os::error_info> is_socket(const S& p)
+{
+    const auto s = status(p);
+    VX_RET_UNEXPECTED_IF(!s, s.error());
+    return is_socket(s.value());
 }
 
 template <typename S, VX_REQUIRES(traits::is_cstring_arg<S, os::native_char>::value)>

@@ -5,6 +5,7 @@
 #include "vertex/std/path/path.hpp"
 #include "vertex/std/string/string_view.hpp"
 
+#include <cstdio>
 #include <iterator>
 #include <set>
 #include <string>
@@ -25,15 +26,15 @@ static void write_file(const path& p, string_view text)
     VX_CHECK(f.write(text.data(), text.size()).bytes == text.size());
 }
 
-// The tests run in their own directory
+// The tests run in their own directory. Don't run them anywhere else, because they remove files.
 static path start;
 
-static void enter()
+static bool enter()
 {
     start = fs::current_path().value();
     (void)os::fs::remove_directory(N("vx_test_std_fs")); // left over from a failed run
-    VX_CHECK(os::fs::create_directory(N("vx_test_std_fs")));
-    VX_CHECK(fs::current_path("vx_test_std_fs"));
+    return os::fs::create_directory(N("vx_test_std_fs")) && fs::current_path("vx_test_std_fs") &&
+        fs::current_path().value().filename() == N("vx_test_std_fs");
 }
 
 static void leave()
@@ -72,7 +73,8 @@ VX_TEST_CASE(test_status)
     VX_CHECK(fs::is_directory(".").value() && !fs::is_regular_file(".").value());
 
 #if !defined(VX_OS_WINDOWS)
-    VX_CHECK(fs::is_other("/dev/null").value());
+    VX_CHECK(fs::is_other("/dev/null").value() && fs::is_character_file("/dev/null").value());
+    VX_CHECK(!fs::is_block_file("/dev/null").value() && !fs::is_fifo("/dev/null").value() && !fs::is_socket("/dev/null").value());
 #endif
 
     // without a file this is not an error
@@ -82,6 +84,7 @@ VX_TEST_CASE(test_status)
         VX_CHECK(fs::symlink_status(p).value().type == fs::file_type::not_found);
         VX_CHECK(!fs::exists(p).value() && !fs::is_regular_file(p).value() && !fs::is_directory(p).value());
         VX_CHECK(!fs::is_symlink(p).value() && !fs::is_other(p).value());
+        VX_CHECK(!fs::is_character_file(p).value() && !fs::is_block_file(p).value() && !fs::is_fifo(p).value() && !fs::is_socket(p).value());
 
         // but these have no result then
         VX_CHECK(!fs::file_size(p) && !fs::hard_link_count(p) && !fs::last_write_time(p));
@@ -670,9 +673,305 @@ VX_TEST_CASE(test_recursive_directory_iterator)
     }
 }
 
+//=============================================================================
+// operations.hpp
+//=============================================================================
+
+static std::string read_file(const path& p)
+{
+    file f;
+    char buffer[64];
+    VX_SOFT_CHECK(f.open(p, file::mode::read));
+    return std::string(buffer, f.read(buffer, sizeof(buffer)).bytes);
+}
+
+VX_TEST_CASE(test_create)
+{
+    VX_CHECK(fs::create_file("a") && fs::is_regular_file("a").value() && fs::file_size("a").value() == 0);
+    write_file(N("a"), "hello");
+    VX_CHECK(fs::create_file("a") && read_file(N("a")) == "hello"); // does not change it
+    VX_CHECK(!fs::create_file("none/a"));
+    VX_CHECK(!fs::create_file(""));
+
+    VX_CHECK(fs::create_directory("d").value() && fs::is_directory("d").value());
+    VX_CHECK(!fs::create_directory("d").value() && !fs::create_directory("d/").value() && !fs::create_directory(".").value());
+    VX_CHECK(fs::create_directory("a").error() == err::resource_already_exists); // a file
+    VX_CHECK(fs::create_directory("none/d").error() == err::resource_not_found);
+    VX_CHECK(!fs::create_directory(""));
+
+    VX_CHECK(fs::create_directories("t/a/b/c/d").value() && fs::is_directory("t/a/b/c/d").value());
+    VX_CHECK(!fs::create_directories("t/a/b/c/d").value() && !fs::create_directories("t/a/").value());
+    VX_CHECK(fs::create_directories("t/a/b/e/f/").value() && fs::is_directory("t/a/b/e/f").value());
+    VX_CHECK(fs::create_directories("t/x/../y/../z").value());
+    VX_CHECK(fs::is_directory("t/x").value() && fs::is_directory("t/y").value() && fs::is_directory("t/z").value());
+    VX_CHECK(fs::create_directories(fs::absolute("t/absolute/a").value()).value() && fs::is_directory("t/absolute/a").value());
+    VX_CHECK(!fs::create_directories("") && !fs::create_directories("a") && !fs::create_directories("a/b") && !fs::create_directories("a/b/c"));
+
+    VX_CHECK(fs::remove_all("t").value() == 12);
+    VX_CHECK(fs::remove("d").value() && fs::remove("a").value());
+}
+
+VX_TEST_CASE(test_links)
+{
+    write_file(N("a"), "hello");
+
+    VX_CHECK(fs::create_hard_link("a", "hard") && fs::equivalent("a", "hard").value());
+    VX_CHECK(!fs::create_hard_link("a", "a") && !fs::create_hard_link("none", "b"));
+    VX_CHECK(fs::remove("hard").value());
+
+    VX_CHECK(fs::create_directory("d").value());
+    if (make_symlink(N("none"), N("test"), false))
+    {
+        VX_CHECK(fs::remove("test").value()); // the link, as there is nothing else
+
+        VX_CHECK(fs::create_symlink("a", "link") && fs::equivalent("a", "link").value());
+        VX_CHECK(fs::create_symlink("a", "link") == err::resource_already_exists);
+        VX_CHECK(fs::create_directory_symlink("d", "d_link") && fs::is_directory("d_link").value());
+        VX_CHECK(fs::create_symlink("none", "broken") && !fs::exists("broken").value());
+
+        VX_CHECK(fs::copy_symlink("link", "link2") && fs::read_symlink("link2").value() == N("a"));
+        VX_CHECK(fs::copy_symlink("d_link", "d_link2") && fs::is_symlink("d_link2").value() && fs::is_directory("d_link2").value());
+        VX_CHECK(fs::copy_symlink("broken", "broken2") && fs::read_symlink("broken2").value() == N("none"));
+        VX_CHECK(!fs::copy_symlink("a", "b") && !fs::copy_symlink("none", "b"));
+
+        // removes the links, and not what they point to
+        for (const char* const p : { "link", "link2", "d_link", "d_link2", "broken", "broken2" })
+        {
+            VX_CHECK(fs::remove(p).value() && !fs::exists(fs::symlink_status(p).value()));
+        }
+        VX_CHECK(fs::exists("a").value() && fs::exists("d").value());
+    }
+
+    VX_CHECK(fs::remove("a").value() && fs::remove("d").value());
+}
+
+VX_TEST_CASE(test_rename)
+{
+    write_file(N("a"), "hello");
+    write_file(N("b"), "world");
+    VX_CHECK(fs::rename("a", "a") && read_file(N("a")) == "hello");
+    VX_CHECK(fs::rename("a", "b") && !fs::exists("a").value() && read_file(N("b")) == "hello");
+    VX_CHECK(!fs::rename("a", "b") && read_file(N("b")) == "hello");
+
+    VX_CHECK(fs::resize_file("b", 2) && read_file(N("b")) == "he");
+    VX_CHECK(!fs::resize_file("none", 2));
+
+    VX_CHECK(fs::create_directories("d/e").value());
+    VX_CHECK(fs::rename("d", "f") && fs::is_directory("f/e").value() && !fs::exists("d").value());
+
+    VX_CHECK(fs::remove("b").value() && fs::remove_all("f").value() == 2);
+}
+
+VX_TEST_CASE(test_remove)
+{
+    VX_CHECK(!fs::remove("none").value() && !fs::remove("none/a").value() && !fs::remove("").value());
+    VX_CHECK(fs::remove_all("none").value() == 0 && fs::remove_all("").value() == 0);
+
+    VX_CHECK(fs::create_directory("d").value());
+    write_file(N("d/a"), "");
+    VX_CHECK(!fs::remove("d") && fs::exists("d/a").value()); // not empty
+    VX_CHECK(!fs::remove("d/a/b").value());
+
+    VX_CHECK(fs::permissions("d/a", fs::file_permissions::all_read)); // read-only
+    VX_CHECK(fs::remove("d/a").value() && fs::remove("d").value());
+
+    write_file(N("a"), "");
+    VX_CHECK(fs::remove_all("a").value() == 1);
+
+    // It refuses to remove a root. Only check that it knows one: never try it.
+    VX_CHECK(fs::detail::is_root(N("/")) && fs::detail::is_root(N("///")));
+    VX_CHECK(!fs::detail::is_root(N("")) && !fs::detail::is_root(N("a")) && !fs::detail::is_root(N("/a")));
+#if defined(VX_OS_WINDOWS)
+    VX_CHECK(fs::detail::is_root(N("c:")) && fs::detail::is_root(N("c:\\")) && !fs::detail::is_root(N("c:\\a")));
+#endif
+
+    // a tree, with links out of it
+    VX_CHECK(fs::create_directory("outside").value());
+    write_file(N("outside/keep"), "keep");
+    for (const char* const p : { "t/a/b/c", "t/a/d", "t/e" })
+    {
+        VX_CHECK(fs::create_directories(p).value());
+    }
+    for (const char* const p : { "t/1", "t/a/2", "t/a/b/3", "t/a/b/c/4", "t/a/b/c/5", "t/a/d/6" })
+    {
+        VX_CHECK(fs::create_file(p));
+    }
+    uint64_t count = 6 + 6;
+    if (make_symlink(N("../../outside"), N("t/a/link"), true))
+    {
+        VX_CHECK(fs::create_symlink("../outside/keep", "t/file_link"));
+        VX_CHECK(fs::is_directory("t/a/link").value());
+        count += 2;
+    }
+    VX_CHECK(fs::remove_all("t/").value() == count);
+    VX_CHECK(!fs::exists("t").value());
+    VX_CHECK(read_file(N("outside/keep")) == "keep");
+
+    // only the link
+    if (make_symlink(N("outside"), N("link"), true))
+    {
+        VX_CHECK(fs::remove_all("link").value() == 1 && !fs::is_symlink("link").value());
+        VX_CHECK(read_file(N("outside/keep")) == "keep");
+    }
+    VX_CHECK(fs::remove_all("outside").value() == 2);
+}
+
+VX_TEST_CASE(test_copy_file)
+{
+    using options = fs::copy_options;
+    write_file(N("a"), "hello");
+    VX_CHECK(fs::create_directory("d").value() && fs::create_directory("e").value());
+
+    VX_CHECK(!fs::copy_file("d", "e") && !fs::copy_file("a", "d") && !fs::copy_file("d", "a") && !fs::copy_file("none", "b"));
+    VX_CHECK(!fs::copy_file("a", "d", options::overwrite_existing) && !fs::copy_file("a", "d", options::skip_existing));
+    VX_CHECK(!fs::copy_file("a", "a") && !fs::copy_file("a", "a", options::overwrite_existing));
+    VX_CHECK(read_file(N("a")) == "hello");
+
+    VX_CHECK(fs::copy_file("a", "b").value() && read_file(N("b")) == "hello");
+    write_file(N("b"), "other");
+    VX_CHECK(fs::copy_file("a", "b").error() == err::resource_already_exists);
+    VX_CHECK(!fs::copy_file("a", "b", options::skip_existing).value() && read_file(N("b")) == "other");
+
+    const fs::file_time time = fs::last_write_time("a").value();
+    VX_CHECK(fs::last_write_time("b", time));
+    VX_CHECK(!fs::copy_file("a", "b", options::update_existing).value() && read_file(N("b")) == "other");
+    VX_CHECK(fs::last_write_time("b", time - time::seconds(10)));
+    VX_CHECK(fs::copy_file("a", "b", options::update_existing).value() && read_file(N("b")) == "hello");
+
+    write_file(N("b"), "other");
+    VX_CHECK(fs::copy_file("a", "b", options::overwrite_existing).value() && read_file(N("b")) == "hello");
+    VX_CHECK(fs::copy_file("a", "c", options::skip_existing).value() && fs::copy_file("a", "f", options::update_existing).value());
+
+    for (const char* const p : { "a", "b", "c", "f", "d", "e" })
+    {
+        VX_CHECK(fs::remove(p).value());
+    }
+}
+
+// https://github.com/microsoft/STL/blob/fc15609a0f2ae2a134c34e7c9a13977994f37367/tests/std/tests/P0218R1_filesystem/test.cpp#L1598
+VX_TEST_CASE(test_copy)
+{
+    using options = fs::copy_options;
+
+    VX_CHECK(fs::create_directories("dir1/dir2").value());
+    write_file(N("dir1/file1"), "1");
+    write_file(N("dir1/file2"), "2");
+    write_file(N("dir1/dir2/file3"), "3");
+
+    const auto copies = [](options o, const names& expected)
+    {
+        VX_CHECK(fs::copy("dir1", "dir3", o));
+        VX_CHECK(list(fs::recursive_directory_iterator("dir3")) == expected);
+        VX_CHECK(fs::remove_all("dir3").value() == expected.size() + 1);
+    };
+    const names all = { "dir3/dir2", "dir3/dir2/file3", "dir3/file1", "dir3/file2" };
+    copies(options::none, { "dir3/file1", "dir3/file2" });
+    copies(options::recursive, all);
+    copies(options::directories_only, {});
+    copies(options::directories_only | options::recursive, { "dir3/dir2" });
+    copies(options::overwrite_existing, { "dir3/file1", "dir3/file2" });
+
+    // into one that exists
+    VX_CHECK(fs::copy("dir1/", "dir3/", options::recursive) && list(fs::recursive_directory_iterator("dir3")) == all);
+    VX_CHECK(read_file(N("dir3/dir2/file3")) == "3");
+    write_file(N("dir3/dir2/file3"), "changed");
+    write_file(N("dir3/more"), "");
+    VX_CHECK(fs::copy("dir1", "dir3", options::recursive) == err::resource_already_exists);
+    VX_CHECK(fs::copy("dir1", "dir3", options::recursive | options::skip_existing) && read_file(N("dir3/dir2/file3")) == "changed");
+    VX_CHECK(fs::copy("dir1", "dir3", options::recursive | options::overwrite_existing) && read_file(N("dir3/dir2/file3")) == "3");
+    VX_CHECK(fs::exists("dir3/more").value());
+
+    // files
+    VX_CHECK(fs::copy("dir1/file1", "a") && read_file(N("a")) == "1");
+    VX_CHECK(fs::copy("dir1/file2", "a") == err::resource_already_exists);
+    VX_CHECK(fs::copy("dir1/file2", "a", options::overwrite_existing) && read_file(N("a")) == "2");
+    VX_CHECK(fs::copy("a", "dir3") && read_file(N("dir3/a")) == "2"); // into a directory
+    VX_CHECK(fs::copy("a", "b", options::directories_only) && !fs::exists("b").value());
+
+    // errors
+    VX_CHECK(fs::copy("none", "b") == err::resource_not_found);
+    VX_CHECK(!fs::copy("dir1", "a", options::recursive) && read_file(N("a")) == "2"); // a file
+    for (const char* const p : { "dir1", "dir1/", "./dir1/../dir1", "dir1/new", "dir1/dir2/new/a" })
+    {
+        VX_CHECK(fs::copy("dir1", p, options::recursive | options::overwrite_existing) == err::invalid_argument); // into itself
+    }
+    VX_CHECK(fs::copy("dir1", "dir10", options::recursive) && fs::remove_all("dir10").value() == 5); // not into itself
+
+#if !defined(VX_OS_WINDOWS)
+    // a private directory stays private, and can be read-only
+    VX_CHECK(fs::permissions("dir1/dir2", fs::file_permissions::owner_all));
+    VX_CHECK(fs::copy("dir1", "private", options::recursive));
+    VX_CHECK(fs::status("private/dir2").value().permissions == fs::file_permissions::owner_all);
+    VX_CHECK(fs::permissions("dir1/dir2", fs::file_permissions::owner_read | fs::file_permissions::owner_exec));
+    VX_CHECK(fs::copy("dir1", "read_only", options::recursive) && read_file(N("read_only/dir2/file3")) == "3");
+    VX_CHECK(fs::permissions("dir1/dir2", fs::file_permissions::owner_all));
+    VX_CHECK(fs::remove_all("private").value() == 5 && fs::remove_all("read_only").value() == 5);
+
+    VX_CHECK(fs::copy("/dev/null", "b") == err::unsupported_operation);
+#endif
+
+    // symlinks
+    if (make_symlink(N("dir2"), N("dir1/link"), true))
+    {
+        VX_CHECK(fs::create_symlink("file1", "dir1/file_link"));
+        names expected = { "s/dir2", "s/dir2/file3", "s/file1", "s/file2" };
+
+        VX_CHECK(fs::copy("dir1", "s", options::recursive | options::skip_symlinks));
+        VX_CHECK(list(fs::recursive_directory_iterator("s")) == expected);
+        VX_CHECK(fs::remove_all("s"));
+
+        expected.insert("s/link");
+        expected.insert("s/file_link");
+        VX_CHECK(fs::copy("dir1", "s", options::recursive | options::copy_symlinks));
+        VX_CHECK(list(fs::recursive_directory_iterator("s")) == expected);
+        VX_CHECK(fs::read_symlink("s/link").value() == N("dir2") && fs::is_directory("s/link").value() && fs::is_symlink("s/file_link").value());
+        VX_CHECK(fs::remove_all("s"));
+
+        // what they point to
+        expected.insert("s/link/file3");
+        VX_CHECK(fs::copy("dir1", "s", options::recursive));
+        VX_CHECK(list(fs::recursive_directory_iterator("s")) == expected);
+        VX_CHECK(!fs::is_symlink("s/link").value() && !fs::is_symlink("s/file_link").value() && read_file(N("s/link/file3")) == "3");
+        VX_CHECK(fs::remove_all("s"));
+
+        // only the link
+        VX_CHECK(fs::copy("dir1/file_link", "s", options::copy_symlinks) && fs::is_symlink("s").value() && fs::remove("s").value());
+        VX_CHECK(fs::copy("dir1/file_link", "s", options::skip_symlinks) && !fs::exists("s").value());
+        VX_CHECK(fs::copy("dir1/file_link", "s") && fs::is_regular_file("s").value() && !fs::is_symlink("s").value() && fs::remove("s").value());
+
+        // to nothing
+        VX_CHECK(fs::create_symlink("none", "dir1/broken"));
+        VX_CHECK(fs::copy("dir1", "s", options::recursive) == err::resource_not_found);
+        VX_CHECK(fs::remove_all("s"));
+    }
+
+    VX_CHECK(fs::remove_all("dir1") && fs::remove_all("dir3") && fs::remove("a").value());
+}
+
+VX_TEST_CASE(test_is_empty_and_space)
+{
+    VX_CHECK(!fs::is_empty("none") && !fs::is_empty(""));
+    VX_CHECK(fs::create_directory("d").value() && fs::is_empty("d").value());
+    VX_CHECK(fs::create_file("d/a") && !fs::is_empty("d").value() && fs::is_empty("d/a").value());
+    write_file(N("d/a"), "hello");
+    VX_CHECK(!fs::is_empty("d/a").value());
+
+    for (const char* const p : { ".", "d", "d/a" })
+    {
+        const fs::space_info s = fs::space(p).value();
+        VX_CHECK(s.capacity >= s.free && s.free >= s.available && s.capacity != 0);
+    }
+    VX_CHECK(!fs::space("none") && !fs::space(""));
+    VX_CHECK(fs::remove_all("d").value() == 2);
+}
+
 int main()
 {
-    enter();
+    if (!enter())
+    {
+        std::puts("can't make the directory for the tests: vx_test_std_fs");
+        return 1;
+    }
     const int result = VX_RUN_TESTS();
     leave();
     return result;
