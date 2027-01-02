@@ -20,6 +20,6 @@
 #define VX_RET_UNEXPECTED_IF(cond, e) \
     VX_RET_IF_UL((cond), ::vx::make_unexpected(e))
 
-// makes a vx::error, same as now
+// makes a vx::error, without the native code
 #define VX_RET_UNEXPECTED_ERR_IF(cond, ec) \
     VX_RET_UNEXPECTED_IF((cond), ::vx::error{ ec })

@@ -112,7 +112,7 @@ public:
         VX_ASSERT(is_open());
         os::file_position pos = 0;
         const os::error_info e = os::tell(m_handle.get(), pos);
-        VX_RET_IF_UL(e, make_unexpected(e));
+        VX_RET_UNEXPECTED_IF(e, e);
         return pos;
     }
 
@@ -121,7 +121,7 @@ public:
         VX_ASSERT(is_open());
         uint64_t n = 0;
         const os::error_info e = os::file_size(m_handle.get(), n);
-        VX_RET_IF_UL(e, make_unexpected(e));
+        VX_RET_UNEXPECTED_IF(e, e);
         return n;
     }
 

@@ -4,6 +4,9 @@
 
 #include "vertex_test/os/tools.hpp"
 
+#include "vertex/base/traits/bool_constant.hpp"
+#include "vertex/base/traits/declval.hpp"
+#include "vertex/base/traits/make_void.hpp"
 #include "vertex/os/path.hpp"
 
 using namespace vx;
@@ -37,6 +40,52 @@ static bool report(bool passed, const native_string& a, const native_string& b, 
 static int sign(int x)
 {
     return (x > 0) - (x < 0);
+}
+
+// The same text in other characters. Only for ASCII.
+template <typename C>
+static std::basic_string<C> convert(const native_string& s)
+{
+    std::basic_string<C> result;
+    for (const native_char c : s)
+    {
+        result += static_cast<C>(c);
+    }
+    return result;
+}
+
+static bool operator==(path::substring a, path::substring b)
+{
+    return a.pos == b.pos && a.size == b.size;
+}
+
+// The rules don't depend on the type of the characters
+template <typename C>
+static bool parses_the_same(const native_string& native)
+{
+    const std::basic_string<C> other = convert<C>(native);
+    const native_cstring a = native.c_str();
+    const C* const b = other.c_str();
+    const size_t n = native.size();
+
+    return path::parse_root_name(a, n) == path::parse_root_name(b, n) &&
+        path::parse_root_directory(a, n) == path::parse_root_directory(b, n) &&
+        path::parse_root_path(a, n) == path::parse_root_path(b, n) &&
+        path::parse_relative_path(a, n) == path::parse_relative_path(b, n) &&
+        path::parse_parent_path(a, n) == path::parse_parent_path(b, n) &&
+        path::parse_filename(a, n) == path::parse_filename(b, n) &&
+        path::parse_stem(a, n) == path::parse_stem(b, n) &&
+        path::parse_extension(a, n) == path::parse_extension(b, n) &&
+        path::find_pop_back_end(a, n) == path::find_pop_back_end(b, n) &&
+        path::is_absolute(a, n) == path::is_absolute(b, n);
+}
+
+template <typename C>
+static int compare_as(const native_string& lhs, const native_string& rhs)
+{
+    const std::basic_string<C> l = convert<C>(lhs);
+    const std::basic_string<C> r = convert<C>(rhs);
+    return sign(path::compare(l.c_str(), l.size(), r.c_str(), r.size()));
 }
 
 //=============================================================================
@@ -240,7 +289,12 @@ static const decomposition decompositions[] = {
     // a letter is only a drive with a colon after it
     { N(R"(ab\c)"), N(""), N(""), N(R"(ab\c)"), N("ab"), N("c"), false },
     { N("ab/c"), N(""), N(""), N("ab/c"), N("ab"), N("c"), false },
+    { N("c:."), N("c:"), N(""), N("."), N("c:"), N("."), false },
+    { N("c:my_file."), N("c:"), N(""), N("my_file."), N("c:"), N("my_file."), false },
 #endif
+    { N("hello/there/"), N(""), N(""), N("hello/there/"), N("hello/there"), N(""), false },
+    { N("hello/there.txt"), N(""), N(""), N("hello/there.txt"), N("hello"), N("there.txt"), false },
+    { N("hello/there:extension"), N(""), N(""), N("hello/there:extension"), N("hello"), N("there:extension"), false },
 };
 // clang-format on
 
@@ -252,6 +306,7 @@ VX_TEST_CASE(test_decomposition)
         const native_cstring s = p.c_str();
         const size_t n = p.size();
 
+        VX_SOFT_CHECK(report(parses_the_same<char>(p) && parses_the_same<char16_t>(p) && parses_the_same<char32_t>(p), p, N(""), "result for other characters"));
         VX_SOFT_CHECK(report(get(p, path::parse_root_name(s, n)) == t.root_name, p, N(""), "root name"));
         VX_SOFT_CHECK(report(get(p, path::parse_root_directory(s, n)) == t.root_directory, p, N(""), "root directory"));
         VX_SOFT_CHECK(report(get(p, path::parse_root_path(s, n)) == native_string(t.root_name) + t.root_directory, p, N(""), "root path"));
@@ -274,6 +329,7 @@ static const extension extensions[] = {
     // . and .. special cases
     { N("."), N("."), N("") },
     { N(".."), N(".."), N("") },
+    { N("..."), N(".."), N(".") },
     // filenames with 1 leading period are special
     { N(".config"), N(".config"), N("") },
     // 2 periods aren't special anymore
@@ -344,6 +400,7 @@ VX_TEST_CASE(test_pop_back)
         { N("/"),                N("/")           },
         { N("//"),               N("/")           },
 #if WINDOWS_RULES
+        { N("c:/cat/dog"),       N("c:/cat")      },
         { N("c:cat"),            N("c:")          },
         { N("c:/"),              N("c:/")         },
         { N("c:/cat"),           N("c:/")         },
@@ -357,6 +414,8 @@ VX_TEST_CASE(test_pop_back)
 #else
         { N("/a"), N("/") },
         { N("/a/b"), N("/a") },
+        { N("/cat/dog/"), N("/cat/dog") },
+        { N("/cat/dog/bird"), N("/cat/dog") },
         { N("/cat//dog//"), N("/cat//dog") },
 #endif
     };
@@ -529,6 +588,19 @@ static const comparison comparisons[] = {
     { N("/abcdefg"), N("/hijklmn"), -1 },
     { N("/casematters"), N("/CASEMATTERS"), 1 },
     { N("/hijklmn"), N("/abcdefg"), 1 },
+    // separators between elements, and a separator is less than any other character:
+    { N("a//b"), N("a/b"), 0 },
+    { N("a/b"), N("a-b"), -1 },
+    { N("a/b"), N("a b"), -1 },
+    { N("a\\b"), N("a/b"), WINDOWS_RULES ? 0 : 1 },
+    // nothing is resolved:
+    { N("a/./b"), N("a/b"), -1 },
+    { N("./a"), N("a"), -1 },
+    { N("a/b/../c"), N("a/c"), -1 },
+    { N("a/."), N("a"), 1 },
+    { N("a/"), N("a"), 1 },
+    { N("File.txt"), N("file.txt"), -1 },
+    { N("C:/a"), N("c:/a"), -1 },
     // differ only in where the / goes:
     { N("/ap/ple"), N("/app/le"), -1 },
 #if defined(VX_DETAIL_OS_WINDOWS_PATH)
@@ -549,8 +621,21 @@ VX_TEST_CASE(test_compare)
         VX_SOFT_CHECK(report(sign(path::compare(lhs.c_str(), lhs.size(), rhs.c_str(), rhs.size())) == t.expected, lhs, rhs, "compare"));
         VX_SOFT_CHECK(report(sign(path::compare(rhs.c_str(), rhs.size(), lhs.c_str(), lhs.size())) == -t.expected, rhs, lhs, "compare"));
         VX_SOFT_CHECK(report(path::compare(lhs.c_str(), lhs.size(), lhs.c_str(), lhs.size()) == 0, lhs, lhs, "compare"));
+        VX_SOFT_CHECK(report(compare_as<char>(lhs, rhs) == t.expected && compare_as<char16_t>(lhs, rhs) == t.expected && compare_as<char32_t>(lhs, rhs) == t.expected, lhs, rhs, "compare for other characters"));
     }
 }
+
+// Only for characters
+template <typename C, typename = void>
+struct can_parse : traits::false_type
+{};
+
+template <typename C>
+struct can_parse<C, traits::void_t<decltype(path::parse_filename(traits::declval<const C*>(), size_t{}))>> : traits::true_type
+{};
+
+static_assert(can_parse<char>::value && can_parse<wchar_t>::value && can_parse<char16_t>::value && can_parse<char32_t>::value, "");
+static_assert(!can_parse<int>::value && !can_parse<unsigned char>::value && !can_parse<void>::value, "");
 
 // All of it can run at compile time
 static_assert(path::parse_filename(N("a/bc"), 4).pos == 2, "");

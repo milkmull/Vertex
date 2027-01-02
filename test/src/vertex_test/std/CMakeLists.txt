@@ -38,6 +38,12 @@ vx_add_test(test_std_profile_time "std" profile_time.cpp)
 # Arguments for the system
 vx_add_test(test_std_string_arg "std/string" string/string_arg.cpp)
 
+# Paths. Both sets of rules are tested on every platform.
+vx_add_test(test_std_path_posix "std" path.cpp)
+target_compile_definitions(test_std_path_posix PRIVATE VX_DETAIL_TESTING_PATH)
+vx_add_test(test_std_path_windows "std" path.cpp)
+target_compile_definitions(test_std_path_windows PRIVATE VX_DETAIL_TESTING_PATH VX_DETAIL_TESTING_WINDOWS_PATH)
+
 # Owners of system resources
 vx_add_test(test_std_handle "std" handle.cpp)
 vx_add_test(test_std_file "std" file.cpp)

@@ -1,11 +1,14 @@
 #pragma once
 
 #include "vertex/config/os.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/base/traits/is_character.hpp"
 #include "vertex/base/types.hpp"
 #include "vertex/base/string/character.hpp"
 #include "vertex/os/native_string.hpp"
 
-// Non-allocating path parsing and comparison using the native character type.
+// Non-allocating path parsing and comparison. For any character type, but the rules are always those
+// of the platform.
 // Every function takes a pointer and a length; results are offsets into that input.
 
 #if defined(VX_DETAIL_TESTING_PATH)
@@ -60,19 +63,22 @@ struct substring
 // characters
 //==============================================================================
 
-inline constexpr bool is_directory_separator(native_char c) noexcept
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr bool is_directory_separator(C c) noexcept
 {
-    return c == separator || c == preferred_separator;
+    return c == C(separator) || c == C(preferred_separator);
 }
 
 namespace detail {
 
-inline constexpr int compare_chars(native_char c1, native_char c2) noexcept
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr int compare_chars(C c1, C c2) noexcept
 {
-    return (is_directory_separator(c1) && is_directory_separator(c2)) ? 0 : (c1 - c2);
+    return (is_directory_separator(c1) && is_directory_separator(c2)) ? 0 : (static_cast<int>(c1) - static_cast<int>(c2));
 }
 
-inline constexpr bool equal_chars(native_cstring lhs, native_cstring rhs, size_t count) noexcept
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr bool equal_chars(const C* lhs, const C* rhs, size_t count) noexcept
 {
     for (size_t i = 0; i < count; ++i)
     {
@@ -85,7 +91,8 @@ inline constexpr bool equal_chars(native_cstring lhs, native_cstring rhs, size_t
     return true;
 }
 
-inline constexpr native_cstring skip_separators(native_cstring first, native_cstring last) noexcept
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr const C* skip_separators(const C* first, const C* last) noexcept
 {
     while (first != last && is_directory_separator(*first))
     {
@@ -97,7 +104,8 @@ inline constexpr native_cstring skip_separators(native_cstring first, native_cst
 
 } // namespace detail
 
-inline constexpr size_t find_separator(native_cstring p, size_t off, size_t size) noexcept
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr size_t find_separator(const C* p, size_t off, size_t size) noexcept
 {
     size_t pos = off;
 
@@ -110,13 +118,14 @@ inline constexpr size_t find_separator(native_cstring p, size_t off, size_t size
 }
 
 // Rewrites every separator in place to the preferred separator
-inline constexpr void make_preferred(native_buffer p, size_t size) noexcept
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr void make_preferred(C* p, size_t size) noexcept
 {
     for (size_t i = 0; i < size; ++i)
     {
-        if (p[i] == separator)
+        if (p[i] == C(separator))
         {
-            p[i] = preferred_separator;
+            p[i] = C(preferred_separator);
         }
     }
 }
@@ -129,12 +138,13 @@ inline constexpr void make_preferred(native_buffer p, size_t size) noexcept
 // https://github.com/microsoft/STL/blob/fc15609a0f2ae2a134c34e7c9a13977994f37367/stl/inc/filesystem#L371
 
 // Returns the start position of the root directory
-inline constexpr size_t find_root_directory_start(
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr size_t find_root_directory_start(
 #if defined(VX_DETAIL_OS_WINDOWS_PATH)
-    native_cstring first,
+    const C* first,
     size_t size
 #else
-    native_cstring,
+    const C*,
     size_t // unused on non-windows systems
 #endif // VX_DETAIL_OS_WINDOWS_PATH
     ) noexcept
@@ -149,7 +159,7 @@ inline constexpr size_t find_root_directory_start(
     }
 
     // Windows drive letter root name (e.g., "C:")
-    if (str::is_alpha(first[0]) && first[1] == colon)
+    if (str::is_alpha(first[0]) && first[1] == C(colon))
     {
         return 2;
     }
@@ -163,15 +173,15 @@ inline constexpr size_t find_root_directory_start(
     // https://docs.microsoft.com/en-us/windows/win32/fileio/naming-a-file
     // https://stackoverflow.com/questions/23041983/path-prefixes-and
     // cases "\\?\*", "\\.\*", "\??\*" where * is anything EXCEPT a slash
-    const native_char question = VX_OS_NATIVE_LITERAL('?');
+    const C question = C('?');
 
     if (size >= 4 && is_directory_separator(first[3]) && (size == 4 || !is_directory_separator(first[4])) // "\**\*"
-        && ((is_directory_separator(first[1]) && (first[2] == question || first[2] == dot))               // "\\?\*", "\\.\*"
+        && ((is_directory_separator(first[1]) && (first[2] == question || first[2] == C(dot)))            // "\\?\*", "\\.\*"
                || (first[1] == question && first[2] == question)))                                        // "\??\" (NT path prefix)
     {
         // Special case when we have "\\?\C:*" for example
         // fix for https://cplusplus.github.io/LWG/issue3699
-        if (size >= 6 && str::is_alpha(first[4]) && first[5] == colon)
+        if (size >= 6 && str::is_alpha(first[4]) && first[5] == C(colon))
         {
             return 6;
         }
@@ -200,12 +210,14 @@ inline constexpr size_t find_root_directory_start(
     return 0;
 }
 
-inline constexpr substring parse_root_name(native_cstring p, size_t size) noexcept
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr substring parse_root_name(const C* p, size_t size) noexcept
 {
     return substring{ 0, find_root_directory_start(p, size) };
 }
 
-inline constexpr substring parse_root_directory(native_cstring p, size_t size) noexcept
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr substring parse_root_directory(const C* p, size_t size) noexcept
 {
     const size_t off = find_root_directory_start(p, size);
 
@@ -219,19 +231,22 @@ inline constexpr substring parse_root_directory(native_cstring p, size_t size) n
     return substring{ off, count };
 }
 
-inline constexpr substring parse_root_path(native_cstring p, size_t size) noexcept
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr substring parse_root_path(const C* p, size_t size) noexcept
 {
     const auto root_directory = parse_root_directory(p, size);
     return substring{ 0, root_directory.pos + root_directory.size };
 }
 
-inline constexpr substring parse_relative_path(native_cstring p, size_t size) noexcept
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr substring parse_relative_path(const C* p, size_t size) noexcept
 {
     const auto root_path = parse_root_path(p, size);
     return substring{ root_path.size, size - root_path.size };
 }
 
-inline constexpr substring parse_parent_path(native_cstring p, size_t size) noexcept
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr substring parse_parent_path(const C* p, size_t size) noexcept
 {
     const auto relative_path = parse_relative_path(p, size);
     size_t i = relative_path.pos + relative_path.size;
@@ -260,7 +275,8 @@ inline constexpr substring parse_parent_path(native_cstring p, size_t size) noex
     return substring{ 0, i };
 }
 
-inline constexpr substring parse_filename(native_cstring p, size_t size) noexcept
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr substring parse_filename(const C* p, size_t size) noexcept
 {
     const size_t root_name_end = find_root_directory_start(p, size);
 
@@ -277,7 +293,8 @@ inline constexpr substring parse_filename(native_cstring p, size_t size) noexcep
     return substring{ root_name_end, size - root_name_end };
 }
 
-inline constexpr substring find_extension(native_cstring p, size_t length, size_t filename_start) noexcept
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr substring find_extension(const C* p, size_t length, size_t filename_start) noexcept
 {
 #if defined(VX_DETAIL_OS_WINDOWS_PATH)
 
@@ -286,7 +303,7 @@ inline constexpr substring find_extension(native_cstring p, size_t length, size_
     // applies only to the main file and not to the stream, we must ensure
     // we stop parsing at the first ':' after the filename.
     size_t size = filename_start;
-    while (size < length && p[size] != colon)
+    while (size < length && p[size] != C(colon))
     {
         ++size;
     }
@@ -306,11 +323,11 @@ inline constexpr substring find_extension(native_cstring p, size_t length, size_
     size_t i = size;
 
     // ".." has no extension
-    if (size - filename_start == 2 && p[filename_start] == dot && p[filename_start + 1] == dot)
+    if (size - filename_start == 2 && p[filename_start] == C(dot) && p[filename_start + 1] == C(dot))
     {
         return substring{ size, 0 };
     }
-    if (p[--i] == dot)
+    if (p[--i] == C(dot))
     {
         // "x."
         return substring{ i, 1 };
@@ -322,7 +339,7 @@ inline constexpr substring find_extension(native_cstring p, size_t length, size_
 
     while (i > filename_start + 1)
     {
-        if (p[--i] == dot)
+        if (p[--i] == C(dot))
         {
             return substring{ i, size - i };
         }
@@ -335,19 +352,22 @@ inline constexpr substring find_extension(native_cstring p, size_t length, size_
     return substring{ size, 0 };
 }
 
-inline constexpr substring parse_extension(native_cstring p, size_t size) noexcept
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr substring parse_extension(const C* p, size_t size) noexcept
 {
     return find_extension(p, size, parse_filename(p, size).pos);
 }
 
-inline constexpr substring parse_stem(native_cstring p, size_t size) noexcept
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr substring parse_stem(const C* p, size_t size) noexcept
 {
     const auto filename = parse_filename(p, size);
     return substring{ filename.pos, find_extension(p, size, filename.pos).pos - filename.pos };
 }
 
 // Returns the length of the path after removing its last component
-inline constexpr size_t find_pop_back_end(native_cstring p, size_t size) noexcept
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr size_t find_pop_back_end(const C* p, size_t size) noexcept
 {
     const auto root_directory = parse_root_directory(p, size);
     const size_t root_path_end = (root_directory.size > 0) ? root_directory.pos + 1 : root_directory.pos;
@@ -369,20 +389,22 @@ inline constexpr size_t find_pop_back_end(native_cstring p, size_t size) noexcep
 // queries
 //==============================================================================
 
-inline constexpr bool is_dot_or_dotdot(native_cstring p, size_t size) noexcept
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr bool is_dot_or_dotdot(const C* p, size_t size) noexcept
 {
-    return (size == 1 && p[0] == dot) || (size == 2 && p[0] == dot && p[1] == dot);
+    return (size == 1 && p[0] == C(dot)) || (size == 2 && p[0] == C(dot) && p[1] == C(dot));
 }
 
 // https://github.com/microsoft/STL/blob/fc15609a0f2ae2a134c34e7c9a13977994f37367/stl/inc/filesystem#L1165
 // https://github.com/gcc-mirror/gcc/blob/e8262c9041feddd7446840a9532cf458452f3587/libstdc%2B%2B-v3/include/bits/fs_path.h#L1333
 
-inline constexpr bool is_absolute(native_cstring p, size_t size) noexcept
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr bool is_absolute(const C* p, size_t size) noexcept
 {
 #if defined(VX_DETAIL_OS_WINDOWS_PATH)
 
     // Has drive letter "X:*"
-    if (size >= 2 && str::is_alpha(p[0]) && p[1] == colon)
+    if (size >= 2 && str::is_alpha(p[0]) && p[1] == C(colon))
     {
         // Check for "X:/cat" but not "X:cat"
         return size >= 3 && is_directory_separator(p[2]);
@@ -415,10 +437,11 @@ struct append_info
 // https://en.cppreference.com/w/cpp/filesystem/path/append
 // https://github.com/microsoft/STL/blob/fec1c8b6a13e5411edebbddc3ad98258f5e282d2/stl/inc/filesystem#L712
 
-inline constexpr append_info analyze_append(
-    native_cstring lhs,
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr append_info analyze_append(
+    const C* lhs,
     size_t lhs_size,
-    native_cstring rhs,
+    const C* rhs,
     size_t rhs_size) noexcept
 {
     if (is_absolute(rhs, rhs_size))
@@ -472,23 +495,28 @@ inline constexpr append_info analyze_append(
 
 // https://github.com/microsoft/STL/blob/fc15609a0f2ae2a134c34e7c9a13977994f37367/stl/inc/filesystem#L1017
 
-// Returns <0, 0 or >0 as lhs is less than, equal to or greater than rhs
-inline constexpr int compare(
-    native_cstring lhs,
+// Returns <0, 0 or >0 as lhs is less than, equal to or greater than rhs.
+//
+// Compares the text, element by element. Separators are equal however they are written
+// ("a//b" and "a/b"), but nothing is resolved: "a/./b" is not "a/b", and case matters. To find out
+// if two paths are the same file, compare the file_id of both (os/filesystem.hpp).
+template <typename C, VX_REQUIRES(traits::is_char<C>::value)>
+constexpr int compare(
+    const C* lhs,
     size_t lhs_size,
-    native_cstring rhs,
+    const C* rhs,
     size_t rhs_size) noexcept
 {
     const auto lhs_root_directory = parse_root_directory(lhs, lhs_size);
     const auto rhs_root_directory = parse_root_directory(rhs, rhs_size);
 
-    native_cstring lhs_it = lhs;
-    native_cstring rhs_it = rhs;
+    const C* lhs_it = lhs;
+    const C* rhs_it = rhs;
 
 #if defined(VX_DETAIL_OS_WINDOWS_PATH)
 
-    const native_cstring lhs_root_name_end = lhs + lhs_root_directory.pos;
-    const native_cstring rhs_root_name_end = rhs + rhs_root_directory.pos;
+    const C* const lhs_root_name_end = lhs + lhs_root_directory.pos;
+    const C* const rhs_root_name_end = rhs + rhs_root_directory.pos;
 
     // Compare the root names
     while (lhs_it != lhs_root_name_end && rhs_it != rhs_root_name_end)
@@ -524,8 +552,8 @@ inline constexpr int compare(
     }
 
     // Compare the relative paths element by element
-    const native_cstring lhs_last = lhs + lhs_size;
-    const native_cstring rhs_last = rhs + rhs_size;
+    const C* const lhs_last = lhs + lhs_size;
+    const C* const rhs_last = rhs + rhs_size;
 
     for (;;)
     {

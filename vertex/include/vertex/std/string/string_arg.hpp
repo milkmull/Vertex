@@ -15,12 +15,18 @@
 #include "vertex/os/heap.hpp"
 #include "vertex/os/native_string.hpp"
 #include "vertex/std/string/transcode.hpp"
+#include "vertex/std/traits/path_traits.hpp"
 #include "vertex/std/traits/string_traits.hpp"
 
 namespace vx {
 namespace str {
 
 namespace detail {
+
+// has a data() and a size() that are the characters of a text
+template <typename S>
+struct has_text : traits::bool_constant<traits::is_string_like<S>::value || traits::is_path<S>::value>
+{};
 
 // has a c_str() that returns const C*
 template <typename S, typename C, typename = void>
@@ -70,21 +76,21 @@ constexpr characters<C> get_characters(const C* s) noexcept
     return { s, str::length(s) };
 }
 
-template <typename S, VX_REQUIRES(traits::is_string_like<S>::value)>
+template <typename S, VX_REQUIRES(has_text<S>::value)>
 constexpr characters<typename S::value_type> get_characters(const S& s) noexcept
 {
     return { s.data(), s.size() };
 }
 
-// has a c_str() and is not a string, such as a path
-template <typename S, VX_REQUIRES(!traits::is_string_like<S>::value && has_c_str<S, typename S::value_type>::value)>
+// has a c_str() and is not a string, such as a std::filesystem::path
+template <typename S, VX_REQUIRES(!has_text<S>::value && has_c_str<S, typename S::value_type>::value)>
 constexpr characters<typename S::value_type> get_characters(const S& s) noexcept
 {
     return get_characters(s.c_str());
 }
 
 template <typename C, typename S>
-struct is_direct_cstring : traits::bool_constant<has_c_str<S, C>::value || (!traits::is_string_like<S>::value && traits::is_same<typename char_of<S>::type, C>::value)>
+struct is_direct_cstring : traits::bool_constant<has_c_str<S, C>::value || (!has_text<S>::value && traits::is_same<typename char_of<S>::type, C>::value)>
 {};
 
 template <typename C, typename S>
@@ -245,7 +251,7 @@ struct is_string_arg_impl<S, void_t<decltype(str::detail::get_characters(declval
 
 } // namespace detail
 
-// a pointer, an array, a string, or something else with a value_type and a c_str()
+// a pointer, an array, a string, a path, or something else with a value_type and a c_str()
 template <typename S>
 struct is_string_arg : detail::is_string_arg_impl<S>
 {};
@@ -284,7 +290,7 @@ namespace str {
 //
 //                                      cstring_arg          string_view_arg
 //     pointer, literal, has c_str()    as it is             as it is
-//     string view                      copied               as it is
+//     string view, path view           copied               as it is
 //     other characters                 converted            converted
 //
 // A copy fails if the heap is out of memory, or if the text can't be converted. For a cstring it
