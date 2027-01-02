@@ -10,8 +10,8 @@ namespace os {
 
 namespace detail {
 
-// Core is vx::error or vx::success
-template <typename Derived, typename Core, typename Other>
+// Core is vx::error or vx::success, and OtherCore is the other one
+template <typename Derived, typename Core, typename Other, typename OtherCore>
 class error_info_base
 {
 public:
@@ -23,6 +23,9 @@ public:
     {}
 
     constexpr error_info_base(Core c) noexcept : m_core(c)
+    {}
+
+    constexpr error_info_base(OtherCore c) noexcept : m_core(c)
     {}
 
     // from the OS
@@ -80,9 +83,9 @@ private:
 
 class success_info;
 
-class error_info : public detail::error_info_base<error_info, error, success_info>
+class error_info : public detail::error_info_base<error_info, error, success_info, success>
 {
-    using base = detail::error_info_base<error_info, error, success_info>;
+    using base = detail::error_info_base<error_info, error, success_info, success>;
 
 public:
 
@@ -94,9 +97,9 @@ public:
     }
 };
 
-class success_info : public detail::error_info_base<success_info, success, error_info>
+class success_info : public detail::error_info_base<success_info, success, error_info, error>
 {
-    using base = detail::error_info_base<success_info, success, error_info>;
+    using base = detail::error_info_base<success_info, success, error_info, error>;
 
 public:
 

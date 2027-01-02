@@ -9,7 +9,9 @@
 #include "vertex/base/traits/conditional.hpp"
 #include "vertex/base/traits/decay.hpp"
 #include "vertex/base/traits/is_constructible.hpp"
+#include "vertex/base/traits/is_convertible.hpp"
 #include "vertex/base/traits/is_copy_constructible.hpp"
+#include "vertex/base/traits/is_reference.hpp"
 #include "vertex/base/traits/is_same.hpp"
 #include "vertex/base/traits/is_trivially_copy_assignable.hpp"
 #include "vertex/base/traits/is_trivially_copyable.hpp"
@@ -435,6 +437,14 @@ public:
     {
         // forward and not move: a reference stays one
         error_traits::construct(base::m_data.storage, vx::forward<E>(unex.error));
+    }
+
+    // from another error type that converts to E
+    template <typename E2, VX_REQUIRES(!traits::is_same<E, E2>::value && !traits::is_reference<E>::value && traits::is_convertible<const E2&, E>::value)>
+    expected(const unexpected<E2>& unex) noexcept
+        : base(false)
+    {
+        error_traits::construct(base::m_data.storage, static_cast<E>(unex.error));
     }
 
     //=====================================

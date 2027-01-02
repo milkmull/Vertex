@@ -35,6 +35,9 @@ vx_add_test(test_std_profile_hash "std" profile_hash.cpp)
 #vx_add_test(test_std_profile_random "std" profile_random.cpp)
 vx_add_test(test_std_profile_time "std" profile_time.cpp)
 
+# Arguments for the system
+vx_add_test(test_std_temporary_string "std/string" string/temporary_string.cpp)
+
 # Owners of system resources
 vx_add_test(test_std_handle "std" handle.cpp)
 vx_add_test(test_std_shared_library "std" shared_library.cpp)
@@ -43,10 +46,6 @@ add_dependencies(test_std_shared_library os_shared_library)
 
 # Time
 vx_add_test(test_std_time "std" time.cpp)
-# Public, because std/time/time.hpp uses it
-if(VX_TICKS_FROM_ZERO)
-    target_compile_definitions(Vertex PUBLIC VX_TICKS_FROM_ZERO)
-endif()
 
 # Atomic
 vx_add_test(test_std_atomic "std/atomic" atomic/atomic.cpp)

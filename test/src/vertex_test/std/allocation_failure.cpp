@@ -49,6 +49,8 @@ inline test_heap& failing_heap()
 #include "vertex/std/algorithm/sort.hpp"
 #include "vertex/std/memory/aligned_allocator.hpp"
 #include "vertex/std/memory/object_lifetime.hpp"
+#include "vertex/std/string/string_view.hpp"
+#include "vertex/std/string/temporary_string.hpp"
 
 #include <cstdint>
 #include <vector>
@@ -228,6 +230,33 @@ VX_TEST_CASE(stable_algorithms_out_of_memory)
 
     VX_SECTION("no buffer at all");
     check_stable_algorithms<item<5000>>(0, true);
+}
+
+static void check_temporary(const char* text, size_t size, err::code expected)
+{
+    const str::temporary_cstring<char, string_view> copy(string_view(text, size));
+    VX_SOFT_CHECK(copy.get_error() == expected && (copy.c_str() != nullptr) == (expected == err::none));
+    // a view only needs memory to convert
+    const str::temporary_view<char, string_view> view(string_view(text, size));
+    VX_SOFT_CHECK(view && view.data() == text && view.size() == size);
+    const str::temporary_cstring<char16_t, string_view> converted(string_view(text, size));
+    VX_SOFT_CHECK(converted.get_error() == expected && (converted.c_str() != nullptr) == (expected == err::none));
+}
+
+VX_TEST_CASE(test_temporary_string)
+{
+    const std::vector<char> text(1000, 'x');
+    {
+        heap_limit limit(0);
+        check_temporary(text.data(), 263, err::none); // on the stack
+        VX_CHECK(failing_heap().failed == 0);
+        check_temporary(text.data(), 264, err::out_of_memory);
+        VX_CHECK(failing_heap().failed == 2);
+    }
+    {
+        heap_limit limit(10000);
+        check_temporary(text.data(), 1000, err::none); // the limit checks for leaks
+    }
 }
 
 int main()

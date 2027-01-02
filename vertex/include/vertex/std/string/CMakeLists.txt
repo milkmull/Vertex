@@ -14,6 +14,7 @@ target_sources(Vertex PRIVATE
     _common/str_operators.hpp
     _common/char_ranges.hpp
     string_cast.hpp
+    temporary_string.hpp
     transcode.hpp
     string.hpp
     static_string.hpp

@@ -1,5 +1,8 @@
 #include "vertex_test/os/tools.hpp"
 
+#include "vertex/base/error/expected.hpp"
+#include "vertex/base/error/return_macros.hpp"
+#include "vertex/base/traits/is_constructible.hpp"
 #include "vertex/os/error_code.hpp"
 #include "vertex/os/error_format.hpp"
 #include "vertex/os/error_info.hpp"
@@ -126,6 +129,34 @@ VX_TEST_CASE(test_error_info)
 
     const error plain = e;
     VX_CHECK(plain.value() == e.value());
+}
+
+// The return macros make a vx::error, which these have to take
+static success_info returns_success_info(bool fail)
+{
+    VX_RET_ERR_IF(fail, err::size_error);
+    return {};
+}
+
+static expected<int, error_info> returns_expected(bool fail)
+{
+    VX_RET_UNEXPECTED_ERR_IF(fail, err::size_error);
+    return 1;
+}
+
+VX_TEST_CASE(test_return_macros)
+{
+    VX_CHECK(returns_success_info(false));
+    VX_CHECK(!returns_success_info(true));
+    VX_CHECK(returns_success_info(true) == err::size_error);
+    VX_CHECK(returns_success_info(true).native() == no_error());
+
+    VX_CHECK(returns_expected(false).value() == 1);
+    VX_CHECK(!returns_expected(true).has_value());
+    VX_CHECK(returns_expected(true).error() == err::size_error);
+
+    // only from an error that converts
+    VX_STATIC_CHECK((!traits::is_constructible<expected<int, error_info>, unexpected<const char*>>::value));
 }
 
 int main()

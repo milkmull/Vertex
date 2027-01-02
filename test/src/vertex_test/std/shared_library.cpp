@@ -2,6 +2,7 @@
 
 #include "vertex/base/utility.hpp"
 #include "vertex/std/shared_library.hpp"
+#include "vertex/std/string/string.hpp"
 
 using namespace vx;
 
@@ -22,6 +23,13 @@ VX_TEST_CASE(test_shared_library)
 
     VX_CHECK(!b.load(NATIVE("vx_no_such_library"))); // unloads the old one first
     VX_CHECK(!b.is_valid());
+
+    // also takes other strings
+    VX_CHECK(b.load(VX_TEST_LIBRARY));
+    VX_CHECK(b.load(vx::string(VX_TEST_LIBRARY)));
+    VX_CHECK(b.load(vx::string_view(VX_TEST_LIBRARY)));
+    VX_CHECK(b.load(u"vx_no_such_library") == err::resource_not_found);
+    VX_CHECK(b.load(vx::string_view("a\0b", 3)) == err::invalid_argument);
 }
 
 int main()

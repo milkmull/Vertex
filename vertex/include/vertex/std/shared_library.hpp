@@ -1,7 +1,9 @@
 #pragma once
 
 #include "vertex/base/error/assert.hpp"
+#include "vertex/base/error/return_macros.hpp"
 #include "vertex/os/shared_library.hpp"
+#include "vertex/std/string/temporary_string.hpp"
 
 namespace vx {
 
@@ -88,10 +90,13 @@ public:
     // modifiers
 
     // Unloads the current library (if any), then loads lib.
-    os::success_info load(os::native_cstring lib)
+    template <typename S>
+    os::success_info load(const S& lib)
     {
         close();
-        return os::shared_library::load(m_handle, lib);
+        const native_cstring_arg<S> arg(lib);
+        VX_RET_ERR_IF(!arg, arg.get_error());
+        return os::shared_library::load(m_handle, arg.c_str());
     }
 
     // Drops the reference (if valid) and leaves this empty.
