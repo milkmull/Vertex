@@ -16,6 +16,7 @@ namespace env {
 
 // length excludes the null terminator. If the buffer is too small, returns
 // err::size_error with length set to the size needed (without the terminator).
+// A variable that is not set is err::resource_not_found.
 VX_API success_info get(native_cstring name, native_char* buffer, size_t capacity, size_t& length);
 
 // name must not be empty or contain '='

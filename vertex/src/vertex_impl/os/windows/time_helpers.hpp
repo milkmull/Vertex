@@ -27,7 +27,10 @@ inline constexpr vx::time::time_point time_point_from_file_time(DWORD low, DWORD
 inline constexpr void time_point_to_file_time(vx::time::time_point t, DWORD& low, DWORD& high) noexcept
 {
     // Convert time_point from nanoseconds since Unix epoch to 100-nanosecond intervals since 1601-01-01
-    uint64_t wtime = static_cast<uint64_t>((t.time_since_epoch().as_nanoseconds() / 100) + DELTA_EPOCH_1601_100NS);
+    const int64_t ns = t.time_since_epoch().as_nanoseconds();
+    // Round down, also before 1970. Otherwise -1 ns would become the second after it.
+    const int64_t ticks = ns / 100 - (ns % 100 < 0 ? 1 : 0);
+    const uint64_t wtime = static_cast<uint64_t>(ticks) + DELTA_EPOCH_1601_100NS;
 
     // Split the 64-bit ticks into two 32-bit parts for FILETIME
     low = static_cast<DWORD>(wtime);

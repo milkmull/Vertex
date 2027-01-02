@@ -1,109 +1,69 @@
-#include "vertex_test/test.hpp"
+#include "vertex_test/os/tools.hpp"
+
 #include "vertex/os/shared_library.hpp"
 
-using namespace vx;
-
-
+#include <cstdio>
 
 #if defined(VX_OS_WINDOWS)
-static const char* shared_library = "os_shared_library";
-#elif defined(VX_OS_UNIX)
-static const char* shared_library = "./libos_shared_library.so";
-#else
-static const char* shared_library = "";
+    #include <windows.h>
 #endif
+
+using namespace vx;
+using namespace vx::os;
+
+static const native_string library = to_native_path(N(VX_TEST_LIBRARY));
 
 VX_TEST_CASE(test_load)
 {
-    VX_SECTION("shared library")
-    {
-        os::shared_library lib;
+    shared_library::native_handle h;
+    VX_CHECK(shared_library::load(h, library.c_str()));
+    VX_CHECK(shared_library::is_valid_handle(h));
 
-        // Load the library
-        VX_CHECK(lib.load(shared_library));
+    using add_t = int (*)(int, int);
+    const add_t add = reinterpret_cast<add_t>(shared_library::get_symbol(h, "add"));
+    VX_CHECK(add != nullptr && add(2, 3) == 5);
 
-        // Check that the library is loaded
-        VX_CHECK(lib.is_loaded());
-
-        // Check for symbols
-        VX_CHECK(lib.has("get_message"));
-        VX_CHECK(lib.has("add"));
-        VX_CHECK(lib.has("print_message"));
-
-        VX_DISABLE_MSVC_WARNING_PUSH();
-        VX_DISABLE_MSVC_WARNING(6011); // dereferencing null ptr
-
-        // Test calling functions
-        using get_message_t = const char* (*)();
-        auto get_message = lib.get<get_message_t>("get_message");
-        VX_CHECK(get_message != nullptr);
-        VX_CHECK(std::string(get_message()) == "Hello from the shared library!");
-
-        using add_t = int(*)(int, int);
-        auto add = lib.get<add_t>("add");
-        VX_CHECK(add != nullptr);
-        VX_CHECK(add(2, 3) == 5);
-
-        using print_message_t = void(*)(const char*);
-        auto print_message = lib.get<print_message_t>("print_message");
-        VX_CHECK(print_message != nullptr);
-        print_message("Test message");
-
-        VX_DISABLE_MSVC_WARNING_POP();
-
-        // Unload the library
-        lib.free();
-        VX_CHECK(!lib.is_loaded());
-    }
-
-    VX_SECTION("nonexistent shared library")
-    {
-        os::shared_library lib;
-        VX_CHECK_AND_EXPECT_ERROR(!lib.load("fake_library"));
-    }
+    VX_CHECK(shared_library::get_symbol(h, "no_such_symbol") == nullptr);
+    shared_library::free(h);
 }
 
-VX_TEST_CASE(test_copy_operators)
+VX_TEST_CASE(test_reference_count)
 {
-    os::shared_library lib1;
-    VX_CHECK(lib1.load(shared_library));
-    VX_CHECK(lib1.is_loaded());
+    shared_library::native_handle a;
+    shared_library::native_handle b;
+    VX_CHECK(shared_library::load(a, library.c_str()));
+    VX_CHECK(shared_library::load(b, library.c_str()));
+    VX_CHECK(a == b);
 
-    // Copy constructor
-    os::shared_library lib2(lib1);
-    VX_CHECK(lib2.is_loaded());
+    int* const counter = static_cast<int*>(shared_library::get_symbol(a, "counter"));
+    VX_CHECK(counter != nullptr);
+    *counter = 7;
 
-    // Coppy assignment
-    os::shared_library lib3(lib2);
-    VX_CHECK(lib3.is_loaded());
+    // still loaded, because of the other reference
+    shared_library::free(a);
+    VX_CHECK(*static_cast<int*>(shared_library::get_symbol(b, "counter")) == 7);
+    shared_library::free(b);
 }
 
-VX_TEST_CASE(test_move_operators)
+VX_TEST_CASE(test_errors)
 {
-    os::shared_library lib1;
-    VX_CHECK(lib1.load(shared_library));
-    VX_CHECK(lib1.is_loaded());
+    shared_library::native_handle h;
+    VX_CHECK(shared_library::load(h, N("vx_no_such_library")) == err::resource_not_found);
+    VX_CHECK(!shared_library::is_valid_handle(h));
+    VX_CHECK(shared_library::load(h, N("./vx_no_such_directory/library")) == err::resource_not_found);
+    VX_CHECK(shared_library::load(h, nullptr) == err::invalid_argument);
 
-    VX_DISABLE_MSVC_WARNING_PUSH();
-    VX_DISABLE_MSVC_WARNING(26800); // disable use after move warning
-
-    // Copy constructor
-    os::shared_library lib2(std::move(lib1));
-    VX_CHECK(!lib1.is_loaded());
-    VX_CHECK(lib2.is_loaded());
-
-    // Coppy assignment
-    os::shared_library lib3;
-    lib3 = std::move(lib2);
-    VX_CHECK(!lib2.is_loaded());
-    VX_CHECK(lib3.is_loaded());
-
-    VX_DISABLE_MSVC_WARNING_POP();
+    // exists, but is not a library
+    write_file(N("./vx_test_not_a_library.dll"), "text");
+    VX_CHECK(!shared_library::load(h, N("./vx_test_not_a_library.dll")));
+    VX_CHECK(!shared_library::is_valid_handle(h));
+    std::remove("vx_test_not_a_library.dll");
 }
 
 int main()
 {
-    VX_PRINT_ERRORS(true);
-    VX_RUN_TESTS();
-    return 0;
+#if defined(VX_OS_WINDOWS)
+    ::SetErrorMode(SEM_FAILCRITICALERRORS); // no dialog for the file that is not a library
+#endif
+    return VX_RUN_TESTS();
 }

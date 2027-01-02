@@ -1,190 +1,139 @@
-#include "vertex/os/process.hpp"
+// Run by the process tests. The first argument says what to do, and the result goes to the
+// standard output, or is the exit code.
+
+#include "vertex_test/os/tools.hpp"
+
+#include "vertex/os/environment.hpp"
+#include "vertex/os/filesystem.hpp"
+#include "vertex/os/this_process.hpp"
 #include "vertex/os/time.hpp"
-#include "vertex/os/file.hpp"
+
+#include <cstdlib>
+#include <vector>
+
+#if defined(VX_OS_WINDOWS)
+    #include <windows.h>
+
+    #include <shellapi.h> // CommandLineToArgvW
+#endif
 
 using namespace vx;
+using namespace vx::os;
 
-enum class command
+// Includes the terminator, which separates it from the next one
+static void print(const native_string& s)
 {
-    none,
-    hello_world,
-    exit_code,
-    show_environment,
-    stall,
-    stdin_to_stdout,
-    stdin_to_stderr
-};
-
-int main(int argc, char* argv[])
-{
-    os::file log;
-    log.open("child_process_log.txt", os::file::mode::write);
-
-    command cmd = command::none;
-
-    log.write_line("starting child process");
-
-    int i = 0;
-    for (; i < argc; ++i)
-    {
-        if (std::strcmp(argv[i], "--hello-world") == 0)
-        {
-            cmd = command::hello_world;
-            break;
-        }
-        if (std::strcmp(argv[i], "--exit-code") == 0)
-        {
-            cmd = command::exit_code;
-            break;
-        }
-        if (std::strcmp(argv[i], "--show-environment") == 0)
-        {
-            cmd = command::show_environment;
-            break;
-        }
-        if (std::strcmp(argv[i], "--stall") == 0)
-        {
-            cmd = command::stall;
-            break;
-        }
-        if (std::strcmp(argv[i], "--stdin-to-stdout") == 0)
-        {
-            cmd = command::stdin_to_stdout;
-            break;
-        }
-        if (std::strcmp(argv[i], "--stdin-to-stderr") == 0)
-        {
-            cmd = command::stdin_to_stderr;
-            break;
-        }
-    }
-
-    ++i;
-
-    switch (cmd)
-    {
-        case command::hello_world:
-        {
-            log.write_line("running --hello-world");
-
-            os::this_process::get_stdout().write_line("Hello World");
-            break;
-        }
-        case command::exit_code:
-        {
-            log.write("running --exit-code");
-            log.write_line(argv[i]);
-
-            const int exit_code = str::to_int32(argv[i]);
-            return exit_code;
-        }
-        case command::show_environment:
-        {
-            log.write_line("running --show-environment");
-
-            os::io_stream p_stdout = os::this_process::get_stdout();
-
-            const os::process::environment env = os::this_process::get_environment();
-            for (const auto& pair : env)
-            {
-                p_stdout.write(pair.first);
-                p_stdout.write('=');
-                p_stdout.write_line(pair.second);
-            }
-
-            break;
-        }
-        case command::stall:
-        {
-            log.write("running --stall");
-
-            for (;;)
-            {
-                os::sleep(time::milliseconds(100));
-            }
-
-            break;
-        }
-        case command::stdin_to_stdout:
-        {
-            log.write_line("running --stdin-to-stdout");
-
-            os::io_stream p_stdin = os::this_process::get_stdin();
-            os::io_stream p_stdout = os::this_process::get_stdout();
-
-            std::string line;
-            for (;;)
-            {
-                if (!p_stdin.read_line(line))
-                {
-                    os::sleep(time::milliseconds(10));
-                    continue;
-                }
-
-                if (line == "EOFF")
-                {
-                    // forward it
-                    p_stdout.write_line(line);
-                    break;
-                }
-
-                if (line == "EOF")
-                {
-                    log.write_line("EOF");
-                    break;
-                }
-
-                p_stdout.write_line(line);
-                log.write("writing line: ");
-                log.write_line(line);
-            }
-
-            log.write_line("finished stdout");
-            break;
-        }
-        case command::stdin_to_stderr:
-        {
-            log.write_line("running --stdin-to-stderr");
-
-            os::io_stream p_stdin = os::this_process::get_stdin();
-            os::io_stream p_stderr = os::this_process::get_stderr();
-
-            std::string line;
-            for (;;)
-            {
-                if (!p_stdin.read_line(line))
-                {
-                    os::sleep(time::milliseconds(10));
-                    continue;
-                }
-
-                if (line == "EOFF")
-                {
-                    // forward it
-                    p_stderr.write_line(line);
-                    break;
-                }
-
-                if (line == "EOF")
-                {
-                    log.write_line("EOF");
-                    break;
-                }
-
-                p_stderr.write_line(line);
-                log.write("writing line: ");
-                log.write_line(line);
-            }
-
-            log.write_line("finished stdout");
-            break;
-        }
-        default:
-        {
-            break;
-        }
-    }
-
-    log.write_line("child process finished");
-    return 0;
+    write_out(reinterpret_cast<const uint8_t*>(s.c_str()), (s.size() + 1) * sizeof(native_char));
 }
+
+static void clean_up()
+{
+    print(N("cleaned up"));
+}
+
+static int to_int(const native_string& s)
+{
+    int value = 0;
+    for (const native_char c : s)
+    {
+        value = value * 10 + (c - N('0'));
+    }
+    return value;
+}
+
+static exit_code run(const std::vector<native_string>& args)
+{
+    const native_string command = args.size() > 1 ? args[1] : native_string();
+
+    if (command == N("arguments"))
+    {
+        for (size_t i = 2; i < args.size(); ++i)
+        {
+            print(args[i]);
+        }
+        return exit_success;
+    }
+    if (command == N("environment"))
+    {
+        env::entry_iterator it;
+        env::open_entries(it);
+        while (const native_cstring entry = env::next_entry(it))
+        {
+            print(entry);
+        }
+        env::close_entries(it);
+        return exit_success;
+    }
+    if (command == N("directory"))
+    {
+        native_char buffer[4096];
+        fs::current_directory(buffer, 4096);
+        print(buffer);
+        return exit_success;
+    }
+    if (command == N("id"))
+    {
+        const std::string id = std::to_string(this_process::get_pid());
+        print(native_string(id.begin(), id.end()));
+        return exit_success;
+    }
+    if (command == N("copy")) // the input to the output
+    {
+        return write_all(get_stream_handle(stream::out), read_all(get_stream_handle(stream::in))) ? exit_success : exit_failure;
+    }
+    if (command == N("both"))
+    {
+        write_all(get_stream_handle(stream::out), "to out");
+        write_all(get_stream_handle(stream::err), "to err");
+        return exit_success;
+    }
+    if (command == N("sleep"))
+    {
+        print(N("ready"));
+        os::sleep(time::seconds(20));
+        return exit_success;
+    }
+
+    std::atexit(clean_up);
+
+    if (command == N("return"))
+    {
+        return to_int(args[2]);
+    }
+    if (command == N("exit"))
+    {
+        this_process::exit(to_int(args[2]));
+    }
+    if (command == N("exit_now"))
+    {
+        this_process::exit_now(to_int(args[2]));
+    }
+    if (command == N("abort"))
+    {
+#if defined(VX_OS_WINDOWS)
+        ::_set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT); // no dialog
+#endif
+        this_process::abort();
+    }
+
+    return 99;
+}
+
+#if defined(VX_OS_WINDOWS)
+
+int main()
+{
+    // main only gets the arguments in the code page of the system
+    int count = 0;
+    wchar_t** const args = ::CommandLineToArgvW(::GetCommandLineW(), &count);
+    return run(std::vector<native_string>(args, args + count));
+}
+
+#else
+
+int main(int argc, char** argv)
+{
+    return run(std::vector<native_string>(argv, argv + argc));
+}
+
+#endif

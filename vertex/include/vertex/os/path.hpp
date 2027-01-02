@@ -382,7 +382,7 @@ inline constexpr bool is_absolute(native_cstring p, size_t size) noexcept
 #if defined(VX_DETAIL_OS_WINDOWS_PATH)
 
     // Has drive letter "X:*"
-    if (size >= 2 && str::is_alpha(p[0]))
+    if (size >= 2 && str::is_alpha(p[0]) && p[1] == colon)
     {
         // Check for "X:/cat" but not "X:cat"
         return size >= 3 && is_directory_separator(p[2]);

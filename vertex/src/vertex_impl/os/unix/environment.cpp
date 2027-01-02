@@ -34,7 +34,7 @@ success_info get(native_cstring name, native_char* buffer, size_t capacity, size
     if (!value)
     {
         // getenv doesn't set errno, so there is no OS error to report
-        return err::failed;
+        return err::resource_not_found;
     }
 
     length = str::length(value);

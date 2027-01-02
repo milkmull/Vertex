@@ -1,973 +1,567 @@
-#include "vertex_test/os/path.hpp"
+// Built twice: with the rules of the platform, and with the rules of the other one. The
+// second defines VX_DETAIL_TESTING_PATH, and the native character stays that of the platform.
 
-#if defined(VX_OS_WINDOWS)
-#   define __VX_TESTING_WINDOWS_PATH
-#endif // VX_OS_WINDOWS
+#include "vertex_test/os/tools.hpp"
+
+#include "vertex/os/path.hpp"
 
 using namespace vx;
+using namespace vx::os;
 
-// https://github.com/microsoft/STL/blob/fc15609a0f2ae2a134c34e7c9a13977994f37367/tests/std/tests/P0218R1_filesystem/test.cpp#L217
-
-///////////////////////////////////////////////////////////////////////////////
-
-VX_TEST_CASE(native)
-{
-#if defined(__VX_TESTING_WINDOWS_PATH)
-    static_assert(std::is_same<typename os::path::string_type, std::wstring>::value);
-    static_assert(std::is_same<typename os::path::value_type, wchar_t>::value);
-    static_assert(os::path::preferred_separator == L'\\');
+#if defined(VX_DETAIL_OS_WINDOWS_PATH)
+    #define WINDOWS_RULES 1
 #else
-    static_assert(std::is_same<typename os::path::string_type, std::string>::value);
-    static_assert(std::is_same<typename os::path::value_type, char>::value);
-    static_assert(os::path::preferred_separator == '/');
-#endif // __VX_TESTING_WINDOWS_PATH
+    #define WINDOWS_RULES 0
+#endif
+
+//=============================================================================
+// helpers
+//=============================================================================
+
+static native_string get(const native_string& p, path::substring s)
+{
+    return p.substr(s.pos, s.size);
 }
 
-///////////////////////////////////////////////////////////////////////////////
-
-struct decomposition_test_case
+static std::string narrow(const native_string& s)
 {
-    str::str_arg_t input;
-    str::str_arg_t root_name;
-    str::str_arg_t root_directory;
-    str::str_arg_t relative_path;
-    str::str_arg_t parent_path;
-    str::str_arg_t filename;
+    return std::string(s.begin(), s.end()); // the tests only use ASCII
+}
+
+// Says which row of a table failed
+static bool report(bool passed, const native_string& a, const native_string& b, const char* what)
+{
+    if (!passed)
+    {
+        std::printf("    \"%s\" \"%s\": wrong %s\n", narrow(a).c_str(), narrow(b).c_str(), what);
+    }
+    return passed;
+}
+
+static int sign(int x)
+{
+    return (x > 0) - (x < 0);
+}
+
+//=============================================================================
+// decomposition
+//=============================================================================
+
+// Most of the tables come from the tests of the MSVC STL:
+// https://github.com/microsoft/STL/blob/fc15609a0f2ae2a134c34e7c9a13977994f37367/tests/std/tests/P0218R1_filesystem/test.cpp#L217
+
+struct decomposition
+{
+    native_cstring input;
+    native_cstring root_name;
+    native_cstring root_directory;
+    native_cstring relative_path;
+    native_cstring parent_path;
+    native_cstring filename;
     bool absolute;
 };
 
-VX_TEST_CASE(decomposition)
+// clang-format off
+static const decomposition decompositions[] = {
+    // basic empty path
+    { N(""), N(""), N(""), N(""), N(""), N(""), false },
+    // basic short relative path
+    { N("h"), N(""), N(""), N("h"), N(""), N("h"), false },
+    // basic relative path
+    { N("hi"), N(""), N(""), N("hi"), N(""), N("hi"), false },
+    // empty drive-relative path
+#if defined(VX_DETAIL_OS_WINDOWS_PATH)
+    { N("c:"), N("c:"), N(""), N(""), N("c:"), N(""), false },
+    { N("C:"), N("C:"), N(""), N(""), N("C:"), N(""), false },
+#else
+    { N("c:"), N(""), N(""), N("c:"), N(""), N("c:"), false },
+    { N("C:"), N(""), N(""), N("C:"), N(""), N("C:"), false },
+#endif
+    // non-empty drive-relative path
+#if defined(VX_DETAIL_OS_WINDOWS_PATH)
+    { N("c:dog"), N("c:"), N(""), N("dog"), N("c:"), N("dog"), false },
+#else
+    { N("c:dog"), N(""), N(""), N("c:dog"), N(""), N("c:dog"), false },
+#endif
+    // malformed drive
+    { N("cc:dog"), N(""), N(""), N("cc:dog"), N(""), N("cc:dog"), false },
+    { N("::dog"), N(""), N(""), N("::dog"), N(""), N("::dog"), false },
+    { N(" :dog"), N(""), N(""), N(" :dog"), N(""), N(" :dog"), false },
+    { N(":dog"), N(""), N(""), N(":dog"), N(""), N(":dog"), false },
+#if defined(VX_DETAIL_OS_WINDOWS_PATH)
+    { N(R"(\:dog)"), N(""), N(R"(\)"), N(":dog"), N(R"(\)"), N(":dog"), false },
+    { N(R"(\:\dog)"), N(""), N(R"(\)"), N(R"(:\dog)"), N(R"(\:)"), N("dog"), false },
+    { N(R"(1:\dog)"), N(""), N(""), N(R"(1:\dog)"), N(R"(1:)"), N("dog"), false },
+#else
+    { N(R"(\:dog)"), N(""), N(""), N(R"(\:dog)"), N(""), N(R"(\:dog)"), false },
+    { N(R"(\:\dog)"), N(""), N(""), N(R"(\:\dog)"), N(""), N(R"(\:\dog)"), false },
+    { N(R"(1:\dog)"), N(""), N(""), N(R"(1:\dog)"), N(""), N(R"(1:\dog)"), false },
+#endif
+    // current drive root relative path
+    { N("Dev/msvc"), N(""), N(""), N("Dev/msvc"), N("Dev"), N("msvc"), false },
+#if defined(VX_DETAIL_OS_WINDOWS_PATH)
+    { N(R"(\Dev\msvc)"), N(""), N(R"(\)"), N(R"(Dev\msvc)"), N(R"(\Dev)"), N("msvc"), false },
+    { N(R"(\Dev\msvc\)"), N(""), N(R"(\)"), N(R"(Dev\msvc\)"), N(R"(\Dev\msvc)"), N(""), false },
+#else
+    { N("Dev/msvc/"), N(""), N(""), N("Dev/msvc/"), N("Dev/msvc"), N(""), false },
+#endif
+    // absolute path
+#if defined(VX_DETAIL_OS_WINDOWS_PATH)
+    { N(R"(c:\)"), N("c:"), N(R"(\)"), N(""), N(R"(c:\)"), N(""), true },
+    { N("c:/"), N("c:"), N("/"), N(""), N("c:/"), N(""), true },
+#else
+    { N("/"), N(""), N("/"), N(""), N("/"), N(""), true },
+    { N(R"(\)"), N(""), N(""), N(R"(\)"), N(""), N(R"(\)"), false },
+#endif
+    // usual path form
+#if defined(VX_DETAIL_OS_WINDOWS_PATH)
+    { N(R"(c:\cat\dog\elk)"), N("c:"), N(R"(\)"), N(R"(cat\dog\elk)"), N(R"(c:\cat\dog)"), N("elk"), true },
+    { N(R"(c:\cat\dog\elk\)"), N("c:"), N(R"(\)"), N(R"(cat\dog\elk\)"), N(R"(c:\cat\dog\elk)"), N(""), true },
+    { N(R"(c:/cat\dog\elk)"), N("c:"), N(R"(/)"), N(R"(cat\dog\elk)"), N(R"(c:/cat\dog)"), N("elk"), true },
+    { N(R"(c:\cat\dog/elk/)"), N("c:"), N(R"(\)"), N(R"(cat\dog/elk/)"), N(R"(c:\cat\dog/elk)"), N(""), true },
+#else
+    { N("/cat/dog/elk"), N(""), N("/"), N("cat/dog/elk"), N("/cat/dog"), N("elk"), true},
+    { N("/cat/dog/elk/"), N(""), N("/"), N("cat/dog/elk/"), N("/cat/dog/elk"), N(""), true },
+#endif
+    // extra long root-directory
+#if defined(VX_DETAIL_OS_WINDOWS_PATH)
+    { N(R"(c:\\\\\cat\dog\elk)"), N("c:"), N(R"(\\\\\)"), N(R"(cat\dog\elk)"), N(R"(c:\\\\\cat\dog)"), N("elk"), true },
+#else
+    { N("//////cat/dog/elk"), N(""), N("//////"), N("cat/dog/elk"), N("//////cat/dog"), N("elk"), true },
+#endif
+    // Special cases
+#if defined(VX_DETAIL_OS_WINDOWS_PATH)
+    // "\\?\"
+    { N(R"(\\?\)"), N(R"(\\?)"), N(R"(\)"), N(""), N(R"(\\?\)"), N(""), true },
+    { N(R"(\\?\x)"), N(R"(\\?)"), N(R"(\)"), N("x"), N(R"(\\?\)"), N("x"), true },
+    // with extra trailing \, not the special prefix any longer, but becomes the \\server form:
+    { N(R"(\\?\\)"), N(R"(\\?)"), N(R"(\\)"), N(""), N(R"(\\?\\)"), N(""), true },
+    // also "\\.\" special prefix
+    { N(R"(\\.\x)"), N(R"(\\.)"), N(R"(\)"), N("x"), N(R"(\\.\)"), N("x"), true },
+    // also "\??\" special prefix
+    { N(R"(\??\x)"), N(R"(\??)"), N(R"(\)"), N("x"), N(R"(\??\)"), N("x"), true },
+    // adding an extra trailing \ to this one makes it become a root relative path:
+    { N(R"(\??\\)"), N(""), N(R"(\)"), N(R"(??\\)"), N(R"(\??)"), N(""), false },
+    // not special (more follow)
+    { N(R"(\x?\x)"), N(""), N(R"(\)"), N(R"(x?\x)"), N(R"(\x?)"), N("x"), false },
+    { N(R"(\?x\x)"), N(""), N(R"(\)"), N(R"(?x\x)"), N(R"(\?x)"), N("x"), false },
+    { N(R"(\\x\x)"), N(R"(\\x)"), N(R"(\)"), N(R"(x)"), N(R"(\\x\)"), N("x"), true },
+    { N(R"(\??)"), N(R"()"), N(R"(\)"), N(R"(??)"), N(R"(\)"), N("??"), false },
+    { N(R"(\???)"), N(R"()"), N(R"(\)"), N(R"(???)"), N(R"(\)"), N("???"), false },
+    { N(R"(\????)"), N(R"()"), N(R"(\)"), N(R"(????)"), N(R"(\)"), N("????"), false },
+    // became \\server form
+    { N(R"(\\.xx)"), N(R"(\\.xx)"), N(""), N(""), N(R"(\\.xx)"), N(""), true },
+#else
+    { N(R"(\\?\)"), N(""), N(""), N(R"(\\?\)"), N(""), N(R"(\\?\)"), false },
+    { N(R"(\\.\)"), N(""), N(""), N(R"(\\.\)"), N(""), N(R"(\\.\)"), false },
+    { N(R"(\??\)"), N(""), N(""), N(R"(\??\)"), N(""), N(R"(\??\)"), false },
+#endif
+    // network path
+#if defined(VX_DETAIL_OS_WINDOWS_PATH)
+    { N(R"(\\server\share)"), N(R"(\\server)"), N(R"(\)"), N("share"), N(R"(\\server\)"), N("share"), true },
+    { N(R"(/\server\share)"), N(R"(/\server)"), N(R"(\)"), N("share"), N(R"(/\server\)"), N("share"), true },
+    { N(R"(/\server/share)"), N(R"(/\server)"), N(R"(/)"), N("share"), N(R"(/\server/)"), N("share"), true },
+    { N(R"(//server\share)"), N(R"(//server)"), N(R"(\)"), N("share"), N(R"(//server\)"), N("share"), true },
+    { N(R"(//server/share)"), N(R"(//server)"), N(R"(/)"), N("share"), N(R"(//server/)"), N("share"), true },
+    { N(R"(\/server\share)"), N(R"(\/server)"), N(R"(\)"), N("share"), N(R"(\/server\)"), N("share"), true },
+    { N(R"(\/server/share)"), N(R"(\/server)"), N(R"(/)"), N("share"), N(R"(\/server/)"), N("share"), true },
+    // \\\ doesn't fall into \\server, becomes a current drive root relative path:
+    { N(R"(\\\\)"), N(""), N(R"(\\\\)"), N(""), N(R"(\\\\)"), N(""), false },
+    { N(R"(\\\dog)"), N(""), N(R"(\\\)"), N("dog"), N(R"(\\\)"), N("dog"), false },
+#else
+    { N(R"(\\server)"), N(""), N(""), N(R"(\\server)"), N(""), N(R"(\\server)"), false },
+#endif
+    // document that we don't treat \\?\UNC special even if MSDN does:
+#if defined(VX_DETAIL_OS_WINDOWS_PATH)
+    { N(R"(\\?\UNC\server\share)"), N(R"(\\?)"), N(R"(\)"), N(R"(UNC\server\share)"), N(R"(\\?\UNC\server)"), N("share"), true },
+    // other similar cases
+    { N(R"(\\?\UNC)"), N(R"(\\?)"), N(R"(\)"), N(R"(UNC)"), N(R"(\\?\)"), N("UNC"), true },
+    { N(R"(\\?\UNC\server)"), N(R"(\\?)"), N(R"(\)"), N(R"(UNC\server)"), N(R"(\\?\UNC)"), N("server"), true },
+    { N(R"(\\?\UNC\server\)"), N(R"(\\?)"), N(R"(\)"), N(R"(UNC\server\)"), N(R"(\\?\UNC\server)"), N(""), true },
+    { N(R"(\\?\UNC\\)"), N(R"(\\?)"), N(R"(\)"), N(R"(UNC\\)"), N(R"(\\?\UNC)"), N(""), true },
+#endif
+    // driver letter after special prefix
+    // https://cplusplus.github.io/LWG/issue3699
+#if defined(VX_DETAIL_OS_WINDOWS_PATH)
+    { N(R"(\\.\C:\attempt_at_relative)"), N(R"(\\.\C:)"), N(R"(\)"), N(R"(attempt_at_relative)"), N(R"(\\.\C:\)"), N("attempt_at_relative"), true },
+    { N(R"(\\.\C:attempt_at_relative)"), N(R"(\\.\C:)"), N(R"()"), N(R"(attempt_at_relative)"), N(R"(\\.\C:)"), N("attempt_at_relative"), true },
+    { N(R"(\\?\C:\attempt_at_relative)"), N(R"(\\?\C:)"), N(R"(\)"), N(R"(attempt_at_relative)"), N(R"(\\?\C:\)"), N("attempt_at_relative"), true },
+    { N(R"(\\?\C:attempt_at_relative)"), N(R"(\\?\C:)"), N(R"()"), N(R"(attempt_at_relative)"), N(R"(\\?\C:)"), N("attempt_at_relative"), true },
+    { N(R"(\??\C:\attempt_at_relative)"), N(R"(\??\C:)"), N(R"(\)"), N(R"(attempt_at_relative)"), N(R"(\??\C:\)"), N("attempt_at_relative"), true },
+    { N(R"(\??\C:attempt_at_relative)"), N(R"(\??\C:)"), N(R"()"), N(R"(attempt_at_relative)"), N(R"(\??\C:)"), N("attempt_at_relative"), true },
+#endif
+    // other interesting user-submitted test cases:
+#if defined(VX_DETAIL_OS_WINDOWS_PATH)
+    { N(R"(\)"), N(""), N(R"(\)"), N(""), N(R"(\)"), N(""), false },
+    { N(R"(\\)"), N(""), N(R"(\\)"), N(""), N(R"(\\)"), N(""), false },
+    { N(R"(\\\)"), N(""), N(R"(\\\)"), N(""), N(R"(\\\)"), N(""), false },
+    { N(R"(\\\.)"), N(""), N(R"(\\\)"), N("."), N(R"(\\\)"), N("."), false },
+    { N(R"(\\\..)"), N(""), N(R"(\\\)"), N(".."), N(R"(\\\)"), N(".."), false },
+    { N(R"(\\\.\)"), N(""), N(R"(\\\)"), N(R"(.\)"), N(R"(\\\.)"), N(""), false },
+    { N(R"(\\\..\)"), N(""), N(R"(\\\)"), N(R"(..\)"), N(R"(\\\..)"), N(""), false },
+    { N("/"), N(""), N("/"), N(""), N("/"), N(""), false },
+    { N("//"), N(""), N("//"), N(""), N("//"), N(""), false },
+    { N("///"), N(""), N("///"), N(""), N("///"), N(""), false },
+    { N(R"(\/)"), N(""), N(R"(\/)"), N(""), N(R"(\/)"), N(""), false },
+    { N("/c"), N(""), N("/"), N("c"), N("/"), N("c"), false },
+    { N("/c:"), N(""), N("/"), N("c:"), N("/"), N("c:"), false },
+    { N(".."), N(""), N(""), N(".."), N(""), N(".."), false },
+    { N(R"(\.)"), N(""), N(R"(\)"), N("."), N(R"(\)"), N("."), false },
+    { N("/."), N(""), N("/"), N("."), N("/"), N("."), false },
+    { N(R"(\..)"), N(""), N(R"(\)"), N(".."), N(R"(\)"), N(".."), false },
+    { N(R"(\..\..)"), N(""), N(R"(\)"), N(R"(..\..)"), N(R"(\..)"), N(".."), false },
+    { N(R"(c:\..)"), N("c:"), N(R"(\)"), N(".."), N(R"(c:\)"), N(".."), true },
+    { N("c:.."), N("c:"), N(""), N(".."), N("c:"), N(".."), false },
+    { N(R"(c:..\..)"), N("c:"), N(""), N(R"(..\..)"), N(R"(c:..)"), N(".."), false },
+    { N(R"(c:\..\..)"), N("c:"), N(R"(\)"), N(R"(..\..)"), N(R"(c:\..)"), N(".."), true },
+    { N(R"(\\server\..)"), N(R"(\\server)"), N(R"(\)"), N(R"(..)"), N(R"(\\server\)"), N(".."), true },
+    { N(R"(\\server\share\..\..)"), N(R"(\\server)"), N(R"(\)"), N(R"(share\..\..)"), N(R"(\\server\share\..)"), N(".."), true },
+    { N(R"(\\server\.\share)"), N(R"(\\server)"), N(R"(\)"), N(R"(.\share)"), N(R"(\\server\.)"), N("share"), true },
+    { N(R"(\\server\.\..\share)"), N(R"(\\server)"), N(R"(\)"), N(R"(.\..\share)"), N(R"(\\server\.\..)"), N("share"), true },
+    { N(R"(\..\../)"), N(""), N(R"(\)"), N(R"(..\../)"), N(R"(\..\..)"), N(""), false },
+    { N(R"(\\..\../)"), N(R"(\\..)"), N(R"(\)"), N(R"(../)"), N(R"(\\..\..)"), N(""), true },
+    { N(R"(\\\..\../)"), N(""), N(R"(\\\)"), N(R"(..\../)"), N(R"(\\\..\..)"), N(""), false },
+    { N(R"(\\?/)"), N(R"(\\?)"), N(R"(/)"), N(""), N(R"(\\?/)"), N(""), true },
+    { N(R"(\/?/)"), N(R"(\/?)"), N(R"(/)"), N(""), N(R"(\/?/)"), N(""), true },
+    { N("//?/"), N("//?"), N("/"), N(""), N("//?/"), N(""), true },
+    { N("//server"), N("//server"), N(""), N(""), N("//server"), N(""), true },
+    { N("[:/abc"), N(""), N(""), N("[:/abc"), N("[:"), N("abc"), false },
+#else
+    { N("//"), N(""), N("//"), N(""), N("//"), N(""), true },
+    { N("///"), N(""), N("///"), N(""), N("///"), N(""), true },
+    { N(R"(\/)"), N(""), N(""), N(R"(\/)"), N(R"(\)"), N(""), false },
+    { N(R"(/\)"), N(""), N("/"), N(R"(\)"), N("/"), N(R"(\)"), true },
+    { N("/c"), N(""), N("/"), N("c"), N("/"), N("c"), true },
+    { N("/c:"), N(""), N("/"), N("c:"), N("/"), N("c:"), true },
+    { N(".."), N(""), N(""), N(".."), N(""), N(".."), false },
+    { N("/."), N(""), N("/"), N("."), N("/"), N("."), true },
+    { N("/.."), N(""), N("/"), N(".."), N("/"), N(".."), true },
+    { N("/../.."), N(""), N("/"), N("../.."), N("/.."), N(".."), true },
+    { N("/../../"), N(""), N("/"), N("../../"), N("/../.."), N(""), true },
+    { N("//../../"), N(""), N("//"), N("../../"), N("//../.."), N(""), true },
+#endif
+#if defined(VX_DETAIL_OS_WINDOWS_PATH)
+    // a letter is only a drive with a colon after it
+    { N(R"(ab\c)"), N(""), N(""), N(R"(ab\c)"), N("ab"), N("c"), false },
+    { N("ab/c"), N(""), N(""), N("ab/c"), N("ab"), N("c"), false },
+#endif
+};
+// clang-format on
+
+VX_TEST_CASE(test_decomposition)
 {
-    VX_SECTION("body")
+    for (const decomposition& t : decompositions)
     {
-        constexpr test::decomposition_test_case decomp_test_cases[] = {
-            // basic empty path
-            { "", "", "", "", "", "", false },
-            // basic short relative path
-            { "h", "", "", "h", "", "h", false },
-            // basic relative path
-            { "hi", "", "", "hi", "", "hi", false },
+        const native_string p = t.input;
+        const native_cstring s = p.c_str();
+        const size_t n = p.size();
 
-            // empty drive-relative path
-#       if defined(__VX_TESTING_WINDOWS_PATH)
-            { "c:", "c:", "", "", "c:", "", false },
-            { "C:", "C:", "", "", "C:", "", false },
-#       else
-            { "c:", "", "", "c:", "", "c:", false },
-            { "C:", "", "", "C:", "", "C:", false },
-#       endif // __VX_TESTING_WINDOWS_PATH
+        VX_SOFT_CHECK(report(get(p, path::parse_root_name(s, n)) == t.root_name, p, N(""), "root name"));
+        VX_SOFT_CHECK(report(get(p, path::parse_root_directory(s, n)) == t.root_directory, p, N(""), "root directory"));
+        VX_SOFT_CHECK(report(get(p, path::parse_root_path(s, n)) == native_string(t.root_name) + t.root_directory, p, N(""), "root path"));
+        VX_SOFT_CHECK(report(get(p, path::parse_relative_path(s, n)) == t.relative_path, p, N(""), "relative path"));
+        VX_SOFT_CHECK(report(get(p, path::parse_parent_path(s, n)) == t.parent_path, p, N(""), "parent path"));
+        VX_SOFT_CHECK(report(get(p, path::parse_filename(s, n)) == t.filename, p, N(""), "filename"));
+        VX_SOFT_CHECK(report(path::is_absolute(s, n) == t.absolute, p, N(""), "is_absolute"));
+    }
+}
 
-            // non-empty drive-relative path
-#       if defined(__VX_TESTING_WINDOWS_PATH)
-            { "c:dog", "c:", "", "dog", "c:", "dog", false },
-#       else
-            { "c:dog", "", "", "c:dog", "", "c:dog", false },
-#       endif // __VX_TESTING_WINDOWS_PATH
+struct extension
+{
+    native_cstring input;
+    native_cstring stem;
+    native_cstring extension;
+};
 
-            // malformed drive
-            { "cc:dog", "", "", "cc:dog", "", "cc:dog", false },
-            { "::dog", "", "", "::dog", "", "::dog", false },
-            { " :dog", "", "", " :dog", "", " :dog", false },
-            { ":dog", "", "", ":dog", "", ":dog", false },
-#       if defined(__VX_TESTING_WINDOWS_PATH)
-            { R"(\:dog)", "", R"(\)", ":dog", R"(\)", ":dog", false },
-            { R"(\:\dog)", "", R"(\)", R"(:\dog)", R"(\:)", "dog", false },
-            { R"(1:\dog)", "", "", R"(1:\dog)", R"(1:)", "dog", false },
-#       else
-            { R"(\:dog)", "", "", R"(\:dog)", "", R"(\:dog)", false },
-            { R"(\:\dog)", "", "", R"(\:\dog)", "", R"(\:\dog)", false },
-            { R"(1:\dog)", "", "", R"(1:\dog)", "", R"(1:\dog)", false },
-#       endif // __VX_TESTING_WINDOWS_PATH
+// clang-format off
+static const extension extensions[] = {
+    // . and .. special cases
+    { N("."), N("."), N("") },
+    { N(".."), N(".."), N("") },
+    // filenames with 1 leading period are special
+    { N(".config"), N(".config"), N("") },
+    // 2 periods aren't special anymore
+    { N("..config"), N("."), N(".config") },
+    { N("...config"), N(".."), N(".config") },
+    { N("classic_textfile.txt"), N("classic_textfile"), N(".txt") },
+    { N("cat.dog.elk.tar"), N("cat.dog.elk"), N(".tar") },
+    { N("cat.dog.elk"), N("cat.dog"), N(".elk") },
+    { N("cat.dog"), N("cat"), N(".dog") },
+    { N("cat"), N("cat"), N("") },
+    { N("cat."), N("cat"), N(".") },
+    // all of the above with alternate data streams
+#if defined(VX_DETAIL_OS_WINDOWS_PATH)
+    { N(".:alternate_meow"), N("."), N("") },
+    { N("..:alternate_dog"), N(".."), N("") },
+    { N(".config:alternate_elk"), N(".config"), N("") },
+    { N("..config:alternate_other_things"), N("."), N(".config") },
+    { N("...config:alternate_other_things"), N(".."), N(".config") },
+    { N("classic_textfile.txt:$DATA"), N("classic_textfile"), N(".txt") },
+    { N("cat.dog.elk.tar:pay_no_attention"), N("cat.dog.elk"), N(".tar") },
+    { N("cat.dog.elk:to behind this curtain"), N("cat.dog"), N(".elk") },
+    { N("cat.dog:even:if:this:curtain:is:malformed"), N("cat"), N(".dog") },
+    { N("cat:what?"), N("cat"), N("") },
+    { N("cat.:alternate_fun"), N("cat"), N(".") },
+#else
+    { N(".:alternate_meow"), N(".:alternate_meow"), N("") },
+    { N("..:alternate_dog"), N("."), N(".:alternate_dog") },
+    { N(".config:alternate_elk"), N(".config:alternate_elk"), N("") },
+    { N("..config:alternate_other_things"), N("."), N(".config:alternate_other_things") },
+    { N("...config:alternate_other_things"), N(".."), N(".config:alternate_other_things") },
+    { N("classic_textfile.txt:$DATA"), N("classic_textfile"), N(".txt:$DATA") },
+    { N("cat.dog.elk.tar:pay_no_attention"), N("cat.dog.elk"), N(".tar:pay_no_attention") },
+    { N("cat.dog.elk:to behind this curtain"), N("cat.dog"), N(".elk:to behind this curtain") },
+    { N("cat.dog:even:if:this:curtain:is:malformed"), N("cat"), N(".dog:even:if:this:curtain:is:malformed") },
+    { N("cat:what?"), N("cat:what?"), N("") },
+    { N("cat.:alternate_fun"), N("cat"), N(".:alternate_fun") },
+#endif
+    { N(""), N(""), N("") },
+};
+// clang-format on
 
-            // current drive root relative path
-            { "Dev/msvc", "", "", "Dev/msvc", "Dev", "msvc", false },
-#       if defined(__VX_TESTING_WINDOWS_PATH)
-            { R"(\Dev\msvc)", "", R"(\)", R"(Dev\msvc)", R"(\Dev)", "msvc", false },
-            { R"(\Dev\msvc\)", "", R"(\)", R"(Dev\msvc\)", R"(\Dev\msvc)", "", false },
-#       else
-            { "Dev/msvc/", "", "", "Dev/msvc/", "Dev/msvc", "", false },
-#       endif // __VX_TESTING_WINDOWS_PATH
-
-            // absolute path
-#       if defined(__VX_TESTING_WINDOWS_PATH)
-            { R"(c:\)", "c:", R"(\)", "", R"(c:\)", "", true },
-            { "c:/", "c:", "/", "", "c:/", "", true },
-#       else
-            { "/", "", "/", "", "/", "", true },
-            { R"(\)", "", "", R"(\)", "", R"(\)", false },
-#       endif // __VX_TESTING_WINDOWS_PATH
-
-            // usual path form
-#       if defined(__VX_TESTING_WINDOWS_PATH)
-            { R"(c:\cat\dog\elk)", "c:", R"(\)", R"(cat\dog\elk)", R"(c:\cat\dog)", "elk", true },
-            { R"(c:\cat\dog\elk\)", "c:", R"(\)", R"(cat\dog\elk\)", R"(c:\cat\dog\elk)", "", true },
-            { R"(c:/cat\dog\elk)", "c:", R"(/)", R"(cat\dog\elk)", R"(c:/cat\dog)", "elk", true },
-            { R"(c:\cat\dog/elk/)", "c:", R"(\)", R"(cat\dog/elk/)", R"(c:\cat\dog/elk)", "", true },
-#       else
-            { "/cat/dog/elk", "", "/", "cat/dog/elk", "/cat/dog", "elk", true},
-            { "/cat/dog/elk/", "", "/", "cat/dog/elk/", "/cat/dog/elk", "", true },
-#       endif // __VX_TESTING_WINDOWS_PATH
-
-             // extra long root-directory
-#       if defined(__VX_TESTING_WINDOWS_PATH)
-            { R"(c:\\\\\cat\dog\elk)", "c:", R"(\\\\\)", R"(cat\dog\elk)", R"(c:\\\\\cat\dog)", "elk", true },
-#       else
-            { "//////cat/dog/elk", "", "//////", "cat/dog/elk", "//////cat/dog", "elk", true },
-#       endif // __VX_TESTING_WINDOWS_PATH
-
-            // Special cases
-#       if defined(__VX_TESTING_WINDOWS_PATH)
-            // "\\?\"
-            { R"(\\?\)", R"(\\?)", R"(\)", "", R"(\\?\)", "", true },
-            { R"(\\?\x)", R"(\\?)", R"(\)", "x", R"(\\?\)", "x", true },
-            // with extra trailing \, not the special prefix any longer, but becomes the \\server form:
-            { R"(\\?\\)", R"(\\?)", R"(\\)", "", R"(\\?\\)", "", true },
-            // also "\\.\" special prefix
-            { R"(\\.\x)", R"(\\.)", R"(\)", "x", R"(\\.\)", "x", true },
-            // also "\??\" special prefix
-            { R"(\??\x)", R"(\??)", R"(\)", "x", R"(\??\)", "x", true },
-
-            // adding an extra trailing \ to this one makes it become a root relative path:
-            { R"(\??\\)", "", R"(\)", R"(??\\)", R"(\??)", "", false },
-            // not special (more follow)
-            { R"(\x?\x)", "", R"(\)", R"(x?\x)", R"(\x?)", "x", false },
-            { R"(\?x\x)", "", R"(\)", R"(?x\x)", R"(\?x)", "x", false },
-            { R"(\\x\x)", R"(\\x)", R"(\)", R"(x)", R"(\\x\)", "x", true },
-            { R"(\??)", R"()", R"(\)", R"(??)", R"(\)", "??", false },
-            { R"(\???)", R"()", R"(\)", R"(???)", R"(\)", "???", false },
-            { R"(\????)", R"()", R"(\)", R"(????)", R"(\)", "????", false },
-            // became \\server form
-            { R"(\\.xx)", R"(\\.xx)", "", "", R"(\\.xx)", "", true },
-
-#       else
-            { R"(\\?\)", "", "", R"(\\?\)", "", R"(\\?\)", false },
-            { R"(\\.\)", "", "", R"(\\.\)", "", R"(\\.\)", false },
-            { R"(\??\)", "", "", R"(\??\)", "", R"(\??\)", false },
-#       endif // __VX_TESTING_WINDOWS_PATH
-
-            // network path
-#       if defined(__VX_TESTING_WINDOWS_PATH)
-            { R"(\\server\share)", R"(\\server)", R"(\)", "share", R"(\\server\)", "share", true },
-            { R"(/\server\share)", R"(/\server)", R"(\)", "share", R"(/\server\)", "share", true },
-            { R"(/\server/share)", R"(/\server)", R"(/)", "share", R"(/\server/)", "share", true },
-            { R"(//server\share)", R"(//server)", R"(\)", "share", R"(//server\)", "share", true },
-            { R"(//server/share)", R"(//server)", R"(/)", "share", R"(//server/)", "share", true },
-            { R"(\/server\share)", R"(\/server)", R"(\)", "share", R"(\/server\)", "share", true },
-            { R"(\/server/share)", R"(\/server)", R"(/)", "share", R"(\/server/)", "share", true },
-            // \\\ doesn't fall into \\server, becomes a current drive root relative path:
-            { R"(\\\\)", "", R"(\\\\)", "", R"(\\\\)", "", false },
-            { R"(\\\dog)", "", R"(\\\)", "dog", R"(\\\)", "dog", false },
-#       else
-            { R"(\\server)", "", "", R"(\\server)", "", R"(\\server)", false },
-#       endif // __VX_TESTING_WINDOWS_PATH
-
-            // document that we don't treat \\?\UNC special even if MSDN does:
-#       if defined(__VX_TESTING_WINDOWS_PATH)
-            { R"(\\?\UNC\server\share)", R"(\\?)", R"(\)", R"(UNC\server\share)", R"(\\?\UNC\server)", "share", true },
-            // other similar cases
-            { R"(\\?\UNC)", R"(\\?)", R"(\)", R"(UNC)", R"(\\?\)", "UNC", true },
-            { R"(\\?\UNC\server)", R"(\\?)", R"(\)", R"(UNC\server)", R"(\\?\UNC)", "server", true },
-            { R"(\\?\UNC\server\)", R"(\\?)", R"(\)", R"(UNC\server\)", R"(\\?\UNC\server)", "", true },
-            { R"(\\?\UNC\\)", R"(\\?)", R"(\)", R"(UNC\\)", R"(\\?\UNC)", "", true },
-#       endif // __VX_TESTING_WINDOWS_PATH
-
-            // driver letter after special prefix
-            // https://cplusplus.github.io/LWG/issue3699
-#       if defined(__VX_TESTING_WINDOWS_PATH)
-
-            { R"(\\.\C:\attempt_at_relative)", R"(\\.\C:)", R"(\)", R"(attempt_at_relative)", R"(\\.\C:\)", "attempt_at_relative", true },
-            { R"(\\.\C:attempt_at_relative)", R"(\\.\C:)", R"()", R"(attempt_at_relative)", R"(\\.\C:)", "attempt_at_relative", true },
-
-            { R"(\\?\C:\attempt_at_relative)", R"(\\?\C:)", R"(\)", R"(attempt_at_relative)", R"(\\?\C:\)", "attempt_at_relative", true },
-            { R"(\\?\C:attempt_at_relative)", R"(\\?\C:)", R"()", R"(attempt_at_relative)", R"(\\?\C:)", "attempt_at_relative", true },
-
-            { R"(\??\C:\attempt_at_relative)", R"(\??\C:)", R"(\)", R"(attempt_at_relative)", R"(\??\C:\)", "attempt_at_relative", true },
-            { R"(\??\C:attempt_at_relative)", R"(\??\C:)", R"()", R"(attempt_at_relative)", R"(\??\C:)", "attempt_at_relative", true },
-
-#       endif // __VX_TESTING_WINDOWS_PATH
-
-        // other interesting user-submitted test cases:
-#       if defined(__VX_TESTING_WINDOWS_PATH)
-            { R"(\)", "", R"(\)", "", R"(\)", "", false },
-            { R"(\\)", "", R"(\\)", "", R"(\\)", "", false },
-            { R"(\\\)", "", R"(\\\)", "", R"(\\\)", "", false },
-            { R"(\\\.)", "", R"(\\\)", ".", R"(\\\)", ".", false },
-            { R"(\\\..)", "", R"(\\\)", "..", R"(\\\)", "..", false },
-            { R"(\\\.\)", "", R"(\\\)", R"(.\)", R"(\\\.)", "", false },
-            { R"(\\\..\)", "", R"(\\\)", R"(..\)", R"(\\\..)", "", false },
-            { "/", "", "/", "", "/", "", false },
-            { "//", "", "//", "", "//", "", false },
-            { "///", "", "///", "", "///", "", false },
-            { R"(\/)", "", R"(\/)", "", R"(\/)", "", false },
-            { "/c", "", "/", "c", "/", "c", false },
-            { "/c:", "", "/", "c:", "/", "c:", false },
-            { "..", "", "", "..", "", "..", false },
-            { R"(\.)", "", R"(\)", ".", R"(\)", ".", false },
-            { "/.", "", "/", ".", "/", ".", false },
-            { R"(\..)", "", R"(\)", "..", R"(\)", "..", false },
-            { R"(\..\..)", "", R"(\)", R"(..\..)", R"(\..)", "..", false },
-            { R"(c:\..)", "c:", R"(\)", "..", R"(c:\)", "..", true },
-            { "c:..", "c:", "", "..", "c:", "..", false },
-            { R"(c:..\..)", "c:", "", R"(..\..)", R"(c:..)", "..", false },
-            { R"(c:\..\..)", "c:", R"(\)", R"(..\..)", R"(c:\..)", "..", true },
-            { R"(\\server\..)", R"(\\server)", R"(\)", R"(..)", R"(\\server\)", "..", true },
-            { R"(\\server\share\..\..)", R"(\\server)", R"(\)", R"(share\..\..)", R"(\\server\share\..)", "..", true },
-            { R"(\\server\.\share)", R"(\\server)", R"(\)", R"(.\share)", R"(\\server\.)", "share", true },
-            { R"(\\server\.\..\share)", R"(\\server)", R"(\)", R"(.\..\share)", R"(\\server\.\..)", "share", true },
-            { R"(\..\../)", "", R"(\)", R"(..\../)", R"(\..\..)", "", false },
-            { R"(\\..\../)", R"(\\..)", R"(\)", R"(../)", R"(\\..\..)", "", true },
-            { R"(\\\..\../)", "", R"(\\\)", R"(..\../)", R"(\\\..\..)", "", false },
-            { R"(\\?/)", R"(\\?)", R"(/)", "", R"(\\?/)", "", true },
-            { R"(\/?/)", R"(\/?)", R"(/)", "", R"(\/?/)", "", true },
-            { "//?/", "//?", "/", "", "//?/", "", true },
-            { "//server", "//server", "", "", "//server", "", true },
-            { "[:/abc", "", "", "[:/abc", "[:", "abc", false }
-#       else
-            { "//", "", "//", "", "//", "", true },
-            { "///", "", "///", "", "///", "", true },
-            { R"(\/)", "", "", R"(\/)", R"(\)", "", false },
-            { R"(/\)", "", "/", R"(\)", "/", R"(\)", true },
-            { "/c", "", "/", "c", "/", "c", true },
-            { "/c:", "", "/", "c:", "/", "c:", true },
-            { "..", "", "", "..", "", "..", false },
-            { "/.", "", "/", ".", "/", ".", true },
-            { "/..", "", "/", "..", "/", "..", true },
-            { "/../..", "", "/", "../..", "/..", "..", true },
-            { "/../../", "", "/", "../../", "/../..", "", true },
-            { "//../../", "", "//", "../../", "//../..", "", true }
-#       endif // __VX_TESTING_WINDOWS_PATH
-        };
-
-        for (const auto& t : decomp_test_cases)
+VX_TEST_CASE(test_extension)
+{
+    for (const extension& t : extensions)
+    {
+        // a directory must not change the result, even one with a dot
+        for (const native_cstring directory : { N(""), N("/"), N("dir.d/") })
         {
-            VX_CHECK(test::run_decomposition_test_case(t));
+            const native_string p = native_string(directory) + t.input;
+            VX_SOFT_CHECK(report(get(p, path::parse_stem(p.c_str(), p.size())) == t.stem, p, N(""), "stem"));
+            VX_SOFT_CHECK(report(get(p, path::parse_extension(p.c_str(), p.size())) == t.extension, p, N(""), "extension"));
         }
     }
+}
 
-    VX_SECTION("stem")
+VX_TEST_CASE(test_pop_back)
+{
+    struct
     {
-        constexpr test::stem_test_case stem_test_cases[] = {
-            // . and .. special cases
-            { ".", ".", "" },
-            { "..", "..", "" },
-            // filenames with 1 leading period are special
-            { ".config", ".config", "" },
-            // 2 periods aren't special anymore
-            { "..config", ".", ".config" },
-            { "...config", "..", ".config" },
-            { "classic_textfile.txt", "classic_textfile", ".txt" },
-            { "cat.dog.elk.tar", "cat.dog.elk", ".tar" },
-            { "cat.dog.elk", "cat.dog", ".elk" },
-            { "cat.dog", "cat", ".dog" },
-            { "cat", "cat", "" },
-            { "cat.", "cat", "." },
+        native_cstring input;
+        native_cstring expected;
+    } const tests[] = {
+        { N(""),                 N("")            },
+        { N("cat"),              N("")            },
+        { N("cat/dog"),          N("cat")         },
+        { N("cat//dog"),         N("cat")         },
+        { N("cat/dog/"),         N("cat/dog")     },
+        { N("/"),                N("/")           },
+        { N("//"),               N("/")           },
+#if WINDOWS_RULES
+        { N("c:cat"),            N("c:")          },
+        { N("c:/"),              N("c:/")         },
+        { N("c:/cat"),           N("c:/")         },
+        { N("c:/cat/"),          N("c:/cat")      },
+        { N("c:/cat///////dog"), N("c:/cat")      },
+        { N("c:///////dog"),     N("c:/")         },
+        { N("//share/"),         N("//share/")    },
+        { N("//share//////"),    N("//share/")    },
+        { N("//share/cat"),      N("//share/")    },
+        { N("//share/cat/dog"),  N("//share/cat") },
+#else
+        { N("/a"), N("/") },
+        { N("/a/b"), N("/a") },
+        { N("/cat//dog//"), N("/cat//dog") },
+#endif
+    };
 
-            // all of the above with alternate data streams
-#       if defined(__VX_TESTING_WINDOWS_PATH)
-            { ".:alternate_meow", ".", "" },
-            { "..:alternate_dog", "..", "" },
-            { ".config:alternate_elk", ".config", "" },
-            { "..config:alternate_other_things", ".", ".config" },
-            { "...config:alternate_other_things", "..", ".config" },
-            { "classic_textfile.txt:$DATA", "classic_textfile", ".txt" },
-            { "cat.dog.elk.tar:pay_no_attention", "cat.dog.elk", ".tar" },
-            { "cat.dog.elk:to behind this curtain", "cat.dog", ".elk" },
-            { "cat.dog:even:if:this:curtain:is:malformed", "cat", ".dog" },
-            { "cat:what?", "cat", "" },
-            { "cat.:alternate_fun", "cat", "." }
-#       else
-            { ".:alternate_meow", ".:alternate_meow", "" },
-            { "..:alternate_dog", ".", ".:alternate_dog" },
-            { ".config:alternate_elk", ".config:alternate_elk", "" },
-            { "..config:alternate_other_things", ".", ".config:alternate_other_things" },
-            { "...config:alternate_other_things", "..", ".config:alternate_other_things" },
-            { "classic_textfile.txt:$DATA", "classic_textfile", ".txt:$DATA" },
-            { "cat.dog.elk.tar:pay_no_attention", "cat.dog.elk", ".tar:pay_no_attention" },
-            { "cat.dog.elk:to behind this curtain", "cat.dog", ".elk:to behind this curtain" },
-            { "cat.dog:even:if:this:curtain:is:malformed", "cat", ".dog:even:if:this:curtain:is:malformed" },
-            { "cat:what?", "cat:what?", "" },
-            { "cat.:alternate_fun", "cat", ".:alternate_fun" }
-#       endif // __VX_TESTING_WINDOWS_PATH
-        };
+    for (const auto& t : tests)
+    {
+        const native_string p = t.input;
+        VX_SOFT_CHECK(report(p.substr(0, path::find_pop_back_end(p.c_str(), p.size())) == t.expected, p, N(""), "pop_back"));
+    }
+}
 
-        for (const auto& t : stem_test_cases)
+VX_TEST_CASE(test_characters)
+{
+    VX_CHECK(path::is_directory_separator(N('/')));
+    VX_CHECK(path::is_directory_separator(N('\\')) == (WINDOWS_RULES != 0));
+    VX_CHECK(!path::is_directory_separator(N(':')));
+
+    VX_CHECK(path::is_dot_or_dotdot(N("."), 1));
+    VX_CHECK(path::is_dot_or_dotdot(N(".."), 2));
+    VX_CHECK(!path::is_dot_or_dotdot(N("..."), 3));
+    VX_CHECK(!path::is_dot_or_dotdot(N(".a"), 2));
+    VX_CHECK(!path::is_dot_or_dotdot(N(""), 0));
+
+    VX_CHECK(path::find_separator(N("ab/cd/"), 0, 6) == 2);
+    VX_CHECK(path::find_separator(N("ab/cd/"), 3, 6) == 5);
+    VX_CHECK(path::find_separator(N("ab"), 0, 2) == 2);
+
+    native_string p = N("//?/a\\b/c");
+    path::make_preferred(&p[0], p.size());
+    VX_CHECK(p == (WINDOWS_RULES ? N(R"(\\?\a\b\c)") : N("//?/a\\b/c")));
+}
+
+//=============================================================================
+// append
+//=============================================================================
+
+struct append
+{
+    native_cstring lhs;
+    native_cstring rhs;
+    native_cstring expected;
+};
+
+// clang-format off
+static const append appends[] = {
+    { N(""), N(""), N("") },
+#if defined(VX_DETAIL_OS_WINDOWS_PATH)
+    { N("relative"), N("other"), N(R"(relative\other)") },
+    { N("//server"), N("share"), N(R"(//server\share)") },
+    { N("//server"), N("share"), N(R"(//server\share)") },
+    { N("//server/"), N("share"), N(R"(//server/share)") },
+    { N("cat"), N("c:/dog"), N("c:/dog") },
+    { N("cat"), N("c:"), N("c:") },
+    { N("cat"), N(""), N(R"(cat\)")}, // note addition of "magic empty path" in decomposition
+#else
+    { N("relative"), N("other"), N("relative/other") },
+    { N("//server"), N("share"), N("//server/share") },
+    { N("//server/"), N("share"), N("//server/share") },
+    { N("cat"), N("/dog"), N("/dog") },
+    { N("cat"), N("/"), N("/") },
+    { N("cat"), N(""), N("cat/")}, // note addition of "magic empty path" in decomposition
+#endif
+    { N(""), N("cat"), N("cat") },
+    { N("./"), N("cat"), N("./cat") },
+#if defined(VX_DETAIL_OS_WINDOWS_PATH)
+    { N("c:"), N(""), N("c:") },
+    { N("c:"), N("dog"), N("c:dog") },
+    { N("c:cat"), N("/dog"), N("c:/dog") },
+    { N("c:/cat"), N("/dog"), N("c:/dog") },
+    { N("c:cat"), N("c:dog"), N(R"(c:cat\dog)") },
+    { N("c:cat"), N("d:dog"), N("d:dog") },
+    { N("c:abc"), N("def"), N(R"(c:abc\def)") },
+    { N("c:abc"), N("dog/def"), N(R"(c:abc\dog/def)") },
+    { N("//?/frobinate"), N(R"(\that's strange)"), N(R"(//?\that's strange)") },
+    { N("//?/"), N(R"(\that's strange)"), N(R"(//?\that's strange)") },
+#endif
+#if defined(VX_DETAIL_OS_WINDOWS_PATH)
+    { N("cat"), N("ab/c"), N(R"(cat\ab/c)") }, // rhs is not absolute
+#endif
+};
+// clang-format on
+
+VX_TEST_CASE(test_append)
+{
+    for (const append& t : appends)
+    {
+        const native_string lhs = t.lhs;
+        const native_string rhs = t.rhs;
+        const path::append_info info = path::analyze_append(lhs.c_str(), lhs.size(), rhs.c_str(), rhs.size());
+
+        native_string result = rhs;
+        if (!info.replace)
         {
-            VX_CHECK(test::run_stem_test_case(t));
+            result = lhs.substr(0, info.lhs_size);
+            if (info.add_separator)
+            {
+                result += path::preferred_separator;
+            }
+            result += rhs.substr(info.rhs_start);
         }
+
+        VX_SOFT_CHECK(report(result == t.expected, lhs, rhs, "append"));
     }
 }
 
-///////////////////////////////////////////////////////////////////////////////
+//=============================================================================
+// compare
+//=============================================================================
 
-VX_TEST_CASE(compare)
+struct comparison
 {
-    constexpr test::compare_test_case compare_test_cases[] = {
-        // basic tests:
-        { "", "", test::compare_result::equal },
-        { "", "anything", test::compare_result::less },
-        { "anything", "", test::compare_result::greater },
-        { "c:", "c:", test::compare_result::equal },
-        
-        // different root_directory values compare equal:
-        { "/", "//", test::compare_result::equal },
-        { "//////", "//", test::compare_result::equal },
-        
-        // different counts of /s and different kinds compare:
-#   if defined(__VX_TESTING_WINDOWS_PATH)
-        { "c://a/b", "c:/a//b", test::compare_result::equal },
-        { "c://a/b", R"(c:/a/\b)", test::compare_result::equal },
-        { "c:/a/b///c", "c:/a///b/c", test::compare_result::equal },
-        { R"(c:/a/b\//c)", R"(c:/a//\b/c)", test::compare_result::equal },
-#   else
-        { "//a/b", "/a//b", test::compare_result::equal },
-        { "//a/b", R"(/a/\b)", test::compare_result::greater },
-        { "/a/b///c", "/a///b/c", test::compare_result::equal },
-        { R"(/a/b\//c)", R"(/a//\b/c)", test::compare_result::greater },
-#   endif // __VX_TESTING_WINDOWS_PATH
-        
-        // comparing root_name:
-#   if defined(__VX_TESTING_WINDOWS_PATH)
-        { R"(\\server\share)", "C:/a", test::compare_result::greater },
-        { R"(//server\share)", "C:/a", test::compare_result::less },
-        { "//server/share", "\\\\server/share", test::compare_result::equal },
-        // doesn't actually get to has_root_name test, since root_name comparison differs:
-        { R"(c:a)", R"(C:\a)", test::compare_result::greater },
-#   endif // __VX_TESTING_WINDOWS_PATH
+    native_cstring lhs;
+    native_cstring rhs;
+    int expected;
+};
 
-        // different values of has_root_directory():
-#   if defined(__VX_TESTING_WINDOWS_PATH)
-        { "c:/", "c:", test::compare_result::greater },
-        { "c:", "c:/", test::compare_result::less },
-        { "c:////", "c://", test::compare_result::equal },
-        { R"(c:\a)", R"(c:a)", test::compare_result::greater },
-        { R"(c:a)", R"(c:\a)", test::compare_result::less },
-#   else
-        { "/", "", test::compare_result::greater },
-        { "", "/", test::compare_result::less },
-        { "/a", "a", test::compare_result::greater},
-        { "a", "/a", test::compare_result::less},
-#   endif // __VX_TESTING_WINDOWS_PATH
-        
-        // fewer path elements compare less:
-        { "/a", "/a/b", test::compare_result::less },
-        { "/a/b", "/a", test::compare_result::greater },
-        { "/a/", "/a/b", test::compare_result::less },
-        { "/a/b", "/a/", test::compare_result::greater },
-        // trailing empty element
-        { "/a/b", "/a/b/", test::compare_result::less },
-        { "/a/b/", "/a/b", test::compare_result::greater },
-
-        // comparisons inside path elements, note assumption L'A' < L'a':
-        { "/CASEMATTERS", "/casematters", test::compare_result::less },
-        { "/abcdefg", "/hijklmn", test::compare_result::less },
-        { "/casematters", "/CASEMATTERS", test::compare_result::greater },
-        { "/hijklmn", "/abcdefg", test::compare_result::greater },
-
-        // differ only in where the / goes:
-        { "/ap/ple", "/app/le", test::compare_result::less },
-#   if defined(__VX_TESTING_WINDOWS_PATH)
-        { R"(c:/ap\ple)", R"(c:/app\le)", test::compare_result::less },
-        { "c:/ap/ple", R"(c:/app\le)", test::compare_result::less },
-        { R"(c:/ap\ple)", "c:/app/le", test::compare_result::less }
-#   endif // __VX_TESTING_WINDOWS_PATH
-    };
-
-    for (const auto& t : compare_test_cases)
-    {
-        VX_CHECK(test::run_compare_test_case(t));
-    }
-}
-
-///////////////////////////////////////////////////////////////////////////////
-
-VX_TEST_CASE(slash)
-{
-    constexpr test::slash_test_case slash_test_cases[] = {
-        { "", "", "" },
-#   if defined(__VX_TESTING_WINDOWS_PATH)
-        { "relative", "other", R"(relative\other)" },
-        { "//server", "share", R"(//server\share)" },
-        { "//server", "share", R"(//server\share)" },
-        { "//server/", "share", R"(//server/share)" },
-        { "cat", "c:/dog", "c:/dog" },
-        { "cat", "c:", "c:" },
-        { "cat", "", R"(cat\)"}, // note addition of "magic empty path" in decomposition
-#   else
-        { "relative", "other", "relative/other" },
-        { "//server", "share", "//server/share" },
-        { "//server/", "share", "//server/share" },
-        { "cat", "/dog", "/dog" },
-        { "cat", "/", "/" },
-        { "cat", "", "cat/"}, // note addition of "magic empty path" in decomposition
-#   endif // __VX_TESTING_WINDOWS_PATH
-        { "", "cat", "cat" },
-        { "./", "cat", "./cat" },
-#   if defined(__VX_TESTING_WINDOWS_PATH)
-        { "c:", "", "c:" },
-        { "c:", "dog", "c:dog" },
-        { "c:cat", "/dog", "c:/dog" },
-        { "c:/cat", "/dog", "c:/dog" },
-        { "c:cat", "c:dog", R"(c:cat\dog)" },
-        { "c:cat", "d:dog", "d:dog" },
-        { "c:abc", "def", R"(c:abc\def)" },
-        { "c:abc", "dog/def", R"(c:abc\dog/def)" },
-        { "//?/frobinate", R"(\that's strange)", R"(//?\that's strange)" },
-        { "//?/", R"(\that's strange)", R"(//?\that's strange)" }
-#   endif // __VX_TESTING_WINDOWS_PATH
-    };
-
-    for (const auto& t : slash_test_cases)
-    {
-        VX_CHECK(test::run_slash_test_case(t));
-    }
-}
-
-///////////////////////////////////////////////////////////////////////////////
-
-VX_TEST_CASE(iterators)
-{
-    static_assert(std::is_same<os::path::iterator::iterator_category, std::input_iterator_tag>::value);
-    static_assert(std::is_same<os::path::iterator::value_type, os::path>::value);
-    static_assert(std::is_same<os::path::iterator::difference_type, ptrdiff_t>::value);
-    static_assert(std::is_same<os::path::iterator::pointer, const os::path*>::value);
-    static_assert(std::is_same<os::path::iterator::reference, const os::path&>::value);
-
-    VX_SECTION("comparison")
-    {
-        const os::path::iterator a{};
-        const os::path::iterator b{};
-
-        VX_CHECK(a == b);
-        VX_CHECK(!(a != b));
-    }
-
-    VX_SECTION("empty")
-    {
-        const os::path empty;
-        VX_CHECK(empty.begin() == empty.end());
-    }
-
-    VX_SECTION("empty")
-    {
-        const os::path empty;
-        VX_CHECK(empty.begin() == empty.end());
-    }
-
-    VX_SECTION("dereference")
-    {
-        const char* s = "hello";
-        const os::path p(s);
-
-        const auto it = p.begin();
-        VX_CHECK(it->string() == s);
-        VX_CHECK((*it).string() == s);
-    }
-
-#if defined(__VX_TESTING_WINDOWS_PATH)
-
-    VX_SECTION("root name")
-    {
-        const os::path p("c:/cat");
-        auto it = p.begin();
-
-        VX_CHECK(it->string() == "c:");
-        ++it;
-        VX_CHECK(it->string() == "/");
-        ++it;
-        VX_CHECK(it->string() == "cat");
-        ++it;
-        VX_CHECK(it == p.end());
-    }
-
-    VX_SECTION("no root directory")
-    {
-        const os::path p("c:cat/dog");
-        auto it = p.begin();
-
-        VX_CHECK(it->string() == "c:");
-        ++it;
-        VX_CHECK(it->string() == "cat");
-        ++it;
-        VX_CHECK(it->string() == "dog");
-        ++it;
-        VX_CHECK(it == p.end());
-    }
-
-#endif // __VX_TESTING_WINDOWS_PATH
-
-    VX_SECTION("root directory")
-    {
-        const os::path p("/cat");
-        auto it = p.begin();
-
-        VX_CHECK(it->string() == "/");
-        ++it;
-        VX_CHECK(it->string() == "cat");
-        ++it;
-        VX_CHECK(it == p.end());
-    }
-
-#if defined(__VX_TESTING_WINDOWS_PATH)
-
-    VX_SECTION("long root directory")
-    {
-        const os::path p("c://///cat");
-        auto it = p.begin();
-
-        VX_CHECK(it->string() == "c:");
-        ++it;
-        VX_CHECK(it->string() == "/");
-        ++it;
-        VX_CHECK(it->string() == "cat");
-        ++it;
-        VX_CHECK(it == p.end());
-}
-
+// clang-format off
+static const comparison comparisons[] = {
+    // basic tests:
+    { N(""), N(""), 0 },
+    { N(""), N("anything"), -1 },
+    { N("anything"), N(""), 1 },
+    { N("c:"), N("c:"), 0 },
+    // different root_directory values compare equal:
+    { N("/"), N("//"), 0 },
+    { N("//////"), N("//"), 0 },
+    // different counts of /s and different kinds compare:
+#if defined(VX_DETAIL_OS_WINDOWS_PATH)
+    { N("c://a/b"), N("c:/a//b"), 0 },
+    { N("c://a/b"), N(R"(c:/a/\b)"), 0 },
+    { N("c:/a/b///c"), N("c:/a///b/c"), 0 },
+    { N(R"(c:/a/b\//c)"), N(R"(c:/a//\b/c)"), 0 },
 #else
-
-    VX_SECTION("long root directory")
-    {
-        const os::path p("/////cat");
-        auto it = p.begin();
-
-        VX_CHECK(it->string() == "/");
-        ++it;
-        VX_CHECK(it->string() == "cat");
-        ++it;
-        VX_CHECK(it == p.end());
-    }
-
-#endif // __VX_TESTING_WINDOWS_PATH
-
-    VX_SECTION("relative")
-    {
-        const os::path p("hello world");
-        auto it = p.begin();
-
-        VX_CHECK(it->string() == "hello world");
-        ++it;
-        VX_CHECK(it == p.end());
-    }
-
-    VX_SECTION("slashes")
-    {
-        const os::path p("a/b//c////d////e///");
-        auto it = p.begin();
-
-        VX_CHECK(it->string() == "a");
-        ++it;
-        VX_CHECK(it->string() == "b");
-        ++it;
-        VX_CHECK(it->string() == "c");
-        ++it;
-        VX_CHECK(it->string() == "d");
-        ++it;
-        VX_CHECK(it->string() == "e");
-        ++it;
-        VX_CHECK(it->string() == ""); // empty path because it ends with a slash
-        ++it;
-        VX_CHECK(it == p.end());
-    }
-
-    VX_SECTION("single slash")
-    {
-        const os::path p("/");
-        auto it = p.begin();
-
-        VX_CHECK(it->string() == "/");
-        ++it;
-        VX_CHECK(it == p.end());
-    }
-
-#if defined(__VX_TESTING_WINDOWS_PATH)
-
-    VX_SECTION("windows slash root")
-    {
-        const os::path p("//?/x:/a");
-        auto it = p.begin();
-
-        VX_CHECK(it->string() == "//?/x:");
-        ++it;
-        VX_CHECK(it->string() == "/");
-        ++it;
-        VX_CHECK(it->string() == "a");
-        ++it;
-        VX_CHECK(it == p.end());
-    }
-
-#endif // __VX_TESTING_WINDOWS_PATH
-}
-
-///////////////////////////////////////////////////////////////////////////////
-
-VX_TEST_CASE(append)
-{
-    os::path p;
-
-    p += os::path("abc");
-    VX_CHECK(p.string() == "abc");
-    p += "def";
-    VX_CHECK(p.string() == "abcdef");
-    p += std::string("ghi");
-    VX_CHECK(p.string() == "abcdefghi");
-    p += str::str_arg_t("jkl");
-    VX_CHECK(p.string() == "abcdefghijkl");
-    p += 'm';
-    VX_CHECK(p.string() == "abcdefghijklm");
-
-    VX_CHECK(!p.empty());
-    p.clear();
-    VX_CHECK(p.empty());
-}
-
-///////////////////////////////////////////////////////////////////////////////
-
-VX_TEST_CASE(pop_back)
-{
-    VX_CHECK(os::path().pop_back() == "");
-    VX_CHECK(os::path("cat").pop_back() == "");
-    VX_CHECK(os::path("cat/dog").pop_back() == "cat");
-    VX_CHECK(os::path("//").pop_back() == "/");
-
-#if defined(__VX_TESTING_WINDOWS_PATH)
-
-    VX_CHECK(os::path("c:cat").pop_back() == "c:");
-    VX_CHECK(os::path("c:/").pop_back() == "c:/");
-    VX_CHECK(os::path("c:/cat").pop_back() == "c:/");
-    VX_CHECK(os::path("c:/cat/").pop_back() == "c:/cat");
-    VX_CHECK(os::path("c:/cat/dog").pop_back() == "c:/cat");
-    VX_CHECK(os::path("c:/cat///////dog").pop_back() == "c:/cat");
-    VX_CHECK(os::path("c:///////dog").pop_back() == "c:/");
-
-    VX_CHECK(os::path("//share/").pop_back() == "//share/");
-    VX_CHECK(os::path("//share//////").pop_back() == "//share/");
-    VX_CHECK(os::path("//share/cat").pop_back() == "//share/");
-    VX_CHECK(os::path("//share/cat/dog").pop_back() == "//share/cat");
-
+    { N("//a/b"), N("/a//b"), 0 },
+    { N("//a/b"), N(R"(/a/\b)"), 1 },
+    { N("/a/b///c"), N("/a///b/c"), 0 },
+    { N(R"(/a/b\//c)"), N(R"(/a//\b/c)"), 1 },
+#endif
+    // comparing root_name:
+#if defined(VX_DETAIL_OS_WINDOWS_PATH)
+    { N(R"(\\server\share)"), N("C:/a"), 1 },
+    { N(R"(//server\share)"), N("C:/a"), -1 },
+    { N("//server/share"), N("\\\\server/share"), 0 },
+    // doesn't actually get to has_root_name test, since root_name comparison differs:
+    { N(R"(c:a)"), N(R"(C:\a)"), 1 },
+#endif
+    // different values of has_root_directory():
+#if defined(VX_DETAIL_OS_WINDOWS_PATH)
+    { N("c:/"), N("c:"), 1 },
+    { N("c:"), N("c:/"), -1 },
+    { N("c:////"), N("c://"), 0 },
+    { N(R"(c:\a)"), N(R"(c:a)"), 1 },
+    { N(R"(c:a)"), N(R"(c:\a)"), -1 },
 #else
+    { N("/"), N(""), 1 },
+    { N(""), N("/"), -1 },
+    { N("/a"), N("a"), 1},
+    { N("a"), N("/a"), -1},
+#endif
+    // fewer path elements compare less:
+    { N("/a"), N("/a/b"), -1 },
+    { N("/a/b"), N("/a"), 1 },
+    { N("/a/"), N("/a/b"), -1 },
+    { N("/a/b"), N("/a/"), 1 },
+    // trailing empty element
+    { N("/a/b"), N("/a/b/"), -1 },
+    { N("/a/b/"), N("/a/b"), 1 },
+    // comparisons inside path elements, note assumption L'A' < L'a':
+    { N("/CASEMATTERS"), N("/casematters"), -1 },
+    { N("/abcdefg"), N("/hijklmn"), -1 },
+    { N("/casematters"), N("/CASEMATTERS"), 1 },
+    { N("/hijklmn"), N("/abcdefg"), 1 },
+    // differ only in where the / goes:
+    { N("/ap/ple"), N("/app/le"), -1 },
+#if defined(VX_DETAIL_OS_WINDOWS_PATH)
+    { N(R"(c:/ap\ple)"), N(R"(c:/app\le)"), -1 },
+    { N("c:/ap/ple"), N(R"(c:/app\le)"), -1 },
+    { N(R"(c:/ap\ple)"), N("c:/app/le"), -1 },
+#endif
+};
+// clang-format on
 
-    VX_CHECK(os::path("/cat/dog").pop_back() == "/cat");
-    VX_CHECK(os::path("/cat/dog/").pop_back() == "/cat/dog");
-    VX_CHECK(os::path("/cat/dog/bird").pop_back() == "/cat/dog");
-    VX_CHECK(os::path("/cat//dog//").pop_back() == "/cat/dog");
-    VX_CHECK(os::path("cat/dog").pop_back() == "cat");
-    VX_CHECK(os::path("/a/b/c").pop_back() == "/a/b");
-    VX_CHECK(os::path("/a").pop_back() == "/");
-    VX_CHECK(os::path("/").pop_back() == "/");
-
-#endif // __VX_TESTING_WINDOWS_PATH
-}
-
-///////////////////////////////////////////////////////////////////////////////
-
-VX_TEST_CASE(make_preferred)
+VX_TEST_CASE(test_compare)
 {
-#if defined(__VX_TESTING_WINDOWS_PATH)
-
-    os::path p("//?/a/b/c");
-    VX_CHECK(p.make_preferred().string() == R"(\\?\a\b\c)");
-
-#else
-
-    os::path p(R"(///a/b\c)");
-    VX_CHECK(p.make_preferred().string() == R"(///a/b\c)");
-
-#endif // __VX_TESTING_WINDOWS_PATH
-}
-
-///////////////////////////////////////////////////////////////////////////////
-
-VX_TEST_CASE(filename)
-{
-    VX_SECTION("remove_filename")
+    for (const comparison& t : comparisons)
     {
-        os::path p;
-        VX_CHECK(p.remove_filename().string() == "");
+        const native_string lhs = t.lhs;
+        const native_string rhs = t.rhs;
 
-        p = "/";
-        VX_CHECK(p.remove_filename().string() == "/");
-
-        p = "hello/there/";
-        VX_CHECK(p.remove_filename().string() == "hello/there/");
-
-        p = "hello/there";
-        VX_CHECK(p.remove_filename().string() == "hello/");
-
-        p = "hello/there.txt";
-        VX_CHECK(p.remove_filename().string() == "hello/");
-
-#if defined(__VX_TESTING_WINDOWS_PATH)
-
-        p = "hello/there:extension";
-        VX_CHECK(p.remove_filename().string() == "hello/");
-
-        p = "c:";
-        VX_CHECK(p.remove_filename().string() == "c:");
-
-        p = "c:my_file.";
-        VX_CHECK(p.remove_filename().string() == "c:");
-
-        p = "c:/";
-        VX_CHECK(p.remove_filename().string() == "c:/");
-
-#endif // __VX_TESTING_WINDOWS_PATH
-    }
-
-    VX_SECTION("remove_extension")
-    {
-        os::path p;
-        VX_CHECK(p.remove_extension() == "");
-
-        p = ".";
-        VX_CHECK(p.remove_extension() == ".");
-
-        p = "..";
-        VX_CHECK(p.remove_extension() == "..");
-
-        p = "...";
-        VX_CHECK(p.remove_extension() == "..");
-
-        // Files that start with a dot are special
-
-        p = "/.config";
-        VX_CHECK(p.remove_extension() == "/.config");
-
-        p = ".txt";
-        VX_CHECK(p.remove_extension() == ".txt");
-
-        p = "hello";
-        VX_CHECK(p.remove_extension() == "hello");
-
-        p = "hello.txt";
-        VX_CHECK(p.remove_extension() == "hello");
-
-        p = "/hello.txt:bonus";
-        VX_CHECK(p.remove_extension() == "/hello");
-
-#if defined(__VX_TESTING_WINDOWS_PATH)
-
-        p = "c:.";
-        VX_CHECK(p.remove_filename().string() == "c:");
-
-        p = "c:hello.txt";
-        VX_CHECK(p.remove_filename().string() == "c:");
-
-#endif // __VX_TESTING_WINDOWS_PATH
-    }
-
-    VX_SECTION("replace_extension")
-    {
-        os::path p;
-        VX_CHECK(p.replace_extension(".txt") == ".txt");
-
-        p = ".";
-        VX_CHECK(p.replace_extension(".txt") == "..txt");
-
-        p = "..";
-        VX_CHECK(p.replace_extension(".txt") == "...txt");
-
-        p = "...";
-        VX_CHECK(p.replace_extension(".txt") == "...txt");
-
-        // Files that start with a dot are special
-
-        p = "/.config";
-        VX_CHECK(p.replace_extension(".txt") == "/.config.txt");
-
-        p = "hello.txt";
-        VX_CHECK(p.replace_extension(".rgb") == "hello.rgb");
-
-        p = "/hello.txt:bonus";
-        VX_CHECK(p.replace_extension(".rgb") == "/hello.rgb");
+        VX_SOFT_CHECK(report(sign(path::compare(lhs.c_str(), lhs.size(), rhs.c_str(), rhs.size())) == t.expected, lhs, rhs, "compare"));
+        VX_SOFT_CHECK(report(sign(path::compare(rhs.c_str(), rhs.size(), lhs.c_str(), lhs.size())) == -t.expected, rhs, lhs, "compare"));
+        VX_SOFT_CHECK(report(path::compare(lhs.c_str(), lhs.size(), lhs.c_str(), lhs.size()) == 0, lhs, lhs, "compare"));
     }
 }
 
-///////////////////////////////////////////////////////////////////////////////
-
-VX_TEST_CASE(lexically_normal)
-{
-    VX_CHECK(os::path().lexically_normal() == "");
-
-    VX_CHECK(os::path("cat/./dog/..").lexically_normal() == "cat/");
-    VX_CHECK(os::path("cat/.///dog/../").lexically_normal() == "cat/");
-
-#if defined(__VX_TESTING_WINDOWS_PATH)
-
-    VX_CHECK(os::path("C:").lexically_normal() == "C:");
-    VX_CHECK(os::path("C:drive_relative").lexically_normal() == "C:drive_relative");
-
-    VX_CHECK(os::path("C:/").lexically_normal() == "C:/");
-    VX_CHECK(os::path("C:\\").lexically_normal() == "C:\\");
-
-    VX_CHECK(os::path("C:////").lexically_normal() == "C:/");
-    VX_CHECK(os::path("C:\\\\\\\\").lexically_normal() == "C:\\");
-
-    VX_CHECK(os::path("C:/absolute").lexically_normal() == "C:/absolute");
-    VX_CHECK(os::path("C://///absolute").lexically_normal() == "C://///absolute");
-
-#endif // __VX_TESTING_WINDOWS_PATH
-
-    VX_CHECK(os::path("/root_relative").lexically_normal() == "/root_relative");
-    VX_CHECK(os::path("////root_relative").lexically_normal() == "/root_relative");
-
-#if defined(__VX_TESTING_WINDOWS_PATH)
-
-    VX_CHECK(os::path("//server/share").lexically_normal() == "//server/share");
-    VX_CHECK(os::path("//server///share").lexically_normal() == "//server/share");
-
-#else
-
-    VX_CHECK(os::path("//server/share").lexically_normal() == "/server/share");
-    VX_CHECK(os::path("//server///share").lexically_normal() == "/server/share");
-
-#endif // __VX_TESTING_WINDOWS_PATH
-
-#if defined(__VX_TESTING_WINDOWS_PATH)
-
-    VX_CHECK(os::path("//?/device").lexically_normal() == "//?/device");
-    VX_CHECK(os::path("/??/device").lexically_normal() == "/??/device");
-    VX_CHECK(os::path("//./device").lexically_normal() == "//./device");
-    VX_CHECK(os::path("//?/UNC/server/share").lexically_normal() == "//?/UNC/server/share");
-
-#endif // __VX_TESTING_WINDOWS_PATH
-
-    VX_CHECK(os::path("/a/b//c//d//e//f").lexically_normal() == "/a/b/c/d/e/f");
-
-    VX_CHECK(os::path("/meow/").lexically_normal() == "/meow/");
-    VX_CHECK(os::path("/meow//").lexically_normal() == "/meow/");
-
-    VX_CHECK(os::path("/a/./b/././c/././.").lexically_normal() == "/a/b/c/");
-    VX_CHECK(os::path("/a/./b/././c/./././").lexically_normal() == "/a/b/c/");
-
-    VX_CHECK(os::path(".").lexically_normal() == ".");
-    VX_CHECK(os::path("./").lexically_normal() == ".");
-    VX_CHECK(os::path("./.").lexically_normal() == ".");
-    VX_CHECK(os::path("././").lexically_normal() == ".");
-
-    VX_CHECK(os::path("/a/b/c/d/e/../f/../../../g/h").lexically_normal() == "/a/b/g/h");
-    VX_CHECK(os::path("/a/b/c/d/e/../f/../../../g/h/..").lexically_normal() == "/a/b/g/");
-    VX_CHECK(os::path("/a/b/c/d/e/../f/../../../g/h/../").lexically_normal() == "/a/b/g/");
-
-    VX_CHECK(os::path("../../..").lexically_normal() == "../../..");
-    VX_CHECK(os::path("../../../").lexically_normal() == "../../..");
-    VX_CHECK(os::path("../../../a/b/c").lexically_normal() == "../../../a/b/c");
-
-    VX_CHECK(os::path("/../../..").lexically_normal() == "/");
-    VX_CHECK(os::path("/../../../").lexically_normal() == "/");
-
-    VX_CHECK(os::path("/../../../a/b/c").lexically_normal() == "/a/b/c");
-
-    VX_CHECK(os::path("a/..").lexically_normal() == ".");
-    VX_CHECK(os::path("a/../").lexically_normal() == ".");
-
-    VX_CHECK(os::path("/////hello//world//a//b/c/././d/../../../..//..///other/x/y//z/.././../file.txt").lexically_normal() == "/hello/other/x/file.txt");
-}
-
-///////////////////////////////////////////////////////////////////////////////
-
-VX_TEST_CASE(lexically_relative)
-{
-    VX_CHECK(os::path("").lexically_relative("") == ".");
-    
-    VX_CHECK(os::path("/a/d").lexically_relative("/a/b/c") == "../../d");
-    VX_CHECK(os::path("/a/b/c").lexically_relative("/a/d") == "../b/c");
-    VX_CHECK(os::path("a/b/c").lexically_relative("a") == "b/c");
-    VX_CHECK(os::path("a/b/c").lexically_relative("a/b/c/x/y") == "../..");
-    VX_CHECK(os::path("a/b/c").lexically_relative("a/b/c") == ".");
-    VX_CHECK(os::path("a/b").lexically_relative("c/d") == "../../a/b");
-
-#if defined(__VX_TESTING_WINDOWS_PATH)
-
-    VX_CHECK(os::path("C:/Temp").lexically_relative("D:/Temp") == "");
-    VX_CHECK(os::path("C:/Temp").lexically_relative("Temp") == "");
-    VX_CHECK(os::path("Temp").lexically_relative("C:/Temp") == "");
-    VX_CHECK(os::path("C:Temp1").lexically_relative("C:Temp2") == "../Temp1");
-
-#else
-
-    VX_CHECK(os::path("/Temp").lexically_relative("Temp") == "");
-    VX_CHECK(os::path("Temp").lexically_relative("/Temp") == "");
-    VX_CHECK(os::path("/Temp1").lexically_relative("/Temp2") == "../Temp1");
-
-#endif // __VX_TESTING_WINDOWS_PATH
-
-    VX_CHECK(os::path("one").lexically_relative("/two") == "");
-    
-    VX_CHECK(os::path("cat").lexically_relative("../../../meow") == "");
-    VX_CHECK(os::path("cat").lexically_relative("../../../meow/././././.") == "");
-    
-    VX_CHECK(os::path("a/b/c/x/y/z").lexically_relative("a/b/c/d/./e/../f/g") == "../../../x/y/z");
-    VX_CHECK(os::path("a/b/c/x/y/z").lexically_relative("a/b/c/d/./e/../f/g/../../..") == "x/y/z");
-
-    // https://cplusplus.github.io/LWG/issue3070
-    VX_CHECK(os::path("/a:/b:").lexically_relative("/a:/c:") == "../b:");
-
-#if defined(__VX_TESTING_WINDOWS_PATH)
-
-    VX_CHECK(os::path(R"(\\?\a:\meow)").lexically_relative(R"(\\?\a:\meow)") == ".");
-    VX_CHECK(os::path(R"(\\?\a:\meow\a\b)").lexically_relative(R"(\\?\a:\meow)") == "a/b");
-    VX_CHECK(os::path(R"(\\?\a:\meow)").lexically_relative(R"(\\?\a:\meow\a\b)") == "../..");
-
-    // UNC/DOS together should return an empty path
-    VX_CHECK(os::path(R"(a:\meow)").lexically_relative(R"(\\?\a:\meow)") == "");
-    VX_CHECK(os::path(R"(\\?\a:\meow)").lexically_relative(R"(a:\meow)") == "");
-
-#endif // __VX_TESTING_WINDOWS_PATH
-}
-
-///////////////////////////////////////////////////////////////////////////////
-
-VX_TEST_CASE(lexically_proximate)
-{
-    VX_CHECK(os::path("").lexically_proximate("") == ".");
-
-    VX_CHECK(os::path("/a/d").lexically_proximate("/a/b/c") == "../../d");
-    VX_CHECK(os::path("/a/b/c").lexically_proximate("/a/d") == "../b/c");
-    VX_CHECK(os::path("a/b/c").lexically_proximate("a") == "b/c");
-    VX_CHECK(os::path("a/b/c").lexically_proximate("a/b/c/x/y") == "../..");
-    VX_CHECK(os::path("a/b/c").lexically_proximate("a/b/c") == ".");
-    VX_CHECK(os::path("a/b").lexically_proximate("c/d") == "../../a/b");
-
-#if defined(__VX_TESTING_WINDOWS_PATH)
-
-    VX_CHECK(os::path("C:/Temp").lexically_proximate("D:/Temp") == "C:/Temp");
-    VX_CHECK(os::path("C:/Temp").lexically_proximate("Temp") == "C:/Temp");
-    VX_CHECK(os::path("Temp").lexically_proximate("C:/Temp") == "Temp");
-    VX_CHECK(os::path("C:Temp1").lexically_proximate("C:Temp2") == "../Temp1");
-
-#else
-
-    VX_CHECK(os::path("/Temp").lexically_proximate("Temp") == "/Temp");
-    VX_CHECK(os::path("Temp").lexically_proximate("/Temp") == "Temp");
-    VX_CHECK(os::path("/Temp1").lexically_proximate("/Temp2") == "../Temp1");
-
-#endif // __VX_TESTING_WINDOWS_PATH
-
-    VX_CHECK(os::path("one").lexically_proximate("/two") == "one");
-
-    VX_CHECK(os::path("cat").lexically_proximate("../../../meow") == "cat");
-    VX_CHECK(os::path("cat").lexically_proximate("../../../meow/././././.") == "cat");
-
-    VX_CHECK(os::path("a/b/c/x/y/z").lexically_proximate("a/b/c/d/./e/../f/g") == "../../../x/y/z");
-    VX_CHECK(os::path("a/b/c/x/y/z").lexically_proximate("a/b/c/d/./e/../f/g/../../..") == "x/y/z");
-
-    // https://cplusplus.github.io/LWG/issue3070
-    VX_CHECK(os::path("/a:/b:").lexically_proximate("/a:/c:") == "../b:");
-
-#if defined(__VX_TESTING_WINDOWS_PATH)
-
-    VX_CHECK(os::path(R"(\\?\a:\meow)").lexically_proximate(R"(\\?\a:\meow)") == ".");
-    VX_CHECK(os::path(R"(\\?\a:\meow\a\b)").lexically_proximate(R"(\\?\a:\meow)") == "a/b");
-    VX_CHECK(os::path(R"(\\?\a:\meow)").lexically_proximate(R"(\\?\a:\meow\a\b)") == "../..");
-
-    VX_CHECK(os::path(R"(a:\meow)").lexically_proximate(R"(\\?\a:\meow)") == R"(a:\meow)");
-    VX_CHECK(os::path(R"(\\?\a:\meow)").lexically_proximate(R"(a:\meow)") == R"(\\?\a:\meow)");
-
-#endif // __VX_TESTING_WINDOWS_PATH
-}
+// All of it can run at compile time
+static_assert(path::parse_filename(N("a/bc"), 4).pos == 2, "");
+static_assert(path::parse_extension(N("a.b"), 3).pos == 1, "");
+static_assert(path::compare(N("a"), 1, N("b"), 1) < 0, "");
 
 int main()
 {
-    VX_RUN_TESTS();
-    return 0;
+    return VX_RUN_TESTS();
 }

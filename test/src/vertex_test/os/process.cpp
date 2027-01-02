@@ -1,700 +1,346 @@
-#include "vertex_test/test.hpp"
-#include "vertex/os/process.hpp"
-#include "vertex/os/time.hpp"
+#include "vertex_test/os/process_tools.hpp"
 
-#if defined(EOF)
-#   undef EOF
-#endif
+#include "vertex/os/environment.hpp"
+#include "vertex/os/filesystem.hpp"
+
+#include <algorithm>
 
 using namespace vx;
+using namespace vx::os;
 
-#if defined (VX_OS_WINDOWS)
-#   define EXE ".exe"
-static const char* child_process = "os_child_process" EXE;
-#else
-#   define EXE ""
-static const char* child_process = "./os_child_process" EXE;
-#endif // VX_OS_WINDOWS
+//=============================================================================
+// arguments
+//=============================================================================
 
-///////////////////////////////////////////////////////////////////////////////
-
-VX_TEST_CASE(test_traits)
+static bool passes(strings args)
 {
-    VX_STATIC_CHECK(!std::is_copy_constructible<os::process>::value);
-    VX_STATIC_CHECK(!std::is_copy_assignable<os::process>::value);
-
-    VX_STATIC_CHECK(std::is_move_constructible<os::process>::value);
-    VX_STATIC_CHECK(std::is_move_assignable<os::process>::value);
-}
-
-/////////////////////////////////////////////////////////////////////////////
-
-VX_TEST_CASE(test_this_process)
-{
-    VX_SECTION("pid")
-    {
-        VX_CHECK_AND_EXPECT_NO_ERROR(os::this_process::get_pid() != 0);
-    }
-
-    VX_SECTION("environment")
-    {
-        // get the current environment
-        os::process::environment env1;
-        VX_EXPECT_NO_ERROR(env1 = os::this_process::get_environment());
-        VX_CHECK(!env1.empty());
-
-        // add a new environment variable
-        const std::pair<std::string, std::string> var{ "test_variable", "hello world" };
-        VX_CHECK_AND_EXPECT_NO_ERROR(os::this_process::set_environment_variable(var.first, var.second));
-
-        // make sure it was added
-        os::process::environment env2;
-        VX_EXPECT_NO_ERROR(env2 = os::this_process::get_environment());
-        VX_CHECK(!env2.empty());
-        VX_CHECK(env2.count(var.first) != 0);
-        VX_CHECK(env2[var.first] == var.second);
-
-        // update the value of the added variable
-        std::string value;
-        VX_EXPECT_NO_ERROR(value = os::this_process::get_environment_variable(var.first));
-        VX_CHECK(!value.empty());
-        VX_CHECK(value == var.second);
-
-        // clear it
-        VX_CHECK_AND_EXPECT_NO_ERROR(os::this_process::clear_environment_variable(var.first));
-        VX_CHECK(os::this_process::get_environment_variable(var.first).empty());
-    }
-
-    VX_SECTION("stdio")
-    {
-        auto p_stdin = os::this_process::get_stdin();
-        VX_CHECK(p_stdin.is_open());
-        VX_CHECK(p_stdin.can_read());
-        VX_CHECK(!p_stdin.can_write());
-
-        auto p_stdout = os::this_process::get_stdout();
-        VX_CHECK(p_stdout.is_open());
-        VX_CHECK(!p_stdout.can_read());
-        VX_CHECK(p_stdout.can_write());
-        VX_CHECK(p_stdout.write_line("  testing stdout"));
-
-        auto p_stderr = os::this_process::get_stderr();
-        VX_CHECK(p_stderr.is_open());
-        VX_CHECK(!p_stderr.can_read());
-        VX_CHECK(p_stderr.can_write());
-        VX_CHECK(p_stderr.write_line("  testing stderr"));
-    }
-}
-
-/////////////////////////////////////////////////////////////////////////////
-
-VX_TEST_CASE(test_process_initial_state)
-{
-    os::process p;
-
-    VX_CHECK(!p.is_valid());
-    VX_CHECK(p.get_pid() == 0);
-    VX_CHECK(!p.is_alive());
-    VX_CHECK(!p.is_complete());
-    VX_CHECK(!p.join());
-    VX_CHECK(!p.kill());
-    int exit_code;
-    VX_CHECK(!p.get_exit_code(&exit_code));
-
-    VX_CHECK(!p.get_stdin().is_open());
-    VX_CHECK(!p.get_stdout().is_open());
-    VX_CHECK(!p.get_stderr().is_open());
-}
-
-/////////////////////////////////////////////////////////////////////////////
-
-VX_TEST_CASE(test_basic_process)
-{
-    os::process p;
-
-    os::process::config cfg;
-    cfg.args = { child_process, "--hello-world" };
-    cfg.stdout_option = os::process::io_option::inherit;
-    VX_CHECK_AND_EXPECT_NO_ERROR(p.start(cfg));
-
-    VX_CHECK(p.is_valid());
-    VX_CHECK(p.get_pid() != 0);
-    VX_CHECK(p.join());
-    VX_CHECK(!p.is_alive());
-    VX_CHECK(p.is_complete());
-
-    int code;
-    VX_CHECK(p.get_exit_code(&code));
-    VX_CHECK(code == 0);
-
-    VX_CHECK_AND_EXPECT_ERROR(!p.start(cfg));
-}
-
-/////////////////////////////////////////////////////////////////////////////
-
-VX_TEST_CASE(test_process_move_operators)
-{
-    os::process::config cfg;
-    cfg.args = { child_process, "--stall" };
-
-    os::process p1;
-    VX_CHECK_AND_EXPECT_NO_ERROR(p1.start(cfg));
-
-    VX_CHECK(p1.is_valid());
-    VX_CHECK(p1.is_alive());
-    const os::process::id pid = p1.get_pid();
-    VX_CHECK(pid != 0);
-
-    VX_DISABLE_MSVC_WARNING_PUSH();
-    VX_DISABLE_MSVC_WARNING(26800); // disable use after move warning
-
-    // Move construction
-    os::process p2(std::move(p1));
-
-    VX_CHECK(!p1.is_valid()); // Original process should be closed
-    VX_CHECK(p1.get_pid() == 0);
-
-    VX_CHECK(p2.is_valid());
-    VX_CHECK(p2.is_alive());
-    VX_CHECK(p2.get_pid() == pid);
-
-    // Move assignment
-    os::process p3;
-    p3 = std::move(p2);
-
-    VX_CHECK(!p2.is_valid()); // Original process should be closed
-    VX_CHECK(p2.get_pid() == 0);
-
-    VX_CHECK(p3.is_valid());
-    VX_CHECK(p3.is_alive());
-    VX_CHECK(p3.get_pid() == pid);
-
-    VX_CHECK(p3.kill());
-}
-
-///////////////////////////////////////////////////////////////////////////////
-
-static std::string echo_argument(const std::string& arg)
-{
-    os::process::config cfg;
-
-    // create a new stdout stream
-    cfg.stdout_option = os::process::io_option::create;
-
-#if defined(VX_OS_WINDOWS)
-
-    cfg.args = { "cmd.exe", "/C", "echo", arg };
-
-#else
-
-    cfg.args = { "/bin/echo", arg };
-
-#endif // VX_OS_WINDOWS
-
-    os::process p;
-    VX_CHECK_AND_EXPECT_NO_ERROR(p.start(cfg));
-
-    VX_CHECK(p.is_valid());
-    VX_CHECK(p.join());
-    VX_CHECK(p.is_complete());
-
-    int code;
-    VX_CHECK(p.get_exit_code(&code));
-    VX_CHECK(code == 0);
-
-    // read the value from the stream
-    auto& p_stdout = p.get_stdout();
-
-    std::string echo;
-    VX_CHECK(p_stdout.read_line(echo));
-
-    return echo;
+    args.insert(args.begin(), N("arguments"));
+    command c(args);
+    const result r = run(c);
+    args.erase(args.begin());
+    return r.code == exit_success && split(r.out) == args;
 }
 
 VX_TEST_CASE(test_arguments)
 {
-    VX_CHECK(echo_argument("hello") == "hello");
+    VX_CHECK(passes({}));
+    VX_CHECK(passes({ N("a") }));
+    VX_CHECK(passes({ N("a"), N("b"), N("c") }));
+
+    // everything that matters to the quoting on Windows, alone and next to others
+    const strings special = {
+        N(""),
+        N(" "),
+        N("a b"),
+        N(" a "),
+        N("a\tb"),
+        N("a\nb"),
+        N("\""),
+        N("\"\""),
+        N("\"a\""),
+        N("a\"b"),
+        N("a\" b"),
+        N("\\"),
+        N("\\\\"),
+        N("a\\"),
+        N("a b\\"),
+        N("a b\\\\"),
+        N("a\\b"),
+        N("a\\\\b c"),
+        N("\\\""),
+        N("\\\\\""),
+        N("a\\\"b"),
+        N("a\\\\\" b\\"),
+        N("C:\\Program Files\\"),
+        N("'a'"),
+        N("$HOME %PATH% ^ & | > < * ? ;"),
+        N("\u00E9\u4E2D"),
+    };
+
+    for (const native_string& s : special)
+    {
+        VX_SOFT_CHECK(passes({ s }));
+        VX_SOFT_CHECK(passes({ N("before"), s, N("after") }));
+    }
+    VX_CHECK(passes(special));
+}
+
+VX_TEST_CASE(test_long_arguments)
+{
+    VX_CHECK(passes({ native_string(5000, N('x')), N("y") }));
+    VX_CHECK(passes({ native_string(5000, N('"')) }));
 
 #if defined(VX_OS_WINDOWS)
-
-    VX_CHECK(echo_argument(" ") == "\" \"");
-    VX_CHECK(echo_argument("a b c") == "\"a b c\"");
-    VX_CHECK(echo_argument("a\tb\tc\t") == "\"a\tb\tc\t\"");
-    VX_CHECK(echo_argument("(something)") == "\"(something)\"");
-    VX_CHECK(echo_argument("\"quoted argument\"") == "\"\"quoted argument\"\"");
-    VX_CHECK(echo_argument("C:\\Path\\to\\file\\") == "C:\\Path\\to\\file\\");
-    VX_CHECK(echo_argument("C:\\Folder\\\"Test\"") == "\"C:\\Folder\\\\\"Test\"\"");
-
-#else
-
-    VX_CHECK(echo_argument(" ") == " ");
-    VX_CHECK(echo_argument("a b c") == "a b c");
-    VX_CHECK(echo_argument("a\tb\tc\t") == "a\tb\tc\t");
-    VX_CHECK(echo_argument("(something)") == "(something)");
-    VX_CHECK(echo_argument("\"quoted argument\"") == "\"quoted argument\"");
-    VX_CHECK(echo_argument("/Path/to/file/") == "/Path/to/file/");
-    VX_CHECK(echo_argument("/Folder/\"Test\"") == "/Folder/\"Test\"");
-
-#endif // VX_OS_WINDOWS
+    command c({ N("arguments"), native_string(40000, N('x')) });
+    process::process_data p;
+    VX_CHECK(process::spawn(p, c.get()) == err::size_error);
+#endif
 }
 
-///////////////////////////////////////////////////////////////////////////////
+//=============================================================================
+// environment and directory
+//=============================================================================
 
-VX_TEST_CASE(text_exit_code)
+static bool contains(const strings& list, const native_string& s)
 {
-    const int exit_codes[] = { 0, 1, 13, 31, 127, 255 };
-
-    for (auto ec : exit_codes)
-    {
-        // Configure the process
-        os::process::config config;
-        config.args = { child_process, "--exit-code", std::to_string(ec) };
-        // on unix we need the process to be a child to get the exit code
-        config.background = false;
-
-        os::process p;
-        VX_CHECK(p.start(config));
-        VX_CHECK(p.join());
-
-        int exit_code;
-        VX_CHECK(p.get_exit_code(&exit_code));
-        VX_CHECK(exit_code == ec);
-    }
+    return std::find(list.begin(), list.end(), s) != list.end();
 }
-
-///////////////////////////////////////////////////////////////////////////////
 
 VX_TEST_CASE(test_environment)
 {
-    VX_SECTION("inherited")
+    VX_CHECK(env::set(N("VX_TEST_PARENT"), N("1")));
+
     {
-        // Configure the process
-        os::process::config config;
-        config.args = { child_process, "--show-environment" };
-        config.stdout_option = os::process::io_option::create;
-
-        // Start the process
-        os::process p;
-        VX_CHECK(p.start(config));
-
-        // make sure the child process finishes
-        VX_CHECK(p.join());
-        VX_CHECK(p.is_complete());
-
-        int exit_code;
-        VX_CHECK(p.get_exit_code(&exit_code));
-        VX_CHECK(exit_code == 0);
-
-        // build the environment
-        os::process::environment child_env;
-        auto& p_stdout = p.get_stdout();
-
-        std::string line;
-        while (p_stdout.read_line(line))
-        {
-            const auto sep = line.find('=');
-            child_env[line.substr(0, sep)] = line.substr(sep + 1);
-        }
-
-        VX_CHECK(!child_env.empty());
-        VX_CHECK(p_stdout.eof());
-
-        // environments should match
-        VX_CHECK(os::this_process::get_environment() == child_env);
+        command c({ N("environment") });
+        VX_CHECK(contains(split(run(c).out), N("VX_TEST_PARENT=1"))); // inherited
     }
 
-    VX_SECTION("new")
-    {
-        // Configure the process
-        os::process::config config;
-        config.args = { child_process, "--show-environment" };
-        config.stdout_option = os::process::io_option::create;
-        config.environment["test_new_environment"] = "true";
+    std::vector<native_cstring> entries = { N("VX_TEST_CHILD_ONLY=a b"), N("VX_TEST_EMPTY=") };
+#if defined(VX_OS_WINDOWS)
+    // some DLLs can't be loaded without it
+    native_char root[512] = L"SystemRoot=";
+    size_t length = 0;
+    VX_CHECK(env::get(L"SystemRoot", root + 11, 500, length));
+    entries.push_back(root);
+#endif
+    entries.push_back(nullptr);
 
-        // Start the process
-        os::process p;
-        VX_CHECK(p.start(config));
+    void* buffer[200];
+    size_t size = 0;
+    command c({ N("environment") });
+    VX_CHECK(env::make_block(entries.data(), buffer, sizeof(buffer), size, c.config.environment));
 
-        // make sure the child process finishes
-        VX_CHECK(p.join());
-        VX_CHECK(p.is_complete());
+    const strings list = split(run(c).out);
+    VX_CHECK(contains(list, N("VX_TEST_CHILD_ONLY=a b")));
+    VX_CHECK(contains(list, N("VX_TEST_EMPTY=")));
+    VX_CHECK(!contains(list, N("VX_TEST_PARENT=1")));
 
-        int exit_code;
-        VX_CHECK(p.get_exit_code(&exit_code));
-        VX_CHECK(exit_code == 0);
-
-        // build the environment
-        os::process::environment child_env;
-        auto& p_stdout = p.get_stdout();
-
-        std::string line;
-        while (p_stdout.read_line(line))
-        {
-            const auto sep = line.find('=');
-            child_env[line.substr(0, sep)] = line.substr(sep + 1);
-        }
-
-        VX_CHECK(!child_env.empty());
-        VX_CHECK(p_stdout.eof());
-
-        // environments should match
-        VX_CHECK(config.environment == child_env);
-    }
+    VX_CHECK(env::unset(N("VX_TEST_PARENT")));
 }
 
-///////////////////////////////////////////////////////////////////////////////
+static native_string canonical(native_cstring p)
+{
+    native_char buffer[2048];
+    const auto size = fs::canonical(p, buffer, 2048);
+    VX_SOFT_CHECK(size.has_value());
+    return size.has_value() ? native_string(buffer) : native_string();
+}
+
+VX_TEST_CASE(test_directory)
+{
+    command c({ N("directory") });
+    strings list = split(run(c).out);
+    VX_CHECK(list.size() == 1 && canonical(list[0].c_str()) == canonical(N(".")));
+
+    c.config.working_directory = N("..");
+    list = split(run(c).out);
+    VX_CHECK(list.size() == 1 && canonical(list[0].c_str()) == canonical(N("..")));
+}
+
+//=============================================================================
+// streams
+//=============================================================================
+
+VX_TEST_CASE(test_streams)
+{
+    command copy({ N("copy") });
+    VX_CHECK(run(copy).out.empty());
+
+    command again({ N("copy") });
+    const std::string text(1000000, 'x');
+    VX_CHECK(run(again, text).out == text);
+}
+
+VX_TEST_CASE(test_separate_streams)
+{
+    pipe_handles out;
+    pipe_handles err;
+    VX_CHECK(create_pipe(out) && create_pipe(err));
+
+    command c({ N("both") });
+    c.config.stdout_handle = out.write;
+    c.config.stderr_handle = err.write;
+
+    process::process_data p;
+    VX_CHECK(process::spawn(p, c.get()));
+    close_handle(out.write);
+    close_handle(err.write);
+    VX_CHECK(read_all(out.read) == "to out");
+    VX_CHECK(read_all(err.read) == "to err");
+    close_handle(out.read);
+    close_handle(err.read);
+    VX_CHECK(process::join(p));
+    process::close(p);
+
+    // one handle can be used for both
+    VX_CHECK(create_pipe(out));
+    c.config.stdout_handle = out.write;
+    c.config.stderr_handle = out.write;
+    VX_CHECK(process::spawn(p, c.get()));
+    close_handle(out.write);
+    VX_CHECK(read_all(out.read) == "to outto err");
+    close_handle(out.read);
+    VX_CHECK(process::join(p));
+    process::close(p);
+}
+
+//=============================================================================
+// life of a process
+//=============================================================================
+
+// Returns once the child runs
+static bool spawn_sleeping(process::process_data& p, pipe_handles& out)
+{
+    VX_SOFT_CHECK(create_pipe(out));
+    command c({ N("sleep") });
+    c.config.stdout_handle = out.write;
+    const bool started = static_cast<bool>(process::spawn(p, c.get()));
+    close_handle(out.write);
+
+    uint8_t byte;
+    return started && read(out.read, &byte, 1).bytes == 1;
+}
 
 VX_TEST_CASE(test_kill)
 {
-    // Configure the process
-    os::process::config config;
-    config.args = { child_process, "--stall" };
-    config.stdout_option = os::process::io_option::create;
+    for (const bool force : { true, false })
+    {
+        process::process_data p;
+        pipe_handles out;
+        VX_CHECK(process::get_pid(p) == invalid_process_id);
+        VX_CHECK(spawn_sleeping(p, out));
+        VX_CHECK(is_valid_process_id(process::get_pid(p)));
+        VX_CHECK(process::is_alive(p) && !process::is_complete(p));
+        VX_CHECK(process::wait(p, false) == process::wait_result::running);
 
-    // Start the process
-    os::process p;
-    VX_CHECK(p.start(config));
+        exit_code code = exit_success;
+        VX_CHECK(!process::get_exit_code(p, code)); // not known yet
 
-    // process should be stalling
-    VX_CHECK(!p.is_complete());
+        VX_CHECK(process::kill(p, force));
+        VX_CHECK(process::join(p));
+        VX_CHECK(process::is_complete(p) && !process::is_alive(p));
+        VX_CHECK(process::join(p));        // again
+        VX_CHECK(process::kill(p, force)); // already ended, so there is nothing to do
 
-    // kill the process
-    VX_CHECK(p.kill());
-    VX_CHECK(p.join());
-    VX_CHECK(p.is_complete());
+        VX_CHECK(process::get_exit_code(p, code));
+#if defined(VX_OS_WINDOWS)
+        VX_CHECK(code == 1);
+#else
+        VX_CHECK(code == 128 + (force ? 9 : 15)); // SIGKILL, SIGTERM
+#endif
 
-    // should have exit code of 1
-    int exit_code;
-    VX_CHECK(p.get_exit_code(&exit_code));
-    VX_CHECK(exit_code == 1);
+        process::close(p);
+        VX_CHECK(process::get_pid(p) == invalid_process_id);
+        process::close(p); // does nothing
+        close_handle(out.read);
+    }
 }
 
-///////////////////////////////////////////////////////////////////////////////
-
-VX_TEST_CASE(test_stdin_to_stdout)
+VX_TEST_CASE(test_id)
 {
-    const char* lines[] = {
-        "Tests whether we can write to stdin and read from stdout",
-        "{'success': true, 'message': 'Success!'}",
-        "Yippie ka yee"
-    };
+    pipe_handles out;
+    VX_CHECK(create_pipe(out));
+    command c({ N("id") });
+    c.config.stdout_handle = out.write;
 
-    // Configure the process
-    os::process::config config;
-    config.args = { child_process, "--stdin-to-stdout" };
-    config.stdin_option = os::process::io_option::create;
-    config.stdout_option = os::process::io_option::create;
-
-    // Start the process
-    os::process p;
-    VX_CHECK(p.start(config));
-
-    // Get stdin pipe
-    auto& p_stdin = p.get_stdin();
-    VX_CHECK(p_stdin.is_open());
-    VX_CHECK(p_stdin.can_write());
-
-    // write each line
-    for (auto line : lines)
-    {
-        VX_CHECK(p_stdin.write_line(line));
-    }
-
-    // finish the process
-    VX_CHECK(p_stdin.write_line("EOF"));
-    VX_CHECK(p.join());
-    VX_CHECK(p.is_complete());
-
-    // Get stdout pipe
-    auto& p_stdout = p.get_stdout();
-    VX_CHECK(p_stdout.is_open());
-    VX_CHECK(p_stdout.can_read());
-
-    // read the lines back
-    std::string read_line;
-    for (auto line : lines)
-    {
-        VX_CHECK(p_stdout.read_line(read_line));
-        VX_CHECK(read_line == line);
-    }
-
-    VX_CHECK(p_stdout.eof());
-
-    // Ensure the process exits correctly
-    int exit_code;
-    VX_CHECK(p.get_exit_code(&exit_code));
-    VX_CHECK(exit_code == 0);
+    process::process_data p;
+    VX_CHECK(process::spawn(p, c.get()));
+    close_handle(out.write);
+    const std::string id = std::to_string(process::get_pid(p));
+    VX_CHECK(split(read_all(out.read)) == strings{ native_string(id.begin(), id.end()) });
+    close_handle(out.read);
+    VX_CHECK(process::join(p));
+    process::close(p);
 }
 
-///////////////////////////////////////////////////////////////////////////////
-
-VX_TEST_CASE(test_stdin_to_stderr)
+VX_TEST_CASE(test_handles_are_not_inherited)
 {
-    const char* lines[] = {
-        "Tests whether we can write to stdin and read from stderr",
-        "{'success': true, 'message': 'Success!'}",
-        "Yippie ka yee"
-    };
+    // If the child also got the write end, this read would wait until the child is done
+    pipe_handles other;
+    VX_CHECK(create_pipe(other));
 
-    // Configure the process
-    os::process::config config;
-    config.args = { child_process, "--stdin-to-stderr" };
-    config.stdin_option = os::process::io_option::create;
-    config.stderr_option = os::process::io_option::create;
+    process::process_data p;
+    pipe_handles out;
+    VX_CHECK(spawn_sleeping(p, out));
+    close_handle(other.write);
+    VX_CHECK(read_all(other.read).empty());
+    VX_CHECK(process::is_alive(p));
 
-    // Start the process
-    os::process p;
-    VX_CHECK(p.start(config));
-
-    // Get stdin pipe
-    auto& p_stdin = p.get_stdin();
-    VX_CHECK(p_stdin.is_open());
-    VX_CHECK(p_stdin.can_write());
-
-    // write each line
-    for (auto line : lines)
-    {
-        VX_CHECK(p_stdin.write_line(line));
-    }
-
-    // finish the process
-    VX_CHECK(p_stdin.write_line("EOF"));
-    VX_CHECK(p.join());
-    VX_CHECK(p.is_complete());
-
-    // Get stderr pipe
-    auto& p_stderr = p.get_stderr();
-    VX_CHECK(p_stderr.is_open());
-    VX_CHECK(p_stderr.can_read());
-
-    // read the lines back
-    std::string read_line;
-    for (auto line : lines)
-    {
-        VX_CHECK(p_stderr.read_line(read_line));
-        VX_CHECK(read_line == line);
-    }
-
-    VX_CHECK(p_stderr.eof());
-
-    // Ensure the process exits correctly
-    int exit_code;
-    VX_CHECK(p.get_exit_code(&exit_code));
-    VX_CHECK(exit_code == 0);
+    VX_CHECK(process::kill(p, true));
+    VX_CHECK(process::join(p));
+    process::close(p);
+    close_handle(out.read);
+    close_handle(other.read);
 }
 
-///////////////////////////////////////////////////////////////////////////////
+//=============================================================================
+// errors
+//=============================================================================
 
-VX_TEST_CASE(test_multiprocess_stdin_to_stdout)
+#if defined(VX_OS_LINUX)
+
+static int count_open_handles()
 {
-    const char* lines[] = {
-        "Tests whether we can write to stdin and read from stdout accross 2 child processes",
-        "{'success': true, 'message': 'Success!'}",
-        "Yippie ka yee",
-        "EOFF"
-    };
-
-    os::process::config config;
-    config.args = { child_process, "--stdin-to-stdout" };
-
-    // Configure and start the first process
-    config.stdin_option = os::process::io_option::create;
-    config.stdout_option = os::process::io_option::create;
-    os::process p1;
-    VX_CHECK(p1.start(config));
-
-    // Configure and start the second process
-    config.stdin_option = os::process::io_option::redirect;
-    config.stdin_redirect = &p1.get_stdout();
-    config.stdout_option = os::process::io_option::create;
-    os::process p2;
-    VX_CHECK(p2.start(config));
-
-    // Get stdin pipe from first process
-    auto& p_stdin = p1.get_stdin();
-    VX_CHECK(p_stdin.is_open());
-    VX_CHECK(p_stdin.can_write());
-
-    // write each line
-    for (auto line : lines)
+    fs::directory_data d;
+    fs::directory_entry entry;
+    VX_SOFT_CHECK(fs::open_directory(d, "/proc/self/fd"));
+    int count = 0;
+    while (fs::read_directory(d, entry).value())
     {
-        VX_CHECK(p_stdin.write_line(line));
+        ++count;
     }
-
-    // finish the first process
-    VX_CHECK(p1.join());
-    VX_CHECK(p1.is_complete());
-
-    int exit_code;
-    VX_CHECK(p1.get_exit_code(&exit_code));
-    VX_CHECK(exit_code == 0);
-
-    // finish the second process
-    VX_CHECK(p2.join());
-    VX_CHECK(p2.is_complete());
-
-    VX_CHECK(p2.get_exit_code(&exit_code));
-    VX_CHECK(exit_code == 0);
-
-    // Get stdout pipe from second process
-    auto& p_stdout = p2.get_stdout();
-    VX_CHECK(p_stdout.is_open());
-    VX_CHECK(p_stdout.can_read());
-    
-    // read the lines back
-    std::string read_line;
-    for (auto line : lines)
-    {
-        VX_CHECK(p_stdout.read_line(read_line));
-        VX_CHECK(read_line == line);
-    }
-
-    VX_CHECK(p_stdout.eof());
+    fs::close_directory(d);
+    return count;
 }
 
-/////////////////////////////////////////////////////////////////////////////
+#endif
 
-VX_TEST_CASE(test_write_to_completed_process)
+VX_TEST_CASE(test_errors)
 {
-    os::process p;
+#if defined(VX_OS_LINUX)
+    const int before = count_open_handles();
+#endif
 
-    os::process::config cfg;
-    cfg.args = { child_process, "--hello-world" };
-    cfg.stdin_option = os::process::io_option::create;
-    VX_CHECK_AND_EXPECT_NO_ERROR(p.start(cfg));
+    process::process_data p;
+    command c({});
 
-    VX_CHECK(p.is_valid());
-    VX_CHECK(p.get_pid() != 0);
-    VX_CHECK(p.join());
-    VX_CHECK(!p.is_alive());
-    VX_CHECK(p.is_complete());
-
-    int code;
-    VX_CHECK(p.get_exit_code(&code));
-    VX_CHECK(code == 0);
-
-    // the pipe should be closed, writing should fail
-    VX_CHECK_AND_EXPECT_ERROR(!p.get_stdin().write_line("hello"));
-}
-
-/////////////////////////////////////////////////////////////////////////////
-
-VX_TEST_CASE(test_nonexisting_executable)
-{
-    os::process::config cfg;
-    cfg.args = { "fake_exe" EXE };
-
-    os::process p;
-    VX_CHECK_AND_EXPECT_ERROR(!p.start(cfg));
-}
-
-///////////////////////////////////////////////////////////////////////////////
-
-VX_TEST_CASE(test_stream_redirection)
-{
-    const os::path stdin_path = "stdin.txt";
-    // create the parent process input side of the pipe
-    os::io_stream stream;
-    VX_CHECK(stream.open(stdin_path, os::file::mode::write));
-
-    // create the child process input side of the pipe
-    os::file p_stdin;
-    VX_CHECK(p_stdin.open(stdin_path, os::file::mode::read));
-
-    const os::path stdout_path = "stdout.txt";
-    os::file p_stdout;
-    VX_CHECK(p_stdout.open(stdout_path, os::file::mode::write));
-
-    const os::path stderr_path = "stderr.txt";
-    os::file p_stderr;
-    VX_CHECK(p_stderr.open(stderr_path, os::file::mode::write));
-
-    VX_SECTION("stdin to stdout redirection")
+    for (const native_cstring missing : { N("vx_no_such_program"), N("./vx_no_such_program") })
     {
-        const char* stdin_to_stdout_redirect_text = "testing stdin to stdout redirection";
-
-        os::process::config cfg;
-        cfg.args = { child_process, "--stdin-to-stdout" };
-
-        cfg.stdin_option = os::process::io_option::redirect;
-        cfg.stdin_redirect = &p_stdin;
-
-        cfg.stdout_option = os::process::io_option::redirect;
-        cfg.stdout_redirect = &p_stdout;
-
-        // Start the process
-        os::process p;
-        VX_CHECK(p.start(cfg));
-
-        // write each line
-        VX_CHECK(stream.write_line(stdin_to_stdout_redirect_text));
-
-        // finish the process
-        VX_CHECK(stream.write_line("EOF"));
-        VX_CHECK(p.join());
-        VX_CHECK(p.is_complete());
-
-        // Ensure the process exits correctly
-        int exit_code;
-        VX_CHECK(p.get_exit_code(&exit_code));
-        VX_CHECK(exit_code == 0);
-
-        os::io_stream stdout_stream;
-        VX_CHECK(stdout_stream.open(stdout_path, os::file::mode::read));
-
-        // read the lines back
-        std::string read_line;
-        VX_CHECK(stdout_stream.read_line(read_line));
-        VX_CHECK(read_line == stdin_to_stdout_redirect_text);
-        VX_CHECK(stdout_stream.eof());
+        c.args = { missing };
+        VX_CHECK(process::spawn(p, c.get()) == err::resource_not_found);
+        VX_CHECK(process::get_pid(p) == invalid_process_id);
     }
 
-    VX_SECTION("stdin to stderr redirection")
+    command bad_directory({ N("directory") });
+    bad_directory.config.working_directory = N("vx_no_such_directory");
+    VX_CHECK(!process::spawn(p, bad_directory.get()));
+    VX_CHECK(process::get_pid(p) == invalid_process_id);
+
+#if defined(VX_OS_WINDOWS)
+    // These go through cmd.exe, where the quoting is not enough
+    for (const native_cstring batch : { L"a.bat", L"a.CMD", L"a.bat. ", L"" })
     {
-        const char* stdin_to_stderr_redirect_text = "testing stdin to stderr redirection";
-
-        os::process::config cfg;
-        cfg.args = { child_process, "--stdin-to-stderr" };
-
-        cfg.stdin_option = os::process::io_option::redirect;
-        cfg.stdin_redirect = &p_stdin;
-
-        cfg.stderr_option = os::process::io_option::redirect;
-        cfg.stderr_redirect = &p_stderr;
-
-        // Start the process
-        os::process p;
-        VX_CHECK(p.start(cfg));
-
-        // write each line
-        VX_CHECK(stream.write_line(stdin_to_stderr_redirect_text));
-
-        // finish the process
-        VX_CHECK(stream.write_line("EOF"));
-        VX_CHECK(p.join());
-        VX_CHECK(p.is_complete());
-
-        // Ensure the process exits correctly
-        int exit_code;
-        VX_CHECK(p.get_exit_code(&exit_code));
-        VX_CHECK(exit_code == 0);
-
-        os::io_stream stderr_stream;
-        VX_CHECK(stderr_stream.open(stderr_path, os::file::mode::read));
-
-        // read the lines back
-        std::string read_line;
-        VX_CHECK(stderr_stream.read_line(read_line));
-        VX_CHECK(read_line == stdin_to_stderr_redirect_text);
-        VX_CHECK(stderr_stream.eof());
+        c.args = { batch };
+        VX_CHECK(process::spawn(p, c.get()) == err::invalid_argument);
     }
-}
+#else
+    // not executable
+    write_file("vx_test_process.tmp", "text");
+    c.args = { "./vx_test_process.tmp" };
+    VX_CHECK(process::spawn(p, c.get()) == err::permission_denied);
+    std::remove("vx_test_process.tmp");
 
-///////////////////////////////////////////////////////////////////////////////
+    // found with PATH
+    c.args = { "sh", "-c", "exit 3" };
+    VX_CHECK(run(c).code == 3);
+#endif
+
+#if defined(VX_OS_LINUX)
+    VX_CHECK(count_open_handles() == before);
+#endif
+}
 
 int main()
 {
-    VX_PRINT_ERRORS(true);
-    VX_RUN_TESTS();
-    return 0;
+    return VX_RUN_TESTS();
 }

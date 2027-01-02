@@ -1,150 +1,125 @@
-#include "vertex_test/test.hpp"
+#include "vertex_test/os/tools.hpp"
+
 #include "vertex/os/mutex.hpp"
-#include "vertex/os/thread.hpp"
-#include "vertex/os/time.hpp"
+
+#include <thread>
+#include <vector>
 
 using namespace vx;
+using namespace vx::os;
 
-///////////////////////////////////////////////////////////////////////////////
-
-VX_TEST_CASE(test_mutex_basic_lock_unlock)
+// Runs f in another thread, and waits for it
+template <typename F>
+static void in_other_thread(F&& f)
 {
-    os::mutex mtx;
-
-    VX_CHECK(mtx.lock());
-    VX_CHECK(!mtx.try_lock());
-    mtx.unlock();
-    VX_CHECK(mtx.try_lock());
-    mtx.unlock();
+    std::thread t(f);
+    t.join();
 }
 
-///////////////////////////////////////////////////////////////////////////////
-
-VX_TEST_CASE(test_mutex_deadlock)
+// A race here is also found by ThreadSanitizer
+template <typename Data, typename Lock, typename Unlock>
+static int count_with_threads(Data& m, Lock lock, Unlock unlock)
 {
-    os::mutex mtx;
-    
-    VX_CHECK(mtx.lock());
-    // would result in deadlock
-    VX_CHECK_AND_EXPECT_ERROR(!mtx.lock());
-    mtx.unlock();
-}
+    int value = 0;
+    std::vector<std::thread> threads;
 
-///////////////////////////////////////////////////////////////////////////////
-
-VX_TEST_CASE(test_mutex_multiple_threads)
-{
-    constexpr size_t thread_count = 5;
-    os::mutex mtx;
-    int counter = 0;
-
-    auto task = [&]()
+    for (int i = 0; i < 4; ++i)
     {
-        for (int i = 0; i < 10; ++i)
-        {
-            mtx.lock();
-            ++counter;
-            mtx.unlock();
-        }
+        threads.emplace_back([&]
+            {
+                for (int j = 0; j < 20000; ++j)
+                {
+                    lock(m);
+                    ++value;
+                    unlock(m);
+                } });
+    }
+    for (std::thread& t : threads)
+    {
+        t.join();
+    }
+
+    return value;
+}
+
+VX_TEST_CASE(test_mutex)
+{
+    mutex::mutex_data m;
+    VX_CHECK(mutex::create(m));
+    VX_CHECK(mutex::get_native_handle(m) != nullptr);
+
+    bool locked = true;
+    const auto try_in_other_thread = [&]
+    {
+        in_other_thread([&]
+            {
+                locked = mutex::try_lock(m);
+                if (locked)
+                {
+                    mutex::unlock(m);
+                } });
+        return locked;
     };
 
-    os::thread threads[thread_count];
-    for (size_t i = 0; i < thread_count; ++i)
-    {
-        VX_CHECK(threads[i].start(task));
-    }
+    VX_CHECK(mutex::lock(m));
+    VX_CHECK(!try_in_other_thread());
+    mutex::unlock(m);
+    VX_CHECK(try_in_other_thread());
 
-    for (size_t i = 0; i < thread_count; ++i)
-    {
-        VX_CHECK(threads[i].join());
-    }
+    VX_CHECK(mutex::try_lock(m));
+    VX_CHECK(!try_in_other_thread());
+    mutex::unlock(m);
 
-    // Each thread should have incremented the counter 10 times
-    VX_CHECK(counter == thread_count * 10);
+    VX_CHECK(count_with_threads(m, [](mutex::mutex_data& x)
+                 { mutex::lock(x); }, mutex::unlock) == 80000);
+    mutex::destroy(m);
 }
-
-///////////////////////////////////////////////////////////////////////////////
 
 VX_TEST_CASE(test_recursive_mutex)
 {
-    os::recursive_mutex rec_mtx;
+    recursive_mutex::recursive_mutex_data m;
+    VX_CHECK(recursive_mutex::create(m));
+    VX_CHECK(recursive_mutex::get_native_handle(m) != nullptr);
 
-    VX_CHECK(rec_mtx.lock());
-    VX_CHECK(rec_mtx.lock());
-    VX_CHECK(rec_mtx.try_lock());
-    rec_mtx.unlock();
-    rec_mtx.unlock();
-    rec_mtx.unlock();
-}
-
-///////////////////////////////////////////////////////////////////////////////
-
-VX_TEST_CASE(test_mutex_error_handling)
-{
-    os::mutex mtx;
-    os::thread thread;
-    bool thread_flag = false;
-
-    auto thread_func = [&]()
+    bool locked = true;
+    const auto try_in_other_thread = [&]
     {
-        mtx.lock();
-        os::sleep(time::milliseconds(100)); // Simulate some work
-        thread_flag = true;
-        mtx.unlock();
+        in_other_thread([&]
+            {
+                locked = recursive_mutex::try_lock(m);
+                if (locked)
+                {
+                    recursive_mutex::unlock(m);
+                } });
+        return locked;
     };
 
-    VX_CHECK(thread.start(thread_func));
+    // only free once every lock is undone
+    VX_CHECK(recursive_mutex::lock(m));
+    VX_CHECK(recursive_mutex::lock(m));
+    VX_CHECK(recursive_mutex::try_lock(m));
+    VX_CHECK(!try_in_other_thread());
+    recursive_mutex::unlock(m);
+    recursive_mutex::unlock(m);
+    VX_CHECK(!try_in_other_thread());
+    recursive_mutex::unlock(m);
+    VX_CHECK(try_in_other_thread());
 
-    // Wait for thread to start
-    os::sleep(time::milliseconds(10));
-
-    // Try locking the mutex while it is held by another thread
-    VX_CHECK(!mtx.try_lock());
-
-    // Lock it now after the other thread has unlocked
-    mtx.lock();                
-    mtx.unlock();
-
-    VX_CHECK(thread.join());
-
-    // Ensure the thread executed and unlocked the mutex
-    VX_CHECK(thread_flag);
-}
-
-///////////////////////////////////////////////////////////////////////////////
-
-VX_TEST_CASE(test_lock_guard)
-{
-    constexpr size_t thread_count = 5;
-    os::mutex mtx;
-    int counter = 0;
-
-    auto thread_func = [&]()
+    const auto lock_twice = [](recursive_mutex::recursive_mutex_data& x)
     {
-        os::lock_guard<os::mutex> guard(mtx);
-        ++counter;
+        recursive_mutex::lock(x);
+        recursive_mutex::lock(x);
     };
-
-    os::thread threads[thread_count];
-    for (size_t i = 0; i < thread_count; ++i)
+    const auto unlock_twice = [](recursive_mutex::recursive_mutex_data& x)
     {
-        VX_CHECK(threads[i].start(thread_func));
-    }
-
-    for (size_t i = 0; i < thread_count; ++i)
-    {
-        VX_CHECK(threads[i].join());
-    }
-
-    // Each thread should have incremented the counter once
-    VX_CHECK(counter == thread_count);
+        recursive_mutex::unlock(x);
+        recursive_mutex::unlock(x);
+    };
+    VX_CHECK(count_with_threads(m, lock_twice, unlock_twice) == 80000);
+    recursive_mutex::destroy(m);
 }
-
-///////////////////////////////////////////////////////////////////////////////
 
 int main()
 {
-    VX_PRINT_ERRORS(true);
-    VX_RUN_TESTS();
-    return 0;
+    return VX_RUN_TESTS();
 }
