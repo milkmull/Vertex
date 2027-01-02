@@ -345,12 +345,16 @@ private:
         return rehash(next_mask<sizing>(m_storage.data.mask, count, max_mask()));
     }
 
-    // Present: the key is in the table
-    template <bool Present = false, typename Q>
-    iterator find(const Q& key, hash_t hash) const noexcept
+    link_ptr* bucket_of(hash_t hash) const noexcept
     {
-        link_ptr* bucket = m_storage.data.buckets + (hash & m_storage.data.mask);
-        for (link_ptr p = *bucket; Present || p; p = p->next)
+        return m_storage.data.buckets + (hash & m_storage.data.mask);
+    }
+
+    // The node of a key, or nullptr. Present: the key is in the table.
+    template <bool Present = false, typename Q>
+    link_ptr find_node(const Q& key, hash_t hash) const noexcept
+    {
+        for (link_ptr p = *bucket_of(hash); Present || p; p = p->next)
         {
             const node* n = static_cast<const node*>(p);
             if constexpr (Options::cache_hash)
@@ -362,10 +366,10 @@ private:
             }
             if (m_storage.eq(key, Slot::key(n->value)))
             {
-                return iterator(p, bucket);
+                return p;
             }
         }
-        return end();
+        return nullptr;
     }
 
 public:
@@ -546,21 +550,24 @@ public:
     template <typename Q>
     iterator find(const Q& key) const noexcept
     {
-        return find(key, m_storage.hash_of(key));
+        const hash_t hash = m_storage.hash_of(key);
+        const link_ptr p = find_node(key, hash);
+        return p ? iterator(p, bucket_of(hash)) : end();
     }
 
     // the element, or nullptr
     template <typename Q>
     value_type* find_value(const Q& key) const noexcept
     {
-        const iterator it = find(key);
-        return it != end() ? mem::addressof(static_cast<node*>(it.node())->value) : nullptr;
+        const link_ptr p = find_node(key, m_storage.hash_of(key));
+        return p ? mem::addressof(static_cast<node*>(p)->value) : nullptr;
     }
 
     template <typename Q>
     iterator find_assume_present(const Q& key) const noexcept
     {
-        return find<true>(key, m_storage.hash_of(key));
+        const hash_t hash = m_storage.hash_of(key);
+        return iterator(find_node<true>(key, hash), bucket_of(hash));
     }
 
     //=========================================================================
@@ -574,10 +581,9 @@ public:
         const hash_t hash = m_storage.hash_of(key);
         if constexpr (!(Assume & assume_unique))
         {
-            const iterator it = find(key, hash);
-            if (it != end())
+            if (const link_ptr p = find_node(key, hash))
             {
-                return insert_result{ it, false };
+                return insert_result{ iterator(p, bucket_of(hash)), false };
             }
         }
         return emplace_new<Assume>(hash, vx::forward<Args>(args)...);
