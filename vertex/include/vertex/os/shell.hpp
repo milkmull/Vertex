@@ -2,7 +2,7 @@
 
 #include <string>
 
-#include "vertex/system/compiler.hpp"
+#include "vertex/config/export.hpp"
 
 namespace vx {
 namespace os {

@@ -1,7 +1,7 @@
 #pragma once
 
-#include "vertex/core/error_code.hpp"
-#include "vertex/core/expected.hpp"
+#include "vertex/base/error/error_code.hpp"
+#include "vertex/base/error/expected.hpp"
 #include "vertex/os/error_code.hpp"
 #include "vertex/os/error_info.hpp"
 #include "vertex/os/native_error.hpp"
@@ -29,7 +29,7 @@ struct failure
     template <typename T>
     operator expected<T, error_info>() const
     {
-        return expected<T, error_info>(unexpected<error_info>(value));
+        return expected<T, error_info>(unexpected<error_info>{ value });
     }
 };
 

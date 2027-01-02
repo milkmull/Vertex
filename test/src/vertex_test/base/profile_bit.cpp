@@ -26,8 +26,8 @@
 //
 // Times include the load and the loop itself, shown as "(overhead)".
 //
-//     test_core_profile_bit            32 and 64 bit
-//     test_core_profile_bit --narrow   8 and 16 bit as well (these have no flat version)
+//     test_std_profile_bit            32 and 64 bit
+//     test_std_profile_bit --narrow   8 and 16 bit as well (these have no flat version)
 
 #include <cstddef>
 #include <cstdint>

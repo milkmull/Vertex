@@ -2,10 +2,10 @@
 #include <locale.h>   // newlocale, freelocale
 #include <stdlib.h>   // getenv
 
-#include "vertex/core/algorithm.hpp" // adjust: the header with all_of
-#include "vertex/core/character.hpp"
+#include "vertex/base/string/character.hpp"
 #include "vertex/os/locale.hpp"
-#include "vertex_impl/os/failure.hpp" // adjust: the header with fail() / fail_with()
+#include "vertex_impl/os/failure.hpp"
+#include "vertex_impl/os/locale_helpers.hpp"
 
 namespace vx {
 namespace os {
@@ -60,7 +60,7 @@ bool parse_locale_name(native_cstring name, locale_info& info) noexcept
     info = locale_info{};
 
     size_t n = subtag_length(name);
-    if (n < 2 || n > 3 || !all_of(name, name + n, str::is_alpha<native_char>))
+    if (n < 2 || n > 3 || !all_characters(name, n, str::is_alpha<native_char>))
     {
         return false; // also rejects "C" and "POSIX"
     }
@@ -72,13 +72,13 @@ bool parse_locale_name(native_cstring name, locale_info& info) noexcept
         ++p;
         n = subtag_length(p);
 
-        if (n == 4 && info.script[0] == '\0' && info.region[0] == '\0' && all_of(p, p + n, str::is_alpha<native_char>))
+        if (n == 4 && info.script[0] == '\0' && info.region[0] == '\0' && all_characters(p, n, str::is_alpha<native_char>))
         {
             copy_subtag(info.script, p, n);
         }
         else if (info.region[0] == '\0' &&
-                 ((n == 2 && all_of(p, p + n, str::is_alpha<native_char>)) ||
-                  (n == 3 && all_of(p, p + n, str::is_digit<native_char>))))
+                 ((n == 2 && all_characters(p, n, str::is_alpha<native_char>)) ||
+                  (n == 3 && all_characters(p, n, str::is_digit<native_char>))))
         {
             copy_subtag(info.region, p, n);
         }

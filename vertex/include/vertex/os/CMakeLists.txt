@@ -8,6 +8,7 @@ target_sources(Vertex PRIVATE
     error_code.hpp
     error_info.hpp
     error_format.hpp
+    exit_code.hpp
     handle.hpp
     stream.hpp
     io.hpp
@@ -15,15 +16,17 @@ target_sources(Vertex PRIVATE
     native_string.hpp
     environment.hpp
     filesystem.hpp
-    handle.hpp
     locale.hpp
     mutex.hpp
     path.hpp
+    process_id.hpp
     process.hpp
     entropy.hpp
     shared_library.hpp
     system_info.hpp
     thread_id.hpp
     thread.hpp
+    this_process.hpp
+    this_thread.hpp
     time.hpp
 )

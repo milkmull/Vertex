@@ -1,5 +1,5 @@
 #include "vertex/os/thread.hpp"
-#include "vertex/core/assert.hpp"
+#include "vertex/base/error/assert.hpp"
 
 #include <process.h> // _beginthreadex
 
@@ -12,7 +12,7 @@ namespace thread {
 
 success_info create(thread_data& t, thread_entry entry, void* arg)
 {
-    VX_ASSERT(!t.is_joinable() && entry);
+    VX_ASSERT(!is_joinable(t) && entry);
 
     // _beginthreadex rather than CreateThread, so the CRT can set up the thread
     unsigned int id = 0;
@@ -22,31 +22,31 @@ success_info create(thread_data& t, thread_entry entry, void* arg)
         return fail();
     }
 
-    t.m_handle = reinterpret_cast<HANDLE>(handle);
-    t.m_id = static_cast<thread_id>(id);
+    t._handle = reinterpret_cast<HANDLE>(handle);
+    t._id = static_cast<thread_id>(id);
     return success_info{};
 }
 
 success_info join(thread_data& t)
 {
-    VX_ASSERT(t.is_joinable() && !is_current(t));
+    VX_ASSERT(is_joinable(t) && !is_current(t));
 
-    if (::WaitForSingleObject(t.m_handle, INFINITE) != WAIT_OBJECT_0)
+    if (::WaitForSingleObject(t._handle, INFINITE) != WAIT_OBJECT_0)
     {
         return fail();
     }
 
-    ::CloseHandle(t.m_handle);
+    ::CloseHandle(t._handle);
     t = thread_data{};
     return success_info{};
 }
 
 success_info detach(thread_data& t)
 {
-    VX_ASSERT(t.is_joinable());
+    VX_ASSERT(is_joinable(t));
 
     // the thread keeps running, its resources are freed when it exits
-    if (!::CloseHandle(t.m_handle))
+    if (!::CloseHandle(t._handle))
     {
         return fail();
     }
@@ -55,14 +55,6 @@ success_info detach(thread_data& t)
     return success_info{};
 }
 
-namespace this_thread {
-
-thread_id get_id() noexcept
-{
-    return static_cast<thread_id>(::GetCurrentThreadId());
-}
-
-} // namespace this_thread
 } // namespace thread
 } // namespace os
 } // namespace vx

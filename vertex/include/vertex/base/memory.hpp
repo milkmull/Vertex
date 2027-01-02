@@ -5,7 +5,7 @@
 #include "vertex/base/types.hpp"
 #include "vertex/config/attributes.hpp"
 
-// Raw memory functions. Allocation is in vertex/core/memory.hpp.
+// Raw memory functions. Allocation is in vertex/os/heap.hpp.
 
 // Called with copy, move, set, compare or find at the start of each mem function, and
 // with swap, reverse_bytes or rotate in memory/reorder.hpp.

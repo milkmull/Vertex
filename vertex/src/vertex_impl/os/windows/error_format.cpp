@@ -1,6 +1,5 @@
 #include "vertex/os/error_format.hpp"
-#include "vertex/core/memory.hpp"
-#include "vertex/core/utf.hpp"
+#include "vertex/base/memory.hpp"
 #include "vertex_impl/os/windows/windows.hpp"
 
 namespace vx {
@@ -54,7 +53,7 @@ size_t format_error(native_error error, native_buffer buffer, size_t size)
     if (out > 0 && out < count)
     {
         const WCHAR last = scratch[out - 1];
-        if (utf::utf_traits<WCHAR>::is_first_surrogate(last))
+        if (last >= 0xD800 && last <= 0xDBFF)
         {
             --out;
         }

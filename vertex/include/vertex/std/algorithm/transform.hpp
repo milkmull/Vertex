@@ -1,18 +1,64 @@
 #pragma once
 
-#include "vertex/std/_simd/simd_algorithms.hpp"
-#include "vertex/std/algorithm/functional.hpp"
-#include "vertex/std/iterator/iterator.hpp"
-#include "vertex/std/memory/_priv/memory_core.hpp"
-#include "vertex/std/type_traits.hpp"
-#include "vertex/std/util.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/base/types.hpp"
+#include "vertex/std/algorithm/_common/copy_if_scalar.hpp"
+#include "vertex/std/iterator.hpp"
+#include "vertex/std/traits/iterator_traits.hpp"
 
 namespace vx {
 namespace range {
 
-//=========================================================================
-// for_each / transform / generate
-//=========================================================================
+template <typename IT, typename U, typename V, VX_REQUIRES(traits::is_iterator<IT>::value)>
+constexpr void replace(IT first, IT last, const U& old_value, const V& new_value)
+{
+    VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
+
+    auto it = vx::unwrap(first);
+    const auto end = vx::unwrap(last);
+
+    // copies if they are cheap: they could be elements of the range
+    const detail::copy_if_scalar<U> old_copy = old_value;
+    const detail::copy_if_scalar<V> new_copy = new_value;
+
+    for (; it != end; ++it)
+    {
+        if (*it == old_copy)
+        {
+            *it = new_copy;
+        }
+    }
+}
+
+template <typename T, typename U, typename V>
+constexpr void replace(T* ptr, size_t num, const U& old_value, const V& new_value)
+{
+    range::replace(ptr, ptr + num, old_value, new_value);
+}
+
+template <typename IT, typename Pred, typename V, VX_REQUIRES(traits::is_iterator<IT>::value)>
+constexpr void replace_if(IT first, IT last, Pred pred, const V& new_value)
+{
+    VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
+
+    auto it = vx::unwrap(first);
+    const auto end = vx::unwrap(last);
+    const detail::copy_if_scalar<V> new_copy = new_value;
+
+    for (; it != end; ++it)
+    {
+        if (pred(*it))
+        {
+            *it = new_copy;
+        }
+    }
+}
+
+template <typename T, typename Pred, typename V>
+constexpr void replace_if(T* ptr, size_t num, Pred pred, const V& new_value)
+{
+    range::replace_if(ptr, ptr + num, pred, new_value);
+}
 
 // Calls fn on every element. Returns fn so stateful functors can be read back.
 template <typename T, typename Fn>
@@ -29,11 +75,14 @@ constexpr Fn for_each(T* ptr, size_t num, Fn fn)
 template <typename IT, typename Fn, VX_REQUIRES(traits::is_iterator<IT>::value)>
 constexpr Fn for_each(IT first, IT last, Fn fn)
 {
-    VX_PRIV_ASSERT_VALID_ITER_RANGE(first, last);
+    VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
 
-    for (; first != last; ++first)
+    auto it = vx::unwrap(first);
+    const auto end = vx::unwrap(last);
+
+    for (; it != end; ++it)
     {
-        fn(*first);
+        fn(*it);
     }
 
     return fn;
@@ -80,64 +129,36 @@ constexpr T* transform(T* dst, const U* a, const V* b, size_t num, Fn fn)
 template <typename IT1, typename IT2, typename Fn, VX_REQUIRES((traits::is_iterator<IT1>::value && traits::is_iterator<IT2>::value))>
 constexpr IT1 transform(IT1 dst, IT2 first, IT2 last, Fn fn)
 {
-    VX_PRIV_ASSERT_VALID_ITER_RANGE(first, last);
+    VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
 
-    for (; first != last; ++first, ++dst)
+    auto it = vx::unwrap(first);
+    const auto end = vx::unwrap(last);
+    auto out = vx::unwrap(dst);
+
+    for (; it != end; ++it, ++out)
     {
-        *dst = fn(*first);
+        *out = fn(*it);
     }
 
-    return dst;
+    return vx::rewrap(dst, out);
 }
 
 template <typename IT1, typename IT2, typename IT3, typename Fn, VX_REQUIRES((traits::is_iterator<IT1>::value && traits::is_iterator<IT2>::value && traits::is_iterator<IT3>::value))>
 constexpr IT1 transform(IT1 dst, IT2 first1, IT2 last1, IT3 first2, Fn fn)
 {
-    VX_PRIV_ASSERT_VALID_ITER_RANGE(first1, last1);
+    VX_DETAIL_ASSERT_VALID_ITER_RANGE(first1, last1);
 
-    for (; first1 != last1; ++first1, ++first2, ++dst)
+    auto it1 = vx::unwrap(first1);
+    const auto end1 = vx::unwrap(last1);
+    auto it2 = vx::unwrap(first2);
+    auto out = vx::unwrap(dst);
+
+    for (; it1 != end1; ++it1, ++it2, ++out)
     {
-        *dst = fn(*first1, *first2);
+        *out = fn(*it1, *it2);
     }
 
-    return dst;
-}
-
-// ptr[i] = fn(), called in order. Returns ptr + num.
-template <typename T, typename Fn>
-constexpr T* generate(T* ptr, size_t num, Fn fn)
-{
-    for (size_t i = 0; i < num; ++i)
-    {
-        ptr[i] = fn();
-    }
-
-    return ptr + num;
-}
-
-template <typename IT, typename Fn, VX_REQUIRES(traits::is_iterator<IT>::value)>
-constexpr IT generate(IT first, IT last, Fn fn)
-{
-    VX_PRIV_ASSERT_VALID_ITER_RANGE(first, last);
-
-    for (; first != last; ++first)
-    {
-        *first = fn();
-    }
-
-    return last;
-}
-
-// Iterator + count. Returns first advanced by num.
-template <typename IT, typename Fn, VX_REQUIRES(traits::is_iterator<IT>::value)>
-constexpr IT generate_n(IT first, size_t num, Fn fn)
-{
-    for (; 0 < num; --num, ++first)
-    {
-        *first = fn();
-    }
-
-    return first;
+    return vx::rewrap(dst, out);
 }
 
 } // namespace range

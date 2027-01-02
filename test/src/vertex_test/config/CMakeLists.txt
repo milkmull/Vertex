@@ -74,6 +74,6 @@ set_target_properties(test_headers PROPERTIES FOLDER "Tests/config")
 
 foreach(STANDARD IN ITEMS 17 20 23)
     if("cxx_std_${STANDARD}" IN_LIST CMAKE_CXX_COMPILE_FEATURES)
-        vx_add_header_check(${STANDARD} config base cpu core)
+        vx_add_header_check(${STANDARD} config base cpu os std)
     endif()
 endforeach()

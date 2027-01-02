@@ -1,4 +1,4 @@
-#include "vertex/os/env.hpp"
+#include "vertex/os/environment.hpp"
 #include "vertex/base/string/cstring.hpp"
 
 #include <stdlib.h> // getenv, setenv, unsetenv
@@ -85,9 +85,9 @@ success_info unset(native_cstring name)
 success_info open_entries(entry_iterator& it)
 {
 #if defined(__APPLE__)
-    it.m_current = *::_NSGetEnviron();
+    it._current = *::_NSGetEnviron();
 #else
-    it.m_current = environ;
+    it._current = environ;
 #endif
     return success_info{};
 }
@@ -95,7 +95,7 @@ success_info open_entries(entry_iterator& it)
 native_cstring next_entry(entry_iterator& it)
 {
     // environ can be null after clearenv()
-    return (it.m_current && *it.m_current) ? *it.m_current++ : nullptr;
+    return (it._current && *it._current) ? *it._current++ : nullptr;
 }
 
 void close_entries(entry_iterator& it) noexcept

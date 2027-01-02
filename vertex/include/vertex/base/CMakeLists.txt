@@ -7,6 +7,7 @@ target_sources(Vertex PRIVATE
     byte.hpp
     flags.hpp
     float.hpp
+    hash.hpp
     hex.hpp
     limits.hpp
     math.hpp
@@ -25,4 +26,5 @@ add_subdirectory(float)
 add_subdirectory(math)
 add_subdirectory(memory)
 add_subdirectory(string)
+add_subdirectory(time)
 add_subdirectory(traits)

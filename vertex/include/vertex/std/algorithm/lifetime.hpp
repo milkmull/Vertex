@@ -1,61 +1,45 @@
 #pragma once
 
-#include "vertex/std/_simd/simd_algorithms.hpp"
-#include "vertex/std/algorithm/_priv/range_helpers.hpp"
-#include "vertex/std/iterator/iterator.hpp"
-#include "vertex/std/memory/_priv/memory_core.hpp"
-#include "vertex/std/type_traits.hpp"
+#include "vertex/std/iterator.hpp"
+#include "vertex/base/memory/object_lifetime.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/std/memory/to_address.hpp"
+#include "vertex/base/traits/is_trivially_default_constructible.hpp"
+#include "vertex/base/traits/is_trivially_destructible.hpp"
+#include "vertex/std/traits/iterator_traits.hpp"
+#include "vertex/base/traits/value_type.hpp"
+#include "vertex/base/types.hpp"
 
 namespace vx {
 namespace range {
 
-//=========================================================================
-// object lifetime: construct / destroy
-//=========================================================================
-
 template <typename T>
 T* construct(T* ptr, size_t count)
 {
-    for (const T* const last = ptr + count; ptr != last; ++ptr)
+    if constexpr (traits::is_trivially_default_constructible<T>::value)
     {
-        mem::construct_in_place(ptr);
+        // nothing to do, and no loop left behind in unoptimized builds
+        return ptr + count;
     }
+    else
+    {
+        for (const T* const last = ptr + count; ptr != last; ++ptr)
+        {
+            mem::construct_in_place(ptr);
+        }
 
-    return ptr;
+        return ptr;
+    }
 }
 
 template <typename IT, VX_REQUIRES(traits::is_iterator<IT>::value)>
 IT construct(IT first, IT last)
 {
-    VX_PRIV_ASSERT_VALID_ITER_RANGE(first, last);
+    VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
 
     for (; first != last; ++first)
     {
-        mem::construct_in_place(_range_priv::to_pointer(first));
-    }
-
-    return first;
-}
-
-template <typename T>
-T* construct_maybe_trivial(T* ptr, size_t count)
-{
-    for (const T* const last = ptr + count; ptr != last; ++ptr)
-    {
-        mem::construct_in_place_maybe_trivial(ptr);
-    }
-
-    return ptr;
-}
-
-template <typename IT, VX_REQUIRES(traits::is_iterator<IT>::value)>
-IT construct_maybe_trivial(IT first, IT last)
-{
-    VX_PRIV_ASSERT_VALID_ITER_RANGE(first, last);
-
-    for (; first != last; ++first)
-    {
-        mem::construct_in_place_maybe_trivial(_range_priv::to_pointer(first));
+        mem::construct_in_place(mem::to_address(first));
     }
 
     return first;
@@ -64,7 +48,7 @@ IT construct_maybe_trivial(IT first, IT last)
 template <typename T>
 T* destroy(T* ptr, size_t count) noexcept
 {
-    VX_IF_CONSTEXPR (traits::is_trivially_destructible<T>::value)
+    if constexpr (traits::is_trivially_destructible<T>::value)
     {
         return ptr + count;
     }
@@ -82,11 +66,11 @@ T* destroy(T* ptr, size_t count) noexcept
 template <typename IT, VX_REQUIRES(traits::is_iterator<IT>::value)>
 IT destroy(IT first, IT last) noexcept
 {
-    VX_PRIV_ASSERT_VALID_ITER_RANGE(first, last);
+    VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
 
     using T = typename traits::value_type<IT>::type;
 
-    VX_IF_CONSTEXPR (traits::is_trivially_destructible<T>::value)
+    if constexpr (traits::is_trivially_destructible<T>::value)
     {
         return last;
     }
@@ -94,7 +78,7 @@ IT destroy(IT first, IT last) noexcept
     {
         for (; first != last; ++first)
         {
-            mem::destroy_in_place(_range_priv::to_pointer(first));
+            mem::destroy_in_place(mem::to_address(first));
         }
 
         return last;
@@ -107,17 +91,17 @@ IT destroy_n(IT first, size_t count) noexcept
 {
     using T = typename traits::value_type<IT>::type;
 
-    VX_IF_CONSTEXPR (traits::is_trivially_destructible<T>::value && traits::is_random_access_iterator<IT>::value)
+    if constexpr (traits::is_trivially_destructible<T>::value && traits::is_random_access_iterator<IT>::value)
     {
-        return first + count;
+        return first + static_cast<traits::iter_difference_t<IT>>(count);
     }
     else
     {
         for (; 0 < count; --count)
         {
-            VX_IF_CONSTEXPR (!traits::is_trivially_destructible<T>::value)
+            if constexpr (!traits::is_trivially_destructible<T>::value)
             {
-                mem::destroy_in_place(_range_priv::to_pointer(first));
+                mem::destroy_in_place(mem::to_address(first));
             }
             ++first;
         }

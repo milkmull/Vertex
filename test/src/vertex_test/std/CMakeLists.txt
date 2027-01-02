@@ -2,33 +2,69 @@
 # vertex_test/std
 #--------------------------------------------------------------------
 
-#vx_add_test(test_std_utf "std/utf" utf/utf.cpp)
-#vx_add_test(test_std_iterator "std/iterator" iterator/iterator.cpp)
+# Type support
+#vx_add_test(test_std_invoke "std" invoke.cpp)
+#vx_add_test(test_std_reference "std" reference.cpp)
 
-#vx_add_test(test_std_memory "std/memory" memory/memory.cpp)
-#vx_add_test(test_std_allocator "std/memory" memory/allocator.cpp)
+# Utilities
+#vx_add_test(test_std_algorithm "std" algorithm.cpp)
+#vx_add_test(test_std_algorithm_mem_paths "std" algorithm_mem_paths.cpp)
+#vx_add_test(test_std_algorithm_mixed_types "std" algorithm_mixed_types.cpp)
+#vx_add_test(test_std_functional "std" functional.cpp)
+#vx_add_test(test_std_iterator "std" iterator.cpp)
 
-#add_subdirectory(algorithm)
+# Unicode
+#vx_add_test(test_std_utf "std" utf.cpp)
 
-#vx_add_test(test_std_char_traits "std/string" string/char_traits.cpp)
+# Memory & object lifetime
+#vx_add_test(test_std_object_lifetime "std" object_lifetime.cpp)
+#vx_add_test(test_std_default_allocator "std" default_allocator.cpp)
+#vx_add_test(test_std_to_address "std" to_address.cpp)
+#vx_add_test(test_std_aligned_allocator "std" aligned_allocator.cpp)
+#vx_add_test(test_std_allocator_traits "std" allocator_traits.cpp)
+vx_add_test(test_std_allocation_failure "std" allocation_failure.cpp)
 
+# Profiles
+#vx_add_test(test_std_profile_algorithm "std" profile_algorithm.cpp)
+#vx_add_test(test_std_profile_utf "std" profile_utf.cpp)
+#vx_add_test(test_std_profile_vector "std" profile_vector.cpp)
+#vx_add_test(test_std_profile_string "std" profile_string.cpp)
+#vx_add_test(test_std_profile_bitset "std" profile_bitset.cpp)
+#vx_add_test(test_std_profile_list "std" profile_list.cpp)
+vx_add_test(test_std_profile_hash "std" profile_hash.cpp)
+#vx_add_test(test_std_profile_random "std" profile_random.cpp)
+
+# Owners of system resources
+vx_add_test(test_std_handle "std" handle.cpp)
+vx_add_test(test_std_shared_library "std" shared_library.cpp)
+target_compile_definitions(test_std_shared_library PRIVATE "VX_TEST_LIBRARY=\"$<TARGET_FILE:os_shared_library>\"")
+add_dependencies(test_std_shared_library os_shared_library)
+
+# Atomic
 vx_add_test(test_std_atomic "std/atomic" atomic/atomic.cpp)
 
-#vx_add_test(test_std_memory "std" memory.cpp)
-#vx_add_test(test_std_aligned_storage "std" aligned_storage.cpp)
-#vx_add_test(test_std_packed_string_array "std" packed_string_array.cpp)
-#vx_add_test(test_std_io "std" io.cpp)
-
-#add_subdirectory(vector)
+# Containers
+#vx_add_test(test_std_vector "std" vector.cpp)
+#vx_add_test(test_std_static_vector "std" static_vector.cpp)
+##vx_add_test(test_std_array "std" array.cpp)
+#vx_add_test(test_std_bitset "std" bitset.cpp)
+#vx_add_test(test_std_list "std" list.cpp)
+#vx_add_test(test_std_forward_list "std" forward_list.cpp)
+vx_add_test(test_std_hash_table "std" hash_table.cpp)
+vx_add_test(test_std_hash_types "std" hash_types.cpp)
+vx_add_test(test_std_hash_set "std" hash_set.cpp)
+vx_add_test(test_std_hash_map "std" hash_map.cpp)
+##vx_add_test(test_std_span "std" span.cpp)
+#
+## Random
+#vx_add_test(test_std_random "std" random.cpp)
+#vx_add_test(test_std_random_reproducibility "std" random_reproducibility.cpp)
+#
+## String & character
 #add_subdirectory(string)
-#add_subdirectory(hash)
-#add_subdirectory(list)
 
-#vx_add_test(test_std_array "std" array.cpp)
-#vx_add_test(test_std_span "std" span.cpp)
+# String conversion
+add_subdirectory(string_convert)
 
-#add_subdirectory(string_convert)
-#vx_add_test(test_std_format "std" format.cpp)
-#vx_add_test(test_std_scan "std" scan.cpp)
-
-#vx_add_test(test_std_time "std" time.cpp)
+# Format & scan
+add_subdirectory(format)

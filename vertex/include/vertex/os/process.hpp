@@ -5,14 +5,14 @@
 #include "vertex/config/os.hpp"
 #include "vertex/os/environment.hpp"
 #include "vertex/os/error_info.hpp"
+#include "vertex/os/exit_code.hpp"
 #include "vertex/os/handle.hpp"
 #include "vertex/os/native_string.hpp"
+#include "vertex/os/process_id.hpp"
 
 namespace vx {
 namespace os {
 namespace process {
-
-using process_id = uint32_t;
 
 struct config
 {
@@ -32,40 +32,31 @@ enum class wait_result
     failed
 };
 
-class process_data;
+// Plain data: don't copy it while the process is open.
+// The fields start with an underscore because only the functions below may use them.
+struct process_data
+{
+    process_id _pid = invalid_process_id;
+
+#if defined(VX_OS_WINDOWS)
+    native_handle _handle = nullptr;
+#else
+    bool _reaped = false;
+    exit_code _exit_code = exit_success;
+#endif
+};
 
 VX_API success_info spawn(process_data& p, const config& cfg);
 VX_API wait_result wait(process_data& p, bool block);
 VX_API success_info kill(process_data& p, bool force);
-VX_API success_info get_exit_code(const process_data& p, int& exit_code);
+VX_API success_info get_exit_code(const process_data& p, exit_code& code);
 VX_API void close(process_data& p) noexcept;
 
-class process_data
+// invalid_process_id if empty
+inline process_id get_pid(const process_data& p) noexcept
 {
-public:
-
-    process_id get_pid() const noexcept
-    {
-        return m_pid;
-    } // 0 if empty
-
-private:
-
-    friend success_info spawn(process_data& p, const config& cfg);
-    friend wait_result wait(process_data& p, bool block);
-    friend success_info kill(process_data& p, bool force);
-    friend success_info get_exit_code(const process_data& p, int& exit_code);
-    friend void close(process_data& p) noexcept;
-
-    process_id m_pid = 0;
-
-#if defined(VX_OS_WINDOWS)
-    native_handle m_handle = nullptr;
-#else
-    bool m_reaped = false;
-    int m_exit_code = 0;
-#endif
-};
+    return p._pid;
+}
 
 inline bool join(process_data& p)
 {
@@ -81,12 +72,6 @@ inline bool is_complete(process_data& p)
 {
     return wait(p, false) == wait_result::exited;
 }
-
-namespace this_process {
-
-VX_API process_id get_pid() noexcept;
-
-} // namespace this_process
 
 } // namespace process
 } // namespace os

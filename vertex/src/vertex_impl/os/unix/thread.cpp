@@ -1,24 +1,14 @@
 #include "vertex/os/thread.hpp"
-#include "vertex/core/assert.hpp"
-#include "vertex/core/memory.hpp"
+#include "vertex/base/error/assert.hpp"
 
 #include <errno.h>
 
 #include "vertex_impl/os/failure.hpp"
+#include "vertex_impl/os/unix/thread_id.hpp"
 
 namespace vx {
 namespace os {
 namespace thread {
-
-// POSIX does not promise that pthread_t is an integer, so copy its bytes
-static thread_id to_thread_id(pthread_t handle) noexcept
-{
-    static_assert(sizeof(pthread_t) <= sizeof(thread_id), "pthread_t does not fit in thread_id");
-
-    thread_id id = invalid_thread_id;
-    mem::copy(&id, &handle, sizeof(handle));
-    return id;
-}
 
 // pthread functions return the error instead of setting errno
 static failure fail_with(int error) noexcept
@@ -29,7 +19,7 @@ static failure fail_with(int error) noexcept
 
 success_info create(thread_data& t, thread_entry entry, void* arg)
 {
-    VX_ASSERT(!t.is_joinable() && entry);
+    VX_ASSERT(!is_joinable(t) && entry);
 
     pthread_t handle;
     const int error = ::pthread_create(&handle, nullptr, entry, arg);
@@ -38,17 +28,17 @@ success_info create(thread_data& t, thread_entry entry, void* arg)
         return fail_with(error);
     }
 
-    t.m_handle = handle;
-    t.m_id = to_thread_id(handle);
-    t.m_joinable = true;
+    t._handle = handle;
+    t._id = posix::to_thread_id(handle);
+    t._joinable = true;
     return success_info{};
 }
 
 success_info join(thread_data& t)
 {
-    VX_ASSERT(t.is_joinable() && !is_current(t));
+    VX_ASSERT(is_joinable(t) && !is_current(t));
 
-    const int error = ::pthread_join(t.m_handle, nullptr);
+    const int error = ::pthread_join(t._handle, nullptr);
     if (error != 0)
     {
         return fail_with(error);
@@ -60,9 +50,9 @@ success_info join(thread_data& t)
 
 success_info detach(thread_data& t)
 {
-    VX_ASSERT(t.is_joinable());
+    VX_ASSERT(is_joinable(t));
 
-    const int error = ::pthread_detach(t.m_handle);
+    const int error = ::pthread_detach(t._handle);
     if (error != 0)
     {
         return fail_with(error);
@@ -72,14 +62,6 @@ success_info detach(thread_data& t)
     return success_info{};
 }
 
-namespace this_thread {
-
-thread_id get_id() noexcept
-{
-    return to_thread_id(::pthread_self());
-}
-
-} // namespace this_thread
 } // namespace thread
 } // namespace os
 } // namespace vx

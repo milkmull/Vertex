@@ -1,9 +1,9 @@
 #pragma once
 
+#include "vertex/base/types.hpp"
 #include "vertex/config/export.hpp"
 #include "vertex/config/os.hpp"
 #include "vertex/os/error_info.hpp"
-#include "vertex/os/native_string.hpp"
 
 namespace vx {
 namespace os {
@@ -62,12 +62,15 @@ struct version
     uint32_t patch;
 };
 
+// The version of the kernel, which is not the version of the distribution. On Windows,
+// patch is the build number.
 VX_API success_info get_version(version& out);
-VX_API success_info get_model_name(native_char* out, size_t capacity, size_t& length);
-VX_API success_info get_host_name(native_char* out, size_t capacity, size_t& length);
-VX_API success_info get_distribution_name(native_char* out, size_t capacity, size_t& length);
-VX_API success_info get_processor_name(native_char* out, size_t capacity, size_t& length);
-VX_API uint32_t get_processor_count() noexcept; // logical processors
+
+// The number of logical processors. At least 1.
+VX_API uint32_t get_processor_count() noexcept;
+
+// The size in bytes of a page of memory. Always a power of two.
+VX_API size_t get_page_size() noexcept;
 
 } // namespace os
 } // namespace vx

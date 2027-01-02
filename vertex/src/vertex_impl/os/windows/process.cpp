@@ -1,9 +1,10 @@
 #include "vertex/os/process.hpp"
-#include "vertex/core/assert.hpp"
+#include "vertex/base/error/assert.hpp"
 
 #include "vertex/base/string/cstring.hpp"
-#include "vertex/core/memory.hpp"
+#include "vertex/os/heap.hpp"
 #include "vertex_impl/os/failure.hpp"
+#include "vertex_impl/os/scoped.hpp"
 #include "vertex_impl/os/windows/windows.hpp"
 
 namespace vx {
@@ -59,14 +60,14 @@ public:
     {
         if (m_data != m_stack)
         {
-            mem::deallocate(m_data, m_capacity * sizeof(wchar_t));
+            heap::deallocate(m_data, m_capacity * sizeof(wchar_t));
         }
     }
 
     // does not keep the contents, and can only grow once
     bool grow(size_t capacity) noexcept
     {
-        void* ptr = mem::allocate(capacity * sizeof(wchar_t));
+        void* ptr = heap::allocate(capacity * sizeof(wchar_t));
         if (!ptr)
         {
             return false;
@@ -253,7 +254,7 @@ private:
 success_info spawn(process_data& p, const config& cfg)
 {
     // p must be empty, and args must name a program
-    VX_ASSERT(p.m_pid == 0);
+    VX_ASSERT(p._pid == invalid_process_id);
     VX_ASSERT(cfg.args);
     VX_ASSERT(cfg.args[0]);
 
@@ -268,7 +269,7 @@ success_info spawn(process_data& p, const config& cfg)
     const native_handle requested[3] = { cfg.stdin_handle, cfg.stdout_handle, cfg.stderr_handle };
     const DWORD std_ids[3] = { STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE };
 
-    handle_guard duplicates[3];
+    scoped_handle duplicates[3];
     HANDLE child[3] = {};
     HANDLE inherited[3] = {};
     size_t inherited_count = 0;
@@ -291,7 +292,7 @@ success_info spawn(process_data& p, const config& cfg)
             return fail();
         }
 
-        duplicates[i] = child[i];
+        duplicates[i] = scoped_handle{ child[i] };
         inherited[inherited_count++] = child[i];
     }
 
@@ -327,17 +328,17 @@ success_info spawn(process_data& p, const config& cfg)
     }
 
     ::CloseHandle(info.hThread);
-    p.m_handle = info.hProcess;
-    p.m_pid = static_cast<process_id>(info.dwProcessId);
+    p._handle = info.hProcess;
+    p._pid = static_cast<process_id>(info.dwProcessId);
 
     return success_info{};
 }
 
 wait_result wait(process_data& p, bool block)
 {
-    VX_ASSERT(p.m_pid != 0);
+    VX_ASSERT(p._pid != invalid_process_id);
 
-    switch (::WaitForSingleObject(p.m_handle, block ? INFINITE : 0))
+    switch (::WaitForSingleObject(p._handle, block ? INFINITE : 0))
     {
         case WAIT_OBJECT_0:
         {
@@ -356,15 +357,15 @@ wait_result wait(process_data& p, bool block)
 
 success_info kill(process_data& p, bool)
 {
-    VX_ASSERT(p.m_pid != 0);
+    VX_ASSERT(p._pid != invalid_process_id);
 
     // Windows has no graceful equivalent, so force is ignored
-    if (!::TerminateProcess(p.m_handle, 1))
+    if (!::TerminateProcess(p._handle, 1))
     {
         const failure f = fail();
 
         // terminating a process that already exited is not an error
-        if (::WaitForSingleObject(p.m_handle, 0) == WAIT_OBJECT_0)
+        if (::WaitForSingleObject(p._handle, 0) == WAIT_OBJECT_0)
         {
             return success_info{};
         }
@@ -375,45 +376,33 @@ success_info kill(process_data& p, bool)
     return success_info{};
 }
 
-success_info get_exit_code(const process_data& p, int& exit_code)
+success_info get_exit_code(const process_data& p, exit_code& code)
 {
     // checking the wait state first means an exit code of STILL_ACTIVE (259) is not ambiguous
-    if (::WaitForSingleObject(p.m_handle, 0) != WAIT_OBJECT_0)
+    if (::WaitForSingleObject(p._handle, 0) != WAIT_OBJECT_0)
     {
         return err::failed;
     }
 
-    DWORD code = 0;
-    if (!::GetExitCodeProcess(p.m_handle, &code))
+    DWORD value = 0;
+    if (!::GetExitCodeProcess(p._handle, &value))
     {
         return fail();
     }
 
-    exit_code = static_cast<int>(code);
+    code = static_cast<exit_code>(value);
     return success_info{};
 }
 
 void close(process_data& p) noexcept
 {
-    if (is_valid_handle(p.m_handle))
+    if (is_valid_handle(p._handle))
     {
-        ::CloseHandle(p.m_handle);
+        ::CloseHandle(p._handle);
     }
     p = process_data{};
 }
 
-//=============================================================================
-// this_process
-//=============================================================================
-
-namespace this_process {
-
-process_id get_pid() noexcept
-{
-    return static_cast<process_id>(::GetCurrentProcessId());
-}
-
-} // namespace this_process
 } // namespace process
 } // namespace os
 } // namespace vx

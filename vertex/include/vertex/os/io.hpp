@@ -3,7 +3,7 @@
 #include "vertex/base/flags.hpp"
 #include "vertex/base/types.hpp"
 #include "vertex/config/export.hpp"
-#include "vertex/core/error_code.hpp"
+#include "vertex/base/error/error_code.hpp"
 #include "vertex/os/error_info.hpp"
 #include "vertex/os/handle.hpp"
 #include "vertex/os/native_string.hpp"
@@ -55,6 +55,9 @@ inline void close(native_handle h) noexcept
 
 VX_API success_info flush(native_handle h);
 
+VX_API success_info file_size(native_handle h, uint64_t& size);
+VX_API success_info set_file_size(native_handle h, uint64_t size);
+
 inline success_info truncate(native_handle h, uint64_t size)
 {
     return set_file_size(h, size);
@@ -65,9 +68,6 @@ using file_offset = int64_t;
 
 VX_API success_info tell(const native_handle h, file_position& pos);
 VX_API success_info seek(native_handle h, file_offset off, stream_position from);
-
-VX_API success_info file_size(native_handle h, uint64_t& size);
-VX_API success_info set_file_size(native_handle h, uint64_t size);
 
 #if defined(VX_OS_WINDOWS)
 constexpr native_cstring null_file = VX_OS_NATIVE_LITERAL("NUL");

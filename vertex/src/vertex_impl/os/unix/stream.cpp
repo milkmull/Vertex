@@ -1,5 +1,5 @@
 #include "vertex/os/stream.hpp"
-#include "vertex/core/assert.hpp"
+#include "vertex/base/error/assert.hpp"
 #include "vertex/os/error_code.hpp"
 #include "vertex_impl/os/unix/unix.hpp"
 

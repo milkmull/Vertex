@@ -47,7 +47,13 @@ struct native_mutex_handle
 
 namespace mutex {
 
-class mutex_data;
+// Plain data. A native mutex must stay at one address, so don't copy or move it after
+// create().
+// The fields start with an underscore because only the functions below may use them.
+struct mutex_data
+{
+    native_mutex_handle _handle{};
+};
 
 VX_API success_info create(mutex_data& m);
 VX_API void destroy(mutex_data& m) noexcept;
@@ -56,30 +62,10 @@ VX_API success_info lock(mutex_data& m);
 VX_API bool try_lock(mutex_data& m) noexcept;
 VX_API void unlock(mutex_data& m) noexcept;
 
-// A native mutex must stay at one address, so this can't be copied or moved.
-class mutex_data
+inline native_mutex_handle* get_native_handle(mutex_data& m) noexcept
 {
-public:
-
-    mutex_data() = default;
-    mutex_data(const mutex_data&) = delete;
-    mutex_data& operator=(const mutex_data&) = delete;
-
-    native_mutex_handle* get_native_handle() noexcept
-    {
-        return &m_handle;
-    }
-
-private:
-
-    friend success_info create(mutex_data& m);
-    friend void destroy(mutex_data& m) noexcept;
-    friend success_info lock(mutex_data& m);
-    friend bool try_lock(mutex_data& m) noexcept;
-    friend void unlock(mutex_data& m) noexcept;
-
-    native_mutex_handle m_handle{};
-};
+    return &m._handle;
+}
 
 } // namespace mutex
 
@@ -92,7 +78,18 @@ private:
 
 namespace recursive_mutex {
 
-class recursive_mutex_data;
+// Plain data, with the same rules as mutex_data.
+struct recursive_mutex_data
+{
+    native_mutex_handle _handle{};
+
+#if !defined(VX_HAVE_PTHREAD_MUTEX_RECURSIVE)
+    // Other threads read the owner while it changes, so the .cpp must access
+    // it atomically. It is invalid_thread_id when unlocked.
+    thread_id _owner = invalid_thread_id;
+    size_t _count = 0; // only touched by the owner
+#endif
+};
 
 VX_API success_info create(recursive_mutex_data& m);
 VX_API void destroy(recursive_mutex_data& m) noexcept;
@@ -101,37 +98,11 @@ VX_API success_info lock(recursive_mutex_data& m);
 VX_API bool try_lock(recursive_mutex_data& m) noexcept;
 VX_API void unlock(recursive_mutex_data& m) noexcept;
 
-class recursive_mutex_data
+// When simulated, locking this directly bypasses the owner and count.
+inline native_mutex_handle* get_native_handle(recursive_mutex_data& m) noexcept
 {
-public:
-
-    recursive_mutex_data() = default;
-    recursive_mutex_data(const recursive_mutex_data&) = delete;
-    recursive_mutex_data& operator=(const recursive_mutex_data&) = delete;
-
-    // When simulated, locking this directly bypasses the owner and count.
-    native_mutex_handle* get_native_handle() noexcept
-    {
-        return &m_handle;
-    }
-
-private:
-
-    friend success_info create(recursive_mutex_data& m);
-    friend void destroy(recursive_mutex_data& m) noexcept;
-    friend success_info lock(recursive_mutex_data& m);
-    friend bool try_lock(recursive_mutex_data& m) noexcept;
-    friend void unlock(recursive_mutex_data& m) noexcept;
-
-    native_mutex_handle m_handle{};
-
-#if !defined(VX_HAVE_PTHREAD_MUTEX_RECURSIVE)
-    // Other threads read the owner while it changes, so the .cpp must access
-    // it atomically. It is invalid_thread_id when unlocked.
-    thread_id m_owner = invalid_thread_id;
-    size_t m_count = 0; // only touched by the owner
-#endif
-};
+    return &m._handle;
+}
 
 } // namespace recursive_mutex
 } // namespace os

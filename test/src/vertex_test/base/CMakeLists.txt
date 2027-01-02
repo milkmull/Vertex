@@ -29,6 +29,12 @@ vx_add_test(test_base_bit "base" bit.cpp)
 #vx_add_test(test_base_bit_exp "base" bit_exp.cpp)
 vx_add_test(test_base_float "base" float.cpp)
 vx_add_test(test_base_math "base" math.cpp)
+vx_add_test(test_base_hash "base" hash.cpp)
+
+# Time
+vx_add_test(test_base_datetime "base" datetime.cpp)
+vx_add_test(test_base_duration "base" duration.cpp)
+vx_add_test(test_base_time_point "base" time_point.cpp)
 
 # C strings & characters
 vx_add_test(test_base_character "base/string" string/character.cpp)
@@ -36,5 +42,6 @@ vx_add_test(test_base_cstring "base/string" string/cstring.cpp)
 
 # Profiles
 #vx_add_test(test_base_profile_bit "base" profile_bit.cpp)
+#vx_add_test(test_base_profile_datetime "base" profile_datetime.cpp)
 #vx_add_test(test_base_profile_expected "base" profile_expected.cpp)
 #vx_add_test(test_base_profile_memory "base" profile_memory.cpp)

@@ -19,5 +19,8 @@ target_sources(Vertex PRIVATE
     filesystem.cpp
     mutex.cpp
     thread.cpp
+    this_process.cpp
+    this_thread.cpp
+    system_info.cpp
     locale.cpp
 )

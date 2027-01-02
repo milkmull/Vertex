@@ -1,10 +1,10 @@
 #include "vertex_impl/os/windows/windows.hpp"
 
-#include "vertex/core/algorithm.hpp" // adjust: the header with all_of
-#include "vertex/core/character.hpp"
-#include "vertex/core/memory.hpp"
+#include "vertex/base/string/character.hpp"
+#include "vertex/os/heap.hpp"
 #include "vertex/os/locale.hpp"
-#include "vertex_impl/os/failure.hpp" // adjust: the header with fail() / fail_with()
+#include "vertex_impl/os/failure.hpp"
+#include "vertex_impl/os/locale_helpers.hpp"
 
 namespace vx {
 namespace os {
@@ -40,7 +40,7 @@ bool parse_locale_name(native_cstring name, locale_info& info) noexcept
     info = locale_info{};
 
     size_t n = subtag_length(name);
-    if (n < 2 || n > 3 || !all_of(name, name + n, str::is_alpha<native_char>))
+    if (n < 2 || n > 3 || !all_characters(name, n, str::is_alpha<native_char>))
     {
         return false;
     }
@@ -57,11 +57,11 @@ bool parse_locale_name(native_cstring name, locale_info& info) noexcept
             break; // start of an extension or private use sequence
         }
 
-        if (n == 4 && info.script[0] == L'\0' && info.region[0] == L'\0' && all_of(p, p + n, str::is_alpha<native_char>))
+        if (n == 4 && info.script[0] == L'\0' && info.region[0] == L'\0' && all_characters(p, n, str::is_alpha<native_char>))
         {
             copy_subtag(info.script, p, n);
         }
-        else if (info.region[0] == L'\0' && ((n == 2 && all_of(p, p + n, str::is_alpha<native_char>)) || (n == 3 && all_of(p, p + n, str::is_digit<native_char>))))
+        else if (info.region[0] == L'\0' && ((n == 2 && all_characters(p, n, str::is_alpha<native_char>)) || (n == 3 && all_characters(p, n, str::is_digit<native_char>))))
         {
             copy_subtag(info.region, p, n);
         }
@@ -120,7 +120,7 @@ VX_API success_info get_preferred(locale_info* out, size_t capacity, size_t& cou
             return fail();
         }
 
-        names = static_cast<native_char*>(mem::allocate(size * sizeof(native_char)));
+        names = static_cast<native_char*>(heap::allocate(size * sizeof(native_char)));
         if (names == nullptr)
         {
             return fail_with(err::out_of_memory);
@@ -131,10 +131,10 @@ VX_API success_info get_preferred(locale_info* out, size_t capacity, size_t& cou
             break;
         }
 
-        // Capture the error before free_raw can overwrite it
+        // Capture the error before deallocate_raw can overwrite it
         const bool retry = ::GetLastError() == ERROR_INSUFFICIENT_BUFFER;
         const failure f = fail();
-        mem::free_raw(names);
+        heap::deallocate_raw(names);
 
         if (!retry)
         {
@@ -152,7 +152,7 @@ VX_API success_info get_preferred(locale_info* out, size_t capacity, size_t& cou
         }
     }
 
-    mem::free_raw(names);
+    heap::deallocate_raw(names);
     return {};
 }
 

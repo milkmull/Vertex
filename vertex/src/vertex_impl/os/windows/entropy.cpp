@@ -1,10 +1,11 @@
 #include "vertex/base/limits.hpp"
-#include "vertex/core/algorithm.hpp"
-#include "vertex/core/assert.hpp"
+#include "vertex/base/min_max.hpp"
+#include "vertex/base/error/assert.hpp"
 #include "vertex/os/error_info.hpp"
 #include "vertex/os/native_string.hpp"
 #include "vertex/os/shared_library.hpp"
 #include "vertex_impl/os/failure.hpp"
+#include "vertex_impl/os/scoped.hpp"
 #include "vertex_impl/os/windows/windows.hpp"
 
 namespace vx {
@@ -33,7 +34,7 @@ using RtlGenRandom_t = BOOLEAN(WINAPI*)(
 // is selected it is never swapped out on a runtime failure.
 struct entropy_tools
 {
-    os::shared_library::guard library;
+    scoped_library library;
     BCryptGenRandom_t BCryptGenRandom = nullptr;
     RtlGenRandom_t RtlGenRandom = nullptr;
 
@@ -84,15 +85,15 @@ private:
 
     bool try_bcrypt()
     {
-        if (!library.load(VX_OS_NATIVE_LITERAL("bcrypt.dll")))
+        if (!load(library, VX_OS_NATIVE_LITERAL("bcrypt.dll")))
         {
             return false;
         }
 
-        BCryptGenRandom = library.get<BCryptGenRandom_t>("BCryptGenRandom");
+        BCryptGenRandom = get_symbol<BCryptGenRandom_t>(library, "BCryptGenRandom");
         if (BCryptGenRandom == nullptr)
         {
-            library.free();
+            library.close();
             return false;
         }
 
@@ -106,7 +107,7 @@ private:
                 BCRYPT_USE_SYSTEM_PREFERRED_RNG)))
         {
             BCryptGenRandom = nullptr;
-            library.free();
+            library.close();
             return false;
         }
 
@@ -115,15 +116,15 @@ private:
 
     bool try_rtl()
     {
-        if (!library.load(VX_OS_NATIVE_LITERAL("advapi32.dll")))
+        if (!load(library, VX_OS_NATIVE_LITERAL("advapi32.dll")))
         {
             return false;
         }
 
-        RtlGenRandom = library.get<RtlGenRandom_t>("SystemFunction036");
+        RtlGenRandom = get_symbol<RtlGenRandom_t>(library, "SystemFunction036");
         if (RtlGenRandom == nullptr)
         {
-            library.free();
+            library.close();
             return false;
         }
 

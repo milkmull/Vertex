@@ -1,6 +1,6 @@
 #pragma once
 
-// Types shared by the object lifetime tests of base and core.
+// Types shared by the object lifetime tests of base and std.
 
 namespace {
 

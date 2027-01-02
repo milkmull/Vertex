@@ -1,7 +1,7 @@
 #pragma once
 
 // min, max and clamp using operator<. No dependencies.
-// Comparator and range forms are in vertex/core/algorithm/minmax.hpp.
+// Comparator and range forms are in vertex/std/algorithm/minmax.hpp.
 
 namespace vx {
 

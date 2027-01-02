@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vertex/core/error_code.hpp"
+#include "vertex/base/error/error_code.hpp"
 #include "vertex/os/error_code.hpp"
 #include "vertex/os/native_error.hpp"
 

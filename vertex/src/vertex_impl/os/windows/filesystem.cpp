@@ -1,12 +1,15 @@
 #include "vertex/os/filesystem.hpp"
-#include "vertex/core/character.hpp"
-#include "vertex/core/memory.hpp"
-#include "vertex/core/offsetof.hpp"
+#include "vertex/base/error/assert.hpp"
+#include "vertex/base/string/character.hpp"
+#include "vertex/base/memory.hpp"
+#include "vertex/os/heap.hpp"
+#include "vertex/base/memory/offsetof.hpp"
 #include "vertex/base/string/cstring.hpp"
 #include "vertex/os/error_code.hpp"
 #include "vertex/os/io.hpp" // set_file_size
 
 #include "vertex_impl/os/failure.hpp"
+#include "vertex_impl/os/scoped.hpp"
 #include "vertex_impl/os/windows/time_helpers.hpp"
 #include "vertex_impl/os/windows/windows.hpp"
 
@@ -22,8 +25,6 @@
 namespace vx {
 namespace os {
 namespace fs {
-
-using file_guard = handle_guard;
 
 // Same leading layout as the symlink buffer, but without the Flags member
 struct mount_point_reparse_buffer
@@ -92,7 +93,7 @@ public:
             return false;
         }
 
-        wchar_t* p = static_cast<wchar_t*>(mem::allocate(count * sizeof(wchar_t)));
+        wchar_t* p = static_cast<wchar_t*>(heap::allocate(count * sizeof(wchar_t)));
         if (!p)
         {
             return false;
@@ -121,7 +122,7 @@ private:
     {
         if (m_data != m_stack)
         {
-            mem::deallocate_raw(m_data);
+            heap::deallocate_raw(m_data);
         }
     }
 
@@ -138,9 +139,9 @@ using path_buffer = wide_buffer<512>;
 
 // Opens an existing file or directory with full sharing. Follows symlinks unless
 // FILE_FLAG_OPEN_REPARSE_POINT is passed in extra_flags.
-static file_guard open_path(native_cstring p, DWORD access, DWORD extra_flags = 0)
+static scoped_handle open_path(native_cstring p, DWORD access, DWORD extra_flags = 0)
 {
-    return file_guard{ ::CreateFileW(
+    return scoped_handle{ ::CreateFileW(
         p,
         access,
         FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
@@ -497,7 +498,7 @@ static bool normalize_symlink_target(const wchar_t* text, path_buffer& out) noex
 
 expected<file_stat, error_info> stat(const native_cstring p)
 {
-    file_guard h = open_path(p, FILE_READ_ATTRIBUTES);
+    scoped_handle h = open_path(p, FILE_READ_ATTRIBUTES);
     if (!h.is_valid())
     {
         return fail();
@@ -508,7 +509,7 @@ expected<file_stat, error_info> stat(const native_cstring p)
 
 expected<file_stat, error_info> lstat(const native_cstring p)
 {
-    file_guard h = open_path(p, FILE_READ_ATTRIBUTES, FILE_FLAG_OPEN_REPARSE_POINT);
+    scoped_handle h = open_path(p, FILE_READ_ATTRIBUTES, FILE_FLAG_OPEN_REPARSE_POINT);
     if (!h.is_valid())
     {
         return fail();
@@ -561,7 +562,7 @@ success_info set_permissions(const native_cstring p, file_permissions mode, bool
 
     if (follow_symlinks)
     {
-        file_guard h = open_path(p, FILE_READ_ATTRIBUTES | FILE_WRITE_ATTRIBUTES);
+        scoped_handle h = open_path(p, FILE_READ_ATTRIBUTES | FILE_WRITE_ATTRIBUTES);
         if (!h.is_valid())
         {
             return fail();
@@ -603,7 +604,7 @@ success_info set_permissions(native_handle h, file_permissions mode)
 
 success_info set_modified_time(const native_cstring p, file_time t)
 {
-    file_guard h = open_path(p, FILE_WRITE_ATTRIBUTES);
+    scoped_handle h = open_path(p, FILE_WRITE_ATTRIBUTES);
     if (!h.is_valid())
     {
         return fail();
@@ -627,7 +628,7 @@ success_info set_modified_time(native_handle h, file_time t)
 
 expected<uint64_t, error_info> file_size(const native_cstring p)
 {
-    file_guard h = open_path(p, FILE_READ_ATTRIBUTES); // follows symlinks
+    scoped_handle h = open_path(p, FILE_READ_ATTRIBUTES); // follows symlinks
     if (!h.is_valid())
     {
         return fail();
@@ -649,7 +650,7 @@ expected<uint64_t, error_info> file_size(const native_cstring p)
 
 success_info resize_file(const native_cstring p, uint64_t size)
 {
-    file_guard h = open_path(p, FILE_WRITE_DATA);
+    scoped_handle h = open_path(p, FILE_WRITE_DATA);
     if (!h.is_valid())
     {
         return fail();
@@ -691,7 +692,7 @@ expected<bool, error_info> exists(const native_cstring p)
     if (attrs & FILE_ATTRIBUTE_REPARSE_POINT)
     {
         // follow the link so a dangling symlink does not "exist" (stat semantics)
-        file_guard h = open_path(p, FILE_READ_ATTRIBUTES);
+        scoped_handle h = open_path(p, FILE_READ_ATTRIBUTES);
         if (!h.is_valid())
         {
             return exists_from_error(get_last_error());
@@ -740,17 +741,21 @@ success_info rename(const native_cstring from, const native_cstring to)
 // directory iteration
 //=============================================================================
 
-// Opaque in the header (struct directory; using directory_handle = directory*;)
-struct directory
-{
-    HANDLE find;
-    WIN32_FIND_DATAW data;
-    bool pending; // data holds an entry (from FindFirstFileEx) that was not returned yet
-    bool done;
-};
+static_assert(sizeof(directory_data::_data) == sizeof(WIN32_FIND_DATAW), "wrong size for WIN32_FIND_DATAW");
+static_assert(alignof(WIN32_FIND_DATAW) <= 4, "wrong alignment for WIN32_FIND_DATAW");
 
-expected<directory_handle, error_info> open_directory(const native_cstring p)
+static WIN32_FIND_DATAW& get_find_data(directory_data& d) noexcept
 {
+    return *reinterpret_cast<WIN32_FIND_DATAW*>(d._data);
+}
+
+success_info open_directory(directory_data& d, const native_cstring p)
+{
+    VX_ASSERT(!is_directory_open(d));
+    d._find = nullptr;
+    d._pending = false;
+    d._done = false;
+
     const size_t len = str::length(p);
     if (len == 0)
     {
@@ -776,61 +781,50 @@ expected<directory_handle, error_info> open_directory(const native_cstring p)
     w[n++] = L'*';
     w[n] = L'\0';
 
-    // the one allocation per opened directory: FindFirstFileEx needs a stable WIN32_FIND_DATAW
-    directory* d = static_cast<directory*>(mem::allocate(sizeof(directory)));
-    if (!d)
-    {
-        return fail_with(err::out_of_memory);
-    }
-
-    mem::set(d, 0, sizeof(directory));
-
-    d->find = ::FindFirstFileExW(
+    const HANDLE find = ::FindFirstFileExW(
         pattern.data(),
         FindExInfoBasic, // skip short names
-        &d->data,
+        &get_find_data(d),
         FindExSearchNameMatch,
         nullptr,
         FIND_FIRST_EX_LARGE_FETCH);
 
-    if (d->find == INVALID_HANDLE_VALUE)
+    if (find != INVALID_HANDLE_VALUE)
     {
-        if (::GetLastError() == ERROR_FILE_NOT_FOUND)
-        {
-            // directory exists but has no entries (volume roots have no "." / "..")
-            d->done = true;
-        }
-        else
-        {
-            const failure f = fail();
-            mem::deallocate_raw(d);
-            return f;
-        }
-    }
-    else
-    {
-        d->pending = true;
+        d._find = find;
+        d._pending = true;
+        return success_info{};
     }
 
-    return d;
+    if (::GetLastError() == ERROR_FILE_NOT_FOUND)
+    {
+        // directory exists but has no entries (volume roots have no "." / "..")
+        d._done = true;
+        return success_info{};
+    }
+
+    return fail();
 }
 
-expected<bool, error_info> read_directory(directory_handle d, directory_entry& entry)
+expected<bool, error_info> read_directory(directory_data& d, directory_entry& entry)
 {
+    VX_ASSERT(is_directory_open(d));
+    WIN32_FIND_DATAW& data = get_find_data(d);
+
     for (;;)
     {
-        if (d->done)
+        if (d._done)
         {
             return false;
         }
 
-        if (d->pending)
+        if (d._pending)
         {
-            d->pending = false;
+            d._pending = false;
         }
-        else if (!::FindNextFileW(d->find, &d->data))
+        else if (!::FindNextFileW(d._find, &data))
         {
-            d->done = true;
+            d._done = true;
 
             if (::GetLastError() == ERROR_NO_MORE_FILES)
             {
@@ -840,32 +834,29 @@ expected<bool, error_info> read_directory(directory_handle d, directory_entry& e
             return fail();
         }
 
-        if (is_dot_or_dotdot(d->data.cFileName))
+        if (is_dot_or_dotdot(data.cFileName))
         {
             continue;
         }
 
-        entry.name = d->data.cFileName; // valid until the next read_directory / close_directory
-        entry.type = type_from_find_data(d->data);
+        entry.name = data.cFileName; // valid until the next read_directory / close_directory
+        entry.type = type_from_find_data(data);
         return true;
     }
 }
 
-success_info close_directory(directory_handle d)
+success_info close_directory(directory_data& d)
 {
-    if (!d)
+    const HANDLE find = d._find;
+    d._find = nullptr;
+    d._pending = false;
+    d._done = false;
+
+    if (is_valid_handle(find) && !::FindClose(find))
     {
-        return success_info{};
+        return fail();
     }
 
-    if (d->find != INVALID_HANDLE_VALUE && !::FindClose(d->find))
-    {
-        const failure f = fail();
-        mem::deallocate_raw(d);
-        return f;
-    }
-
-    mem::deallocate_raw(d);
     return success_info{};
 }
 
@@ -910,7 +901,7 @@ success_info create_hard_link(const native_cstring target, const native_cstring 
 // https://github.com/microsoft/STL/blob/90820002693fe6eaaec2e55884472c654186207e/stl/src/filesystem.cpp#L542
 expected<size_t, error_info> read_symlink(const native_cstring p, native_char* buf, size_t cap)
 {
-    file_guard h = open_path(p, 0, FILE_FLAG_OPEN_REPARSE_POINT);
+    scoped_handle h = open_path(p, 0, FILE_FLAG_OPEN_REPARSE_POINT);
     if (!h.is_valid())
     {
         return fail();
@@ -984,7 +975,7 @@ expected<size_t, error_info> read_symlink(const native_cstring p, native_char* b
 // https://github.com/boostorg/filesystem/blob/30b312e5c0335831af61ad16802e888f5fb344ea/src/operations.cpp#L2686
 expected<size_t, error_info> canonical(const native_cstring p, native_char* buf, size_t cap)
 {
-    file_guard h = open_path(p, FILE_READ_ATTRIBUTES);
+    scoped_handle h = open_path(p, FILE_READ_ATTRIBUTES);
     if (!h.is_valid())
     {
         return fail();
@@ -1231,7 +1222,7 @@ expected<space_info, error_info> space(const native_cstring p)
     return info;
 }
 
-success_info copy_file_native(const native_cstring from, const native_cstring to, copy_options options)
+success_info copy_file(const native_cstring from, const native_cstring to, copy_options options)
 {
     // none behaves like std::filesystem::copy_options::none: an existing target is an error
     const DWORD flags = (options == copy_options::overwrite_existing) ? 0 : COPY_FILE_FAIL_IF_EXISTS;

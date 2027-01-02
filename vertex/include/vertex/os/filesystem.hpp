@@ -3,8 +3,8 @@
 #include "vertex/base/flags.hpp"
 #include "vertex/base/types.hpp"
 #include "vertex/config/export.hpp"
-#include "vertex/core/expected.hpp"
-#include "vertex/core/time/time_point.hpp"
+#include "vertex/base/error/expected.hpp"
+#include "vertex/base/time/time_point.hpp"
 #include "vertex/os/error_info.hpp"
 #include "vertex/os/handle.hpp"
 #include "vertex/os/native_string.hpp"
@@ -127,6 +127,8 @@ VX_API expected<file_stat, error_info> stat(const native_cstring p);  // follows
 VX_API expected<file_stat, error_info> lstat(const native_cstring p); // does not follow symlinks
 VX_API expected<file_stat, error_info> fstat(native_handle h);
 
+// If p is a symlink and is not followed, this does nothing on systems where links have no
+// permissions of their own (Linux).
 VX_API success_info set_permissions(const native_cstring p, file_permissions mode, bool follow_symlinks = true);
 VX_API success_info set_permissions(native_handle h, file_permissions mode);
 
@@ -157,8 +159,21 @@ VX_API success_info rename(const native_cstring from, const native_cstring to);
 // directory iteration
 //=========================================================================
 
-struct directory; // opaque, defined per platform in the .cpp
-using directory_handle = directory*;
+// Plain data, no allocation. Don't copy or move it while it is open.
+// The fields start with an underscore because only the functions below may use them.
+struct directory_data
+{
+#if defined(VX_OS_WINDOWS)
+    void* _find = nullptr; // HANDLE
+    bool _pending = false; // _data holds an entry that was not returned yet
+    bool _done = false;
+
+    // WIN32_FIND_DATAW. Verified against the real type by static_assert in the .cpp.
+    alignas(4) unsigned char _data[592];
+#else
+    void* _stream = nullptr; // DIR*
+#endif
+};
 
 struct directory_entry
 {
@@ -166,9 +181,18 @@ struct directory_entry
     file_type type;
 };
 
-VX_API expected<directory_handle, error_info> open_directory(const native_cstring p);
-VX_API expected<bool, error_info> read_directory(directory_handle d, directory_entry& entry); // false at end, never yields "." or ".."
-VX_API success_info close_directory(directory_handle d);                                      // frees d, also on failure
+VX_API success_info open_directory(directory_data& d, const native_cstring p);           // d must not be open
+VX_API expected<bool, error_info> read_directory(directory_data& d, directory_entry& entry); // false at end, never yields "." or ".."
+VX_API success_info close_directory(directory_data& d);                                  // leaves d empty, also on failure
+
+inline bool is_directory_open(const directory_data& d) noexcept
+{
+#if defined(VX_OS_WINDOWS)
+    return d._done || is_valid_handle(d._find);
+#else
+    return d._stream != nullptr;
+#endif
+}
 
 //=========================================================================
 // links
@@ -187,7 +211,8 @@ VX_API expected<size_t, error_info> read_symlink(const native_cstring p, native_
 // Resolves symlinks. The path must exist.
 VX_API expected<size_t, error_info> canonical(const native_cstring p, native_char* buf, size_t cap);
 
-// Lexical only: no symlink resolution, and the path need not exist.
+// Lexical only: no symlink resolution, and the path need not exist. Windows also resolves
+// "." and "..". POSIX keeps them, because "a/.." is not always "." if a is a symlink.
 VX_API expected<size_t, error_info> absolute(const native_cstring p, native_char* buf, size_t cap);
 
 VX_API expected<size_t, error_info> current_directory(native_char* buf, size_t cap);
@@ -233,10 +258,11 @@ enum class copy_options
     fail_if_exists
 };
 
-// Fast path: reflink / copy_file_range / sendfile / CopyFileEx.
-// Returns err::unsupported_operation if there is no fast path, so the front end
-// can fall back to read/write.
-VX_API success_info copy_file_native(const native_cstring from, const native_cstring to, copy_options options);
+// Copies the contents and permissions of a regular file. Follows symlinks. Lets the system
+// do the copy where it can (reflink, copy_file_range, sendfile, CopyFileEx).
+// If it fails, a file that this created is removed again, but an existing file that was
+// being overwritten is lost.
+VX_API success_info copy_file(const native_cstring from, const native_cstring to, copy_options options);
 
 } // namespace fs
 } // namespace os

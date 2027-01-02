@@ -129,6 +129,7 @@ function(vx_check_features TARGET)
 
         # Filesystem
         vx_check_function(${TARGET} "statx" HAVE_STATX)
+        vx_check_function(${TARGET} "copy_file_range" HAVE_COPY_FILE_RANGE)
 
         # Shared libraries
         vx_link_dlopen(${TARGET})

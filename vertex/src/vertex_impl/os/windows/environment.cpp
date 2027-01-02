@@ -89,22 +89,22 @@ success_info open_entries(entry_iterator& it)
 {
     close_entries(it);
 
-    it.m_block = ::GetEnvironmentStringsW();
-    if (!it.m_block)
+    it._block = ::GetEnvironmentStringsW();
+    if (!it._block)
     {
         return fail();
     }
 
-    it.m_current = it.m_block;
+    it._current = it._block;
     return success_info{};
 }
 
 native_cstring next_entry(entry_iterator& it)
 {
-    while (it.m_current && *it.m_current != L'\0')
+    while (it._current && *it._current != L'\0')
     {
-        const native_cstring entry = it.m_current;
-        it.m_current += str::length(entry) + 1;
+        const native_cstring entry = it._current;
+        it._current += str::length(entry) + 1;
 
         // skip the hidden per-drive entries, which start with '='
         if (*entry != L'=')
@@ -118,68 +118,11 @@ native_cstring next_entry(entry_iterator& it)
 
 void close_entries(entry_iterator& it) noexcept
 {
-    if (it.m_block)
+    if (it._block)
     {
-        ::FreeEnvironmentStringsW(it.m_block);
+        ::FreeEnvironmentStringsW(it._block);
     }
     it = entry_iterator{};
-}
-
-success_info make_block(const native_cstring* entries,
-    void* buffer, size_t capacity, size_t& size, block& out)
-{
-    size = 0;
-    out = nullptr;
-
-    if (!entries || (!buffer && capacity != 0))
-    {
-        return err::invalid_argument;
-    }
-
-    for (size_t i = 0; entries[i] != nullptr; ++i)
-    {
-        if (name_length(entries[i]) == 0)
-        {
-            return err::invalid_argument;
-        }
-    }
-
-    size_t chars = 0; // including each terminator
-    for (native_cstring e = nullptr; (e = next_by_name(entries, e)) != nullptr;)
-    {
-        chars += str::length(e) + 1;
-    }
-
-    // ends with an empty string, and an empty block needs two nulls
-    size = (chars + (chars != 0 ? 1 : 2)) * sizeof(wchar_t);
-
-    if (capacity < size)
-    {
-        return err::size_error;
-    }
-
-    if (reinterpret_cast<uintptr_t>(buffer) % alignof(wchar_t) != 0)
-    {
-        return err::invalid_argument;
-    }
-
-    wchar_t* dst = static_cast<wchar_t*>(buffer);
-
-    for (native_cstring e = nullptr; (e = next_by_name(entries, e)) != nullptr;)
-    {
-        for (native_cstring src = e; (*dst++ = *src) != L'\0'; ++src)
-        {
-        }
-    }
-
-    if (chars == 0)
-    {
-        *dst++ = L'\0';
-    }
-    *dst = L'\0';
-
-    out = static_cast<wchar_t*>(buffer);
-    return success_info{};
 }
 
 //=========================================================================

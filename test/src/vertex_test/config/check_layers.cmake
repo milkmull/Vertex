@@ -6,24 +6,25 @@
 
 cmake_minimum_required(VERSION 3.15)
 
-# What each layer may include, besides itself. Add os and std here when they are
-# ready to be checked.
-set(LAYERS config base cpu core)
+# What each layer may include, besides itself.
+set(LAYERS config base cpu os std)
 set(ALLOWED_config "")
 set(ALLOWED_base config)
 set(ALLOWED_cpu config base)
-set(ALLOWED_core config base cpu)
+set(ALLOWED_os config base cpu)
+set(ALLOWED_std config base cpu os)
 
 # The only exceptions, as "file -> include"
 set(EXCEPTIONS
-    # heap memory comes from the os
-    "include/vertex/core/memory.hpp -> vertex/os/heap.hpp"
     # the lock pool needs a native lock
     "src/vertex_impl/cpu/atomic/lock_pool.cpp -> vertex_impl/os/windows/windows.hpp"
 )
 
-# core/memory.hpp includes this file, so it is held to stricter rules than the rest of os
-set(ALLOWED_heap config base)
+# Files that are not part of the build and still use old paths. Remove them from this
+# list as they are ported or deleted.
+set(IGNORED
+    "src/vertex_impl/os/dummy/.*"
+)
 
 set(ERRORS "")
 
@@ -61,13 +62,15 @@ foreach(LAYER IN LISTS LAYERS)
         message(FATAL_ERROR "No files found for layer '${LAYER}' in '${VX_ROOT}'")
     endif()
 
+    foreach(PATTERN IN LISTS IGNORED)
+        list(FILTER FILES EXCLUDE REGEX "^${PATTERN}$")
+    endforeach()
+
     foreach(FILE IN LISTS FILES)
         check_file("${FILE}" "${LAYER}" "${ALLOWED_${LAYER}}")
     endforeach()
 
 endforeach()
-
-check_file("include/vertex/os/heap.hpp" "" "${ALLOWED_heap}")
 
 # The tests of base must not need anything above it either
 file(GLOB_RECURSE FILES RELATIVE "${VX_ROOT}" "${VX_ROOT}/../test/src/vertex_test/base/*.[ch]pp")

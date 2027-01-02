@@ -4,7 +4,7 @@
 namespace vx {
 namespace os {
 
-void close_handle(native_handle h)
+void close_handle(native_handle h) noexcept
 {
     ::CloseHandle(h);
 }

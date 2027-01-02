@@ -4,6 +4,7 @@
 #include "vertex/os/native_string.hpp"
 #include "vertex/os/shared_library.hpp"
 #include "vertex_impl/os/failure.hpp"
+#include "vertex_impl/os/scoped.hpp"
 #include "vertex_impl/os/windows/time_helpers.hpp"
 #include "vertex_impl/os/windows/windows.hpp"
 
@@ -57,25 +58,25 @@ using SetWaitableTimerEx_t = BOOL(WINAPI*)(HANDLE hTimer, const LARGE_INTEGER* l
 
 struct waitable_timer_tools
 {
-    shared_library::guard kernel32;
+    scoped_library kernel32;
     CreateWaitableTimerExW_t CreateWaitableTimerExW = nullptr;
     SetWaitableTimerEx_t SetWaitableTimerEx = nullptr;
 
     waitable_timer_tools()
     {
-        if (!kernel32.load(VX_OS_NATIVE_LITERAL("kernel32.dll")))
+        if (!load(kernel32, VX_OS_NATIVE_LITERAL("kernel32.dll")))
         {
             return;
         }
 
-        CreateWaitableTimerExW = kernel32.get<CreateWaitableTimerExW_t>("CreateWaitableTimerExW");
-        SetWaitableTimerEx = kernel32.get<SetWaitableTimerEx_t>("SetWaitableTimerEx");
+        CreateWaitableTimerExW = get_symbol<CreateWaitableTimerExW_t>(kernel32, "CreateWaitableTimerExW");
+        SetWaitableTimerEx = get_symbol<SetWaitableTimerEx_t>(kernel32, "SetWaitableTimerEx");
 
         if (!available())
         {
             CreateWaitableTimerExW = nullptr;
             SetWaitableTimerEx = nullptr;
-            kernel32.free();
+            kernel32.close();
         }
     }
 
@@ -96,7 +97,7 @@ static const waitable_timer_tools& get_timer_tools() noexcept
 // One high resolution timer per thread. Null if unsupported (before Windows 10 1803).
 static HANDLE get_waitable_timer()
 {
-    static thread_local handle_guard timer;
+    static thread_local scoped_handle timer;
     static thread_local bool tried = false;
 
     if (!tried)
@@ -108,21 +109,21 @@ static HANDLE get_waitable_timer()
         const waitable_timer_tools& tools = get_timer_tools();
         if (tools.available())
         {
-            timer = tools.CreateWaitableTimerExW(NULL, NULL, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
+            timer = scoped_handle{ tools.CreateWaitableTimerExW(NULL, NULL, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS) };
         }
     }
 
-    // an empty guard holds INVALID_HANDLE_VALUE, which is not null
+    // an empty one holds INVALID_HANDLE_VALUE, which is not null
     return timer.is_valid() ? timer.get() : NULL;
 }
 
 static HANDLE get_waitable_event()
 {
-    static thread_local handle_guard event;
+    static thread_local scoped_handle event;
 
     if (!event.is_valid())
     {
-        event = ::CreateEvent(NULL, FALSE, FALSE, NULL);
+        event = scoped_handle{ ::CreateEvent(NULL, FALSE, FALSE, NULL) };
     }
 
     return event.is_valid() ? event.get() : NULL;
@@ -203,7 +204,7 @@ void sleep(time::duration d)
 // Datetime
 //=============================================================================
 
-success_info time_to_datetime(time::time_point t, bool local, datetime_fields& out)
+success_info time_to_datetime(time::time_point t, bool local, time::datetime_fields& out)
 {
     // Every time_point is within FILETIME's range (int64 nanoseconds spans
     // about 1677..2262), so this conversion cannot fail.

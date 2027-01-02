@@ -2,7 +2,7 @@
 
 #include "vertex/config/os.hpp"
 #include "vertex/base/types.hpp"
-#include "vertex/core/character.hpp"
+#include "vertex/base/string/character.hpp"
 #include "vertex/os/native_string.hpp"
 
 // Non-allocating path parsing and comparison using the native character type.

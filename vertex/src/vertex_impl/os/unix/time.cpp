@@ -1,6 +1,6 @@
 #include "vertex/os/time.hpp"
-#include "vertex/core/time/duration.hpp"
-#include "vertex/core/time/time_point.hpp"
+#include "vertex/base/time/duration.hpp"
+#include "vertex/base/time/time_point.hpp"
 #include "vertex_impl/os/failure.hpp"
 
 #include <errno.h>
@@ -214,7 +214,7 @@ void sleep(time::duration d)
 // Datetime
 //=============================================================================
 
-success_info time_to_datetime(time::time_point t, bool local, datetime_fields& out)
+success_info time_to_datetime(time::time_point t, bool local, time::datetime_fields& out)
 {
     const int64_t total = t.time_since_epoch().as_nanoseconds();
     int64_t seconds = total / time::nanoseconds_per_second;

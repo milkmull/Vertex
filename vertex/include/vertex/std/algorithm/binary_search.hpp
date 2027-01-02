@@ -1,27 +1,26 @@
 #pragma once
 
-#include "vertex/std/_simd/simd_algorithms.hpp"
-#include "vertex/std/algorithm/functional.hpp"
-#include "vertex/std/iterator/iterator.hpp"
-#include "vertex/std/memory/_priv/memory_core.hpp"
-#include "vertex/std/type_traits.hpp"
-#include "vertex/std/util.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/base/types.hpp"
+#include "vertex/std/functional/functional.hpp"
+#include "vertex/std/iterator.hpp"
+#include "vertex/std/traits/iterator_traits.hpp"
 
 namespace vx {
 namespace range {
-namespace _range_priv {
+namespace detail {
 
 // First position in [first, first + n) where pred is false. pred must be
 // true for a prefix of the range and false for the rest.
 template <typename IT, typename Pred>
 constexpr IT partition_point_n(IT first, size_t n, Pred pred)
 {
-    VX_IF_CONSTEXPR (traits::is_random_access_iterator<IT>::value)
+    if constexpr (traits::is_random_access_iterator<IT>::value)
     {
         while (n > 1)
         {
             const size_t half = n / 2;
-            first += pred(*(first + (half - 1))) ? half : 0;
+            first += pred(*(first + static_cast<traits::iter_difference_t<IT>>(half - 1))) ? static_cast<traits::iter_difference_t<IT>>(half) : 0;
             n -= half;
         }
 
@@ -50,13 +49,13 @@ constexpr IT partition_point_n(IT first, size_t n, Pred pred)
     }
 }
 
-} // namespace _range_priv
+} // namespace detail
 
 // First element for which !comp(element, value), or last.
 template <typename T, typename U, typename Compare>
 constexpr T* lower_bound(T* ptr, size_t n, const U& value, Compare comp)
 {
-    return _range_priv::partition_point_n(ptr, n, [&](const auto& e)
+    return detail::partition_point_n(ptr, n, [&](const auto& e)
         { return comp(e, value); });
 }
 
@@ -69,8 +68,8 @@ constexpr T* lower_bound(T* ptr, size_t n, const U& value)
 template <typename IT, typename U, typename Compare, VX_REQUIRES(traits::is_iterator<IT>::value)>
 constexpr IT lower_bound(IT first, IT last, const U& value, Compare comp)
 {
-    VX_PRIV_ASSERT_VALID_ITER_RANGE(first, last);
-    return _range_priv::partition_point_n(first, static_cast<size_t>(vx::distance(first, last)), [&](const auto& e)
+    VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
+    return detail::partition_point_n(first, static_cast<size_t>(vx::distance(first, last)), [&](const auto& e)
         { return comp(e, value); });
 }
 
@@ -84,7 +83,7 @@ constexpr IT lower_bound(IT first, IT last, const U& value)
 template <typename T, typename U, typename Compare>
 constexpr T* upper_bound(T* ptr, size_t n, const U& value, Compare comp)
 {
-    return _range_priv::partition_point_n(ptr, n, [&](const auto& e)
+    return detail::partition_point_n(ptr, n, [&](const auto& e)
         { return !comp(value, e); });
 }
 
@@ -97,8 +96,8 @@ constexpr T* upper_bound(T* ptr, size_t n, const U& value)
 template <typename IT, typename U, typename Compare, VX_REQUIRES(traits::is_iterator<IT>::value)>
 constexpr IT upper_bound(IT first, IT last, const U& value, Compare comp)
 {
-    VX_PRIV_ASSERT_VALID_ITER_RANGE(first, last);
-    return _range_priv::partition_point_n(first, static_cast<size_t>(vx::distance(first, last)), [&](const auto& e)
+    VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
+    return detail::partition_point_n(first, static_cast<size_t>(vx::distance(first, last)), [&](const auto& e)
         { return !comp(value, e); });
 }
 
@@ -108,29 +107,36 @@ constexpr IT upper_bound(IT first, IT last, const U& value)
     return range::upper_bound(first, last, value, vx::less<>{});
 }
 
+template <typename T>
+struct equal_range_result
+{
+    T lower_bound;
+    T upper_bound;
+};
+
 // [lower_bound, upper_bound)
 template <typename T, typename U, typename Compare>
-constexpr vx::pair<T*, T*> equal_range(T* ptr, size_t n, const U& value, Compare comp)
+constexpr equal_range_result<T*> equal_range(T* ptr, size_t n, const U& value, Compare comp)
 {
     T* const lo = range::lower_bound(ptr, n, value, comp);
-    return vx::pair<T*, T*>(lo, range::upper_bound(lo, n - static_cast<size_t>(lo - ptr), value, comp));
+    return equal_range_result<T*>{ lo, range::upper_bound(lo, n - static_cast<size_t>(lo - ptr), value, comp) };
 }
 
 template <typename T, typename U>
-constexpr vx::pair<T*, T*> equal_range(T* ptr, size_t n, const U& value)
+constexpr equal_range_result<T*> equal_range(T* ptr, size_t n, const U& value)
 {
     return range::equal_range(ptr, n, value, vx::less<>{});
 }
 
 template <typename IT, typename U, typename Compare, VX_REQUIRES(traits::is_iterator<IT>::value)>
-constexpr vx::pair<IT, IT> equal_range(IT first, IT last, const U& value, Compare comp)
+constexpr equal_range_result<IT> equal_range(IT first, IT last, const U& value, Compare comp)
 {
     const IT lo = range::lower_bound(first, last, value, comp);
-    return vx::pair<IT, IT>(lo, range::upper_bound(lo, last, value, comp));
+    return equal_range_result<IT>{ lo, range::upper_bound(lo, last, value, comp) };
 }
 
 template <typename IT, typename U, VX_REQUIRES(traits::is_iterator<IT>::value)>
-constexpr vx::pair<IT, IT> equal_range(IT first, IT last, const U& value)
+constexpr equal_range_result<IT> equal_range(IT first, IT last, const U& value)
 {
     return range::equal_range(first, last, value, vx::less<>{});
 }
@@ -159,6 +165,20 @@ template <typename IT, typename U, VX_REQUIRES(traits::is_iterator<IT>::value)>
 constexpr bool binary_search(IT first, IT last, const U& value)
 {
     return range::binary_search(first, last, value, vx::less<>{});
+}
+
+// First element for which pred is false. pred must be true for a prefix.
+template <typename T, typename Pred>
+constexpr T* partition_point(T* ptr, size_t n, Pred pred)
+{
+    return detail::partition_point_n(ptr, n, pred);
+}
+
+template <typename IT, typename Pred, VX_REQUIRES(traits::is_iterator<IT>::value)>
+constexpr IT partition_point(IT first, IT last, Pred pred)
+{
+    VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
+    return detail::partition_point_n(first, static_cast<size_t>(vx::distance(first, last)), pred);
 }
 
 } // namespace range

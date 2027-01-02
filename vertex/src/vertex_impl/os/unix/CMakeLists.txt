@@ -3,8 +3,8 @@
 #--------------------------------------------------------------------
 
 target_sources(Vertex PRIVATE
-    # Commented out files are not written yet
     unix.hpp
+    line_reader.hpp
     error_code.cpp
     error_format.cpp
     handle.cpp
@@ -13,13 +13,16 @@ target_sources(Vertex PRIVATE
     pipe.cpp
     environment.cpp
     process.cpp
-    #shared_library.cpp
-    #entropy.cpp
-    #time_helpers.hpp
+    shared_library.cpp
+    entropy.cpp
     time.cpp
-    #filesystem.cpp
+    filesystem.cpp
     mutex.cpp
+    thread_id.hpp
     thread.cpp
+    this_process.cpp
+    this_thread.cpp
+    system_info.cpp
     locale.cpp
 )
 

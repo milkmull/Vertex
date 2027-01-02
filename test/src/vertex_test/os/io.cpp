@@ -1,6 +1,7 @@
 #include "vertex_test/test.hpp"
 #include "vertex/os/io.hpp"
-#include "vertex/std/memory.hpp"
+#include "vertex/base/memory.hpp"
+#include "vertex/os/heap.hpp"
 
 using namespace vx;
 

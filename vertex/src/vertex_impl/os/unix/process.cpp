@@ -1,5 +1,5 @@
 #include "vertex/os/process.hpp"
-#include "vertex/core/assert.hpp"
+#include "vertex/base/error/assert.hpp"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -171,7 +171,7 @@ static bool create_error_pipe(int (&fds)[2]) noexcept
 success_info spawn(process_data& p, const config& cfg)
 {
     // p must be empty, and args must name a program
-    VX_ASSERT(p.m_pid == 0);
+    VX_ASSERT(p._pid == invalid_process_id);
     VX_ASSERT(cfg.args);
     VX_ASSERT(cfg.args[0]);
 
@@ -236,15 +236,15 @@ success_info spawn(process_data& p, const config& cfg)
         return fail();
     }
 
-    p.m_pid = static_cast<process_id>(pid);
+    p._pid = static_cast<process_id>(pid);
     return success_info{};
 }
 
 wait_result wait(process_data& p, bool block)
 {
-    VX_ASSERT(p.m_pid != 0); // waitpid(0) would reap any child in the group
+    VX_ASSERT(p._pid != invalid_process_id); // waitpid(0) would reap any child in the group
 
-    if (p.m_reaped)
+    if (p._reaped)
     {
         return wait_result::exited;
     }
@@ -253,7 +253,7 @@ wait_result wait(process_data& p, bool block)
     pid_t result;
     do
     {
-        result = ::waitpid(static_cast<pid_t>(p.m_pid), &status, block ? 0 : WNOHANG);
+        result = ::waitpid(static_cast<pid_t>(p._pid), &status, block ? 0 : WNOHANG);
     } while (result < 0 && errno == EINTR);
 
     if (result == 0)
@@ -266,25 +266,25 @@ wait_result wait(process_data& p, bool block)
         return wait_result::failed;
     }
 
-    p.m_reaped = true;
-    p.m_exit_code = WIFSIGNALED(status) ? 128 + WTERMSIG(status) : WEXITSTATUS(status);
+    p._reaped = true;
+    p._exit_code = WIFSIGNALED(status) ? 128 + WTERMSIG(status) : WEXITSTATUS(status);
     return wait_result::exited;
 }
 
 success_info kill(process_data& p, bool force)
 {
-    if (p.m_pid == 0)
+    if (p._pid == invalid_process_id)
     {
         return err::invalid_argument;
     }
 
     // the pid may belong to another process once reaped
-    if (p.m_reaped)
+    if (p._reaped)
     {
         return success_info{};
     }
 
-    if (::kill(static_cast<pid_t>(p.m_pid), force ? SIGKILL : SIGTERM) != 0)
+    if (::kill(static_cast<pid_t>(p._pid), force ? SIGKILL : SIGTERM) != 0)
     {
         return fail();
     }
@@ -292,40 +292,28 @@ success_info kill(process_data& p, bool force)
     return success_info{};
 }
 
-success_info get_exit_code(const process_data& p, int& exit_code)
+success_info get_exit_code(const process_data& p, exit_code& code)
 {
     // only known once wait has returned exited
-    if (!p.m_reaped)
+    if (!p._reaped)
     {
         return err::failed;
     }
 
-    exit_code = p.m_exit_code;
+    code = p._exit_code;
     return success_info{};
 }
 
 void close(process_data& p) noexcept
 {
     // reap a finished child. One that is still running stays a zombie after it exits.
-    if (p.m_pid != 0 && !p.m_reaped)
+    if (p._pid != invalid_process_id && !p._reaped)
     {
         wait(p, false);
     }
     p = process_data{};
 }
 
-//=============================================================================
-// this_process
-//=============================================================================
-
-namespace this_process {
-
-process_id get_pid() noexcept
-{
-    return static_cast<process_id>(::getpid());
-}
-
-} // namespace this_process
 } // namespace process
 } // namespace os
 } // namespace vx

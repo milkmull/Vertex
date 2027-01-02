@@ -28,27 +28,27 @@ namespace mutex {
 
 success_info create(mutex_data& m)
 {
-    return check(::pthread_mutex_init(&m.m_handle, nullptr));
+    return check(::pthread_mutex_init(&m._handle, nullptr));
 }
 
 void destroy(mutex_data& m) noexcept
 {
-    ::pthread_mutex_destroy(&m.m_handle);
+    ::pthread_mutex_destroy(&m._handle);
 }
 
 success_info lock(mutex_data& m)
 {
-    return check(::pthread_mutex_lock(&m.m_handle));
+    return check(::pthread_mutex_lock(&m._handle));
 }
 
 bool try_lock(mutex_data& m) noexcept
 {
-    return ::pthread_mutex_trylock(&m.m_handle) == 0;
+    return ::pthread_mutex_trylock(&m._handle) == 0;
 }
 
 void unlock(mutex_data& m) noexcept
 {
-    ::pthread_mutex_unlock(&m.m_handle);
+    ::pthread_mutex_unlock(&m._handle);
 }
 
 } // namespace mutex
@@ -69,7 +69,7 @@ success_info create(recursive_mutex_data& m)
     error = ::pthread_mutexattr_settype(&attr, PTHREAD_MUTEX_RECURSIVE);
     if (error == 0)
     {
-        error = ::pthread_mutex_init(&m.m_handle, &attr);
+        error = ::pthread_mutex_init(&m._handle, &attr);
     }
 
     ::pthread_mutexattr_destroy(&attr);
@@ -78,22 +78,22 @@ success_info create(recursive_mutex_data& m)
 
 void destroy(recursive_mutex_data& m) noexcept
 {
-    ::pthread_mutex_destroy(&m.m_handle);
+    ::pthread_mutex_destroy(&m._handle);
 }
 
 success_info lock(recursive_mutex_data& m)
 {
-    return check(::pthread_mutex_lock(&m.m_handle));
+    return check(::pthread_mutex_lock(&m._handle));
 }
 
 bool try_lock(recursive_mutex_data& m) noexcept
 {
-    return ::pthread_mutex_trylock(&m.m_handle) == 0;
+    return ::pthread_mutex_trylock(&m._handle) == 0;
 }
 
 void unlock(recursive_mutex_data& m) noexcept
 {
-    ::pthread_mutex_unlock(&m.m_handle);
+    ::pthread_mutex_unlock(&m._handle);
 }
 
 #else
@@ -111,38 +111,38 @@ static void store_owner(thread_id& owner, thread_id value) noexcept
 
 success_info create(recursive_mutex_data& m)
 {
-    m.m_owner = invalid_thread_id;
-    m.m_count = 0;
-    return check(::pthread_mutex_init(&m.m_handle, nullptr));
+    m._owner = invalid_thread_id;
+    m._count = 0;
+    return check(::pthread_mutex_init(&m._handle, nullptr));
 }
 
 void destroy(recursive_mutex_data& m) noexcept
 {
-    ::pthread_mutex_destroy(&m.m_handle);
+    ::pthread_mutex_destroy(&m._handle);
 }
 
 success_info lock(recursive_mutex_data& m)
 {
-    const thread_id self = thread::this_thread::get_id();
+    const thread_id self = this_thread::get_id();
 
     // only this thread can have stored its own id, so no lock is needed to check
-    if (load_owner(m.m_owner) == self)
+    if (load_owner(m._owner) == self)
     {
-        if (m.m_count == static_cast<size_t>(-1))
+        if (m._count == static_cast<size_t>(-1))
         {
             return err::out_of_range;
         }
-        ++m.m_count;
+        ++m._count;
     }
     else
     {
-        const success_info result = check(::pthread_mutex_lock(&m.m_handle));
+        const success_info result = check(::pthread_mutex_lock(&m._handle));
         if (!result)
         {
             return result;
         }
-        store_owner(m.m_owner, self);
-        m.m_count = 1;
+        store_owner(m._owner, self);
+        m._count = 1;
     }
 
     return success_info{};
@@ -150,40 +150,40 @@ success_info lock(recursive_mutex_data& m)
 
 bool try_lock(recursive_mutex_data& m) noexcept
 {
-    const thread_id self = thread::this_thread::get_id();
+    const thread_id self = this_thread::get_id();
 
-    if (load_owner(m.m_owner) == self)
+    if (load_owner(m._owner) == self)
     {
-        if (m.m_count == static_cast<size_t>(-1))
+        if (m._count == static_cast<size_t>(-1))
         {
             return false;
         }
-        ++m.m_count;
+        ++m._count;
         return true;
     }
 
-    if (::pthread_mutex_trylock(&m.m_handle) != 0)
+    if (::pthread_mutex_trylock(&m._handle) != 0)
     {
         return false;
     }
 
-    store_owner(m.m_owner, self);
-    m.m_count = 1;
+    store_owner(m._owner, self);
+    m._count = 1;
     return true;
 }
 
 void unlock(recursive_mutex_data& m) noexcept
 {
     // ignore unlocks from a thread that does not hold the lock
-    if (load_owner(m.m_owner) != thread::this_thread::get_id())
+    if (load_owner(m._owner) != this_thread::get_id())
     {
         return;
     }
 
-    if (--m.m_count == 0)
+    if (--m._count == 0)
     {
-        store_owner(m.m_owner, invalid_thread_id);
-        ::pthread_mutex_unlock(&m.m_handle);
+        store_owner(m._owner, invalid_thread_id);
+        ::pthread_mutex_unlock(&m._handle);
     }
 }
 

@@ -13,7 +13,7 @@
 #include "vertex/base/utility.hpp"
 
 // Constructs and destroys objects in memory that already exists. The functions that also
-// allocate and free it are in vertex/core/memory/object_lifetime.hpp.
+// allocate and free it are in vertex/std/memory/object_lifetime.hpp.
 
 namespace vx {
 namespace mem {

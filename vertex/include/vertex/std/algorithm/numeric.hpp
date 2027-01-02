@@ -1,27 +1,25 @@
 #pragma once
 
-#include "vertex/std/_simd/simd_algorithms.hpp"
-#include "vertex/std/algorithm/functional.hpp"
-#include "vertex/std/iterator/iterator.hpp"
-#include "vertex/std/memory/_priv/memory_core.hpp"
-#include "vertex/std/type_traits.hpp"
-#include "vertex/std/util.hpp"
+#include "vertex/base/requires.hpp"
+#include "vertex/base/traits/value_type.hpp"
+#include "vertex/base/utility.hpp"
+#include "vertex/std/iterator.hpp"
+#include "vertex/std/traits/iterator_traits.hpp"
 
 namespace vx {
 namespace range {
 
-//=========================================================================
-// 10. numeric
-//=========================================================================
-
 template <typename IT, typename T, VX_REQUIRES(traits::is_iterator<IT>::value)>
 constexpr T accumulate(IT first, IT last, T init)
 {
-    VX_PRIV_ASSERT_VALID_ITER_RANGE(first, last);
+    VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
 
-    for (; first != last; ++first)
+    auto it = vx::unwrap(first);
+    const auto end = vx::unwrap(last);
+
+    for (; it != end; ++it)
     {
-        init = _range_priv::as_rvalue(init) + *first;
+        init = vx::move(init) + *it;
     }
 
     return init;
@@ -30,36 +28,31 @@ constexpr T accumulate(IT first, IT last, T init)
 template <typename IT, typename T, typename Op, VX_REQUIRES(traits::is_iterator<IT>::value)>
 constexpr T accumulate(IT first, IT last, T init, Op op)
 {
-    VX_PRIV_ASSERT_VALID_ITER_RANGE(first, last);
+    VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
 
-    for (; first != last; ++first)
+    auto it = vx::unwrap(first);
+    const auto end = vx::unwrap(last);
+
+    for (; it != end; ++it)
     {
-        init = op(_range_priv::as_rvalue(init), *first);
+        init = op(vx::move(init), *it);
     }
 
     return init;
 }
 
-// first = value, value + 1, value + 2, ...
-template <typename IT, typename T, VX_REQUIRES(traits::is_iterator<IT>::value)>
-constexpr void iota(IT first, IT last, T value)
-{
-    VX_PRIV_ASSERT_VALID_ITER_RANGE(first, last);
-
-    for (; first != last; ++first, ++value)
-    {
-        *first = value;
-    }
-}
-
 template <typename IT1, typename IT2, typename T, VX_REQUIRES((traits::is_iterator<IT1>::value && traits::is_iterator<IT2>::value))>
 constexpr T inner_product(IT1 first1, IT1 last1, IT2 first2, T init)
 {
-    VX_PRIV_ASSERT_VALID_ITER_RANGE(first1, last1);
+    VX_DETAIL_ASSERT_VALID_ITER_RANGE(first1, last1);
 
-    for (; first1 != last1; ++first1, ++first2)
+    auto it1 = vx::unwrap(first1);
+    const auto end1 = vx::unwrap(last1);
+    auto it2 = vx::unwrap(first2);
+
+    for (; it1 != end1; ++it1, ++it2)
     {
-        init = _range_priv::as_rvalue(init) + *first1 * *first2;
+        init = vx::move(init) + *it1 * *it2;
     }
 
     return init;
@@ -68,11 +61,15 @@ constexpr T inner_product(IT1 first1, IT1 last1, IT2 first2, T init)
 template <typename IT1, typename IT2, typename T, typename Op1, typename Op2, VX_REQUIRES((traits::is_iterator<IT1>::value && traits::is_iterator<IT2>::value))>
 constexpr T inner_product(IT1 first1, IT1 last1, IT2 first2, T init, Op1 op1, Op2 op2)
 {
-    VX_PRIV_ASSERT_VALID_ITER_RANGE(first1, last1);
+    VX_DETAIL_ASSERT_VALID_ITER_RANGE(first1, last1);
 
-    for (; first1 != last1; ++first1, ++first2)
+    auto it1 = vx::unwrap(first1);
+    const auto end1 = vx::unwrap(last1);
+    auto it2 = vx::unwrap(first2);
+
+    for (; it1 != end1; ++it1, ++it2)
     {
-        init = op1(_range_priv::as_rvalue(init), op2(*first1, *first2));
+        init = op1(vx::move(init), op2(*it1, *it2));
     }
 
     return init;
@@ -82,45 +79,53 @@ constexpr T inner_product(IT1 first1, IT1 last1, IT2 first2, T init, Op1 op1, Op
 template <typename OUT, typename IT, VX_REQUIRES(traits::is_iterator<IT>::value)>
 constexpr OUT partial_sum(IT first, IT last, OUT dst)
 {
-    VX_PRIV_ASSERT_VALID_ITER_RANGE(first, last);
+    VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
 
-    if (first == last) // needed: *first is read
+    auto it = vx::unwrap(first);
+    const auto end = vx::unwrap(last);
+    auto out = vx::unwrap(dst);
+
+    if (it == end) // needed: *it is read
     {
         return dst;
     }
 
-    typename traits::value_type<IT>::type sum = *first;
-    *dst = sum;
+    typename traits::value_type<IT>::type sum = *it;
+    *out = sum;
 
-    for (++first, ++dst; first != last; ++first, ++dst)
+    for (++it, ++out; it != end; ++it, ++out)
     {
-        sum = _range_priv::as_rvalue(sum) + *first;
-        *dst = sum;
+        sum = vx::move(sum) + *it;
+        *out = sum;
     }
 
-    return dst;
+    return vx::rewrap(dst, out);
 }
 
 template <typename OUT, typename IT, typename Op, VX_REQUIRES(traits::is_iterator<IT>::value)>
 constexpr OUT partial_sum(IT first, IT last, OUT dst, Op op)
 {
-    VX_PRIV_ASSERT_VALID_ITER_RANGE(first, last);
+    VX_DETAIL_ASSERT_VALID_ITER_RANGE(first, last);
 
-    if (first == last) // needed: *first is read
+    auto it = vx::unwrap(first);
+    const auto end = vx::unwrap(last);
+    auto out = vx::unwrap(dst);
+
+    if (it == end) // needed: *it is read
     {
         return dst;
     }
 
-    typename traits::value_type<IT>::type sum = *first;
-    *dst = sum;
+    typename traits::value_type<IT>::type sum = *it;
+    *out = sum;
 
-    for (++first, ++dst; first != last; ++first, ++dst)
+    for (++it, ++out; it != end; ++it, ++out)
     {
-        sum = op(_range_priv::as_rvalue(sum), *first);
-        *dst = sum;
+        sum = op(vx::move(sum), *it);
+        *out = sum;
     }
 
-    return dst;
+    return vx::rewrap(dst, out);
 }
 
 } // namespace range

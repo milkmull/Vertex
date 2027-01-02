@@ -28,28 +28,21 @@ VX_API success_info unset(native_cstring name);
 // entries
 //=========================================================================
 
-class entry_iterator;
+// Plain data. Don't modify the environment while iterating, and don't copy an open iterator.
+// The fields start with an underscore because only the functions below may use them.
+struct entry_iterator
+{
+#if defined(VX_OS_WINDOWS)
+    native_char* _block = nullptr;
+    native_cstring _current = nullptr;
+#else
+    const char* const* _current = nullptr;
+#endif
+};
 
 VX_API success_info open_entries(entry_iterator& it);
 VX_API native_cstring next_entry(entry_iterator& it);   // "KEY=value", or nullptr at the end
 VX_API void close_entries(entry_iterator& it) noexcept; // invalidates returned entries
-
-// Don't modify the environment while iterating. Don't copy an open iterator.
-class entry_iterator
-{
-private:
-
-    friend success_info open_entries(entry_iterator& it);
-    friend native_cstring next_entry(entry_iterator& it);
-    friend void close_entries(entry_iterator& it) noexcept;
-
-#if defined(VX_OS_WINDOWS)
-    native_char* m_block = nullptr;
-    native_cstring m_current = nullptr;
-#else
-    const char* const* m_current = nullptr;
-#endif
-};
 
 // Returns a pointer to the value, and sets the length of the name before it
 inline native_cstring split_entry(native_cstring entry, size_t& name_size) noexcept

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vertex/core/time/time_point.hpp"
+#include "vertex/base/time/time_point.hpp"
 #include "vertex_impl/os/windows/windows.hpp"
 
 namespace vx {

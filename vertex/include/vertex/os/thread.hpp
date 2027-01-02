@@ -5,6 +5,7 @@
 #include "vertex/config/export.hpp"
 #include "vertex/config/os.hpp"
 #include "vertex/os/error_info.hpp"
+#include "vertex/os/this_thread.hpp"
 #include "vertex/os/thread_id.hpp"
 
 #if defined(VX_HAVE_PTHREADS)
@@ -48,7 +49,17 @@ using thread_entry = thread_return(VX_THREAD_CALL*)(void*);
 // thread
 //=============================================================================
 
-class thread_data;
+// Plain data: don't copy a joinable thread, and join or detach it before discarding.
+// The fields start with an underscore because only the functions below may use them.
+struct thread_data
+{
+    native_thread_handle _handle{}; // only meaningful while joinable
+    thread_id _id = invalid_thread_id;
+
+#if defined(VX_HAVE_PTHREADS)
+    bool _joinable = false; // pthread_t has no portable empty value
+#endif
+};
 
 // These are raw calls: preconditions are only checked by debug asserts.
 
@@ -59,55 +70,26 @@ VX_API success_info create(thread_data& t, thread_entry entry, void* arg);
 VX_API success_info join(thread_data& t); // t must not be the calling thread
 VX_API success_info detach(thread_data& t);
 
-// Plain data: don't copy a joinable thread, and join or detach it before discarding.
-class thread_data
+inline bool is_joinable(const thread_data& t) noexcept
 {
-public:
-
-    bool is_joinable() const noexcept
-    {
 #if defined(VX_HAVE_PTHREADS)
-        return m_joinable;
+    return t._joinable;
 #else
-        return m_id != invalid_thread_id;
+    return t._id != invalid_thread_id;
 #endif
-    }
+}
 
-    // invalid_thread_id if empty
-    thread_id get_id() const noexcept
-    {
-        return m_id;
-    }
+// invalid_thread_id if empty
+inline thread_id get_id(const thread_data& t) noexcept
+{
+    return t._id;
+}
 
-    // only meaningful while joinable
-    native_thread_handle get_native_handle() const noexcept
-    {
-        return m_handle;
-    }
-
-private:
-
-    friend success_info create(thread_data& t, thread_entry entry, void* arg);
-    friend success_info join(thread_data& t);
-    friend success_info detach(thread_data& t);
-
-    native_thread_handle m_handle{};
-    thread_id m_id = invalid_thread_id;
-
-#if defined(VX_HAVE_PTHREADS)
-    bool m_joinable = false; // pthread_t has no portable empty value
-#endif
-};
-
-//=============================================================================
-// this_thread
-//=============================================================================
-
-namespace this_thread {
-
-VX_API thread_id get_id() noexcept;
-
-} // namespace this_thread
+// t must be joinable
+inline native_thread_handle get_native_handle(const thread_data& t) noexcept
+{
+    return t._handle;
+}
 
 inline bool equal(thread_id a, thread_id b) noexcept
 {
@@ -117,7 +99,7 @@ inline bool equal(thread_id a, thread_id b) noexcept
 // t must be joinable
 inline bool is_current(const thread_data& t) noexcept
 {
-    return equal(t.get_id(), this_thread::get_id());
+    return equal(get_id(t), this_thread::get_id());
 }
 
 } // namespace thread
